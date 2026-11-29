@@ -53,26 +53,27 @@ function seededOrder(value: string): number {
   return hash >>> 0;
 }
 
-const SKY_DEEP = new THREE.Color("#05040d");
+// A crumpled-paper sky: warm peach paper with pastel washes.
+const SKY_DEEP = new THREE.Color("#f7d3c4");
 const SKY_LOBES: Array<{ direction: THREE.Vector3; color: THREE.Color; power: number }> = [
   {
     direction: new THREE.Vector3(-0.72, 0.38, -1).normalize(),
-    color: new THREE.Color("#4a1048").multiplyScalar(0.75),
+    color: new THREE.Color("#ffb3c7"),
     power: 6,
   },
   {
     direction: new THREE.Vector3(0.85, -0.22, -0.9).normalize(),
-    color: new THREE.Color("#0a3f48").multiplyScalar(0.75),
+    color: new THREE.Color("#a9e3d2"),
     power: 5,
   },
   {
     direction: new THREE.Vector3(0.1, 0.9, -0.5).normalize(),
-    color: new THREE.Color("#1d1450").multiplyScalar(0.8),
+    color: new THREE.Color("#cdbdff"),
     power: 4,
   },
   {
     direction: new THREE.Vector3(-0.2, -1, -0.15).normalize(),
-    color: new THREE.Color("#2c0f3e").multiplyScalar(0.8),
+    color: new THREE.Color("#ffe1a3"),
     power: 4,
   },
 ];
@@ -100,12 +101,10 @@ function NebulaSky() {
       color.copy(SKY_DEEP);
       for (const lobe of SKY_LOBES) {
         const weight = Math.max(0, normal.dot(lobe.direction)) ** lobe.power;
-        color.r += lobe.color.r * weight;
-        color.g += lobe.color.g * weight;
-        color.b += lobe.color.b * weight;
+        color.lerp(lobe.color, Math.min(1, weight));
       }
       const grain = Math.sin(index * 12.9898) * 43758.5453;
-      color.multiplyScalar(0.88 + (grain - Math.floor(grain)) * 0.24);
+      color.multiplyScalar(0.93 + (grain - Math.floor(grain)) * 0.09);
       for (let vertex = 0; vertex < 3; vertex++) {
         colors[(index + vertex) * 3] = color.r;
         colors[(index + vertex) * 3 + 1] = color.g;
@@ -164,7 +163,7 @@ function StarField({ fieldRef }: { fieldRef: React.RefObject<THREE.Points | null
       <bufferGeometry>
         <bufferAttribute attach="attributes-position" args={[points, 3]} />
       </bufferGeometry>
-      <pointsMaterial color="#d8efff" size={0.052} sizeAttenuation transparent opacity={0.88} />
+      <pointsMaterial color="#c0607a" size={0.07} sizeAttenuation transparent opacity={0.7} />
     </points>
   );
 }
@@ -202,13 +201,12 @@ function SpaceDust() {
       </bufferGeometry>
       <pointsMaterial
         map={map}
-        color="#bcd6ff"
-        size={0.11}
+        color="#ffffff"
+        size={0.14}
         sizeAttenuation
         transparent
-        opacity={0.75}
+        opacity={0.8}
         depthWrite={false}
-        blending={THREE.AdditiveBlending}
         toneMapped={false}
       />
     </points>
@@ -219,7 +217,7 @@ const STREAK_COUNT = 64;
 const STREAK_NEAR = -1;
 const STREAK_FAR = -13;
 const STREAK_SPAN = STREAK_NEAR - STREAK_FAR;
-const STREAK_COLOR = new THREE.Color("#a8f8ff");
+const STREAK_COLOR = new THREE.Color("#ffffff");
 const FORWARD = new THREE.Vector3(0, 0, -1);
 
 /**
@@ -253,7 +251,6 @@ function createSpeedLines() {
     vertexColors: true,
     transparent: true,
     opacity: 0,
-    blending: THREE.AdditiveBlending,
     depthWrite: false,
     toneMapped: false,
     fog: false,
@@ -321,12 +318,12 @@ const LEDGE_POSITION: [number, number, number] = [
   TAKEOFF_POINT[2],
 ];
 const LEDGE_TILES = [
-  { x: -4.25, color: "#6f35d8", glow: "#ff55ca", tilt: 0.05 },
-  { x: -2.55, color: "#0c8f88", glow: "#54ffdc", tilt: -0.04 },
-  { x: -0.85, color: "#ca4d18", glow: "#ffbd39", tilt: 0.06 },
-  { x: 0.85, color: "#3158a1", glow: "#65a7ff", tilt: -0.05 },
-  { x: 2.55, color: "#a23a7a", glow: "#ff8ad8", tilt: 0.04 },
-  { x: 4.25, color: "#2f7a3c", glow: "#c8ff32", tilt: -0.06 },
+  { x: -4.25, color: "#b9a4ff", glow: "#b9a4ff", tilt: 0.05 },
+  { x: -2.55, color: "#7fd1b9", glow: "#7fd1b9", tilt: -0.04 },
+  { x: -0.85, color: "#ffb26b", glow: "#ffb26b", tilt: 0.06 },
+  { x: 0.85, color: "#8fb8f0", glow: "#8fb8f0", tilt: -0.05 },
+  { x: 2.55, color: "#ff9fbe", glow: "#ff9fbe", tilt: 0.04 },
+  { x: 4.25, color: "#ffd36e", glow: "#ffd36e", tilt: -0.06 },
 ];
 const LEDGE_NOTES = [-4.6, -2.9, -1.2, 0.5, 2.2, 3.9];
 
@@ -340,10 +337,10 @@ function MoodboardLedge() {
       <mesh position={[0, -0.21, 0.6]}>
         <boxGeometry args={[LEDGE_HALF_WIDTH * 2, 0.42, 4.4]} />
         <meshStandardMaterial
-          color="#11121b"
-          emissive="#2a1342"
-          emissiveIntensity={0.35}
-          roughness={0.9}
+          color="#fff3e8"
+          emissive="#f0a59a"
+          emissiveIntensity={0.12}
+          roughness={1}
           flatShading
         />
       </mesh>
@@ -366,8 +363,8 @@ function MoodboardLedge() {
         >
           <boxGeometry args={[0.78, 0.38, 0.05]} />
           <meshStandardMaterial
-            color={index % 2 ? "#c8ff32" : "#ff4dd8"}
-            emissive={index % 2 ? "#708f18" : "#7d1f69"}
+            color={index % 2 ? "#ffd36e" : "#ff8fb0"}
+            emissive={index % 2 ? "#ffd36e" : "#ff8fb0"}
             emissiveIntensity={0.35}
             flatShading
           />
@@ -376,14 +373,14 @@ function MoodboardLedge() {
       {/* The edge of your page: a cyan lip marks where the run ends. */}
       <mesh position={[LEDGE_HALF_WIDTH, 0.03, 0.6]}>
         <boxGeometry args={[0.14, 0.12, 4.4]} />
-        <meshStandardMaterial color="#1b6f63" emissive="#54ffdc" emissiveIntensity={0.85} />
+        <meshStandardMaterial color="#7fd1b9" emissive="#7fd1b9" emissiveIntensity={0.3} />
       </mesh>
       <mesh position={[0, -0.03, 2.8]}>
         <boxGeometry args={[LEDGE_HALF_WIDTH * 2, 0.08, 0.06]} />
-        <meshStandardMaterial color="#ff4dd8" emissive="#ff4dd8" emissiveIntensity={1.1} />
+        <meshStandardMaterial color="#ff5c8a" emissive="#ff5c8a" emissiveIntensity={0.3} />
       </mesh>
       {/* Lifted clear of the running line: a rim of cyan on the leap, not a white-out. */}
-      <pointLight position={[4.4, 2.6, 1.9]} color="#54ffdc" intensity={4} distance={7} />
+      <pointLight position={[4.4, 2.6, 1.9]} color="#fff1e0" intensity={2} distance={7} />
     </group>
   );
 }
@@ -672,14 +669,14 @@ function FlightScene({
 
   return (
     <>
-      <color attach="background" args={["#030308"]} />
-      <fog attach="fog" args={["#0a0614", 15, 40]} />
+      <color attach="background" args={["#f7d3c4"]} />
+      <fog attach="fog" args={["#f7d3c4", 15, 40]} />
       <NebulaSky />
-      <ambientLight intensity={0.38} color="#7460bb" />
-      <hemisphereLight args={["#8197ff", "#170c25", 0.7]} />
-      <directionalLight position={[4, 7, 6]} color="#d7f6ff" intensity={1.8} />
-      <pointLight position={[-5, 2, -8]} color="#ff4dd8" intensity={11} distance={13} />
-      <pointLight position={[5, -1, -10]} color="#54ffdc" intensity={10} distance={13} />
+      <ambientLight intensity={0.9} color="#fff1e0" />
+      <hemisphereLight args={["#fff6ec", "#f0a59a", 1.1]} />
+      <directionalLight position={[4, 7, 6]} color="#fff1e0" intensity={1.6} />
+      <pointLight position={[-5, 2, -8]} color="#ff9fbe" intensity={5} distance={13} />
+      <pointLight position={[5, -1, -10]} color="#7fd1b9" intensity={5} distance={13} />
       <StarField fieldRef={stars} />
       <SpaceDust />
       <primitive object={speedLines.object} />
