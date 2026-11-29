@@ -5,6 +5,7 @@ import { randomAvatar } from "@ourspace/avatar";
 import { App } from "./App";
 import { assembleProfile } from "./onboarding/Onboarding";
 import { disableStorageWrites, useApp } from "./store";
+import { startSession } from "./backend/session";
 import "./index.css";
 
 // Demo mode: `?demo=1` seeds a sample profile when none exists (handy for
@@ -39,6 +40,8 @@ if (params.has("demo")) {
     }
   }
 }
+
+startSession();
 
 const rootElement = document.getElementById("root");
 if (!rootElement) {

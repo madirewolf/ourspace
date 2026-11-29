@@ -2,6 +2,8 @@ import { useState, type FormEvent } from "react";
 import type { ProfileDoc } from "@ourspace/core";
 import { useApp } from "../store";
 import { withTransition } from "../navigation";
+import { cloudEnabled } from "../backend/client";
+import { EmailCodeForm } from "./EmailCodeForm";
 
 interface AccountGatewayProps {
   profile: ProfileDoc | null;
@@ -10,7 +12,19 @@ interface AccountGatewayProps {
 
 export function AccountGateway({ profile, onCreate }: AccountGatewayProps) {
   const signIn = useApp((s) => s.signIn);
-  const [showLogin, setShowLogin] = useState(profile !== null);
+  const [showLogin, setShowLogin] = useState(!cloudEnabled && profile !== null);
+  const [intent, setIntent] = useState<"login" | "create">("login");
+  // Cloud mode: everyone signs in first; onboarding follows for new accounts.
+  const create = cloudEnabled
+    ? () => {
+        setIntent("create");
+        setShowLogin(true);
+      }
+    : onCreate;
+  const openLogin = () => {
+    setIntent("login");
+    setShowLogin(true);
+  };
   const [username, setUsername] = useState(profile?.username ?? "");
   const [error, setError] = useState("");
 
@@ -35,7 +49,7 @@ export function AccountGateway({ profile, onCreate }: AccountGatewayProps) {
           <i>★</i>
         </a>
         <div className="nav-status">
-          <span /> local signal online
+          <span /> {cloudEnabled ? "signal online" : "local signal online"}
         </div>
       </nav>
 
@@ -54,10 +68,11 @@ export function AccountGateway({ profile, onCreate }: AccountGatewayProps) {
             your rooms, and the people who came to see your work.
           </p>
           <div className="hero-actions">
-            <button className="btn primary gateway-cta" type="button" onClick={onCreate}>
-              {profile ? "Create a different space" : "Create your space"} <span>↗</span>
+            <button className="btn primary gateway-cta" type="button" onClick={create}>
+              {profile && !cloudEnabled ? "Create a different space" : "Create your space"}{" "}
+              <span>↗</span>
             </button>
-            <button className="btn ghost" type="button" onClick={() => setShowLogin(true)}>
+            <button className="btn ghost" type="button" onClick={openLogin}>
               Log in
             </button>
           </div>
@@ -151,44 +166,48 @@ export function AccountGateway({ profile, onCreate }: AccountGatewayProps) {
                 ×
               </button>
             </div>
-            <form onSubmit={submit}>
-              <div className="auth-icon">↳</div>
-              <p className="eyebrow">RETURN TO YOURSPACE</p>
-              <h2 id="login-title">Log in locally</h2>
-              <p className="auth-copy">
-                Real cloud accounts arrive with the backend. For now, your profile is saved only in
-                this browser.
-              </p>
-              <label className="field">
-                <span>Username</span>
-                <input
-                  value={username}
-                  onChange={(e) => {
-                    setUsername(e.target.value);
-                    setError("");
-                  }}
-                  placeholder="yourname"
-                  autoFocus
-                />
-              </label>
-              {error && (
-                <p className="auth-error" role="alert">
-                  {error}
-                </p>
-              )}
-              <button type="submit" className="btn primary">
-                Enter ourspace ↗
-              </button>
-              <button type="button" className="auth-text-btn" onClick={onCreate}>
-                {profile ? "Create a different local account" : "No account? Create your space."}
-              </button>
-              {profile && (
+            {cloudEnabled ? (
+              <EmailCodeForm key={intent} intent={intent} />
+            ) : (
+              <form onSubmit={submit}>
+                <div className="auth-icon">↳</div>
+                <p className="eyebrow">RETURN TO YOURSPACE</p>
+                <h2 id="login-title">Log in locally</h2>
                 <p className="auth-copy">
-                  Completing setup replaces @{profile.username} on this browser. You can exit setup
-                  before the final step without changing anything.
+                  Real cloud accounts arrive with the backend. For now, your profile is saved only
+                  in this browser.
                 </p>
-              )}
-            </form>
+                <label className="field">
+                  <span>Username</span>
+                  <input
+                    value={username}
+                    onChange={(e) => {
+                      setUsername(e.target.value);
+                      setError("");
+                    }}
+                    placeholder="yourname"
+                    autoFocus
+                  />
+                </label>
+                {error && (
+                  <p className="auth-error" role="alert">
+                    {error}
+                  </p>
+                )}
+                <button type="submit" className="btn primary">
+                  Enter ourspace ↗
+                </button>
+                <button type="button" className="auth-text-btn" onClick={onCreate}>
+                  {profile ? "Create a different local account" : "No account? Create your space."}
+                </button>
+                {profile && (
+                  <p className="auth-copy">
+                    Completing setup replaces @{profile.username} on this browser. You can exit
+                    setup before the final step without changing anything.
+                  </p>
+                )}
+              </form>
+            )}
           </section>
         </div>
       )}

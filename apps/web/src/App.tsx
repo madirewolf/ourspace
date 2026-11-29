@@ -9,16 +9,54 @@ import { VisitorProfilePage } from "./discovery/VisitorProfilePage";
 import { getDiscoveryCreator } from "./discovery/catalog";
 import { useApp } from "./store";
 import { withTransition } from "./navigation";
+import { cloudEnabled } from "./backend/client";
+import { claimLocalProfile, useSession } from "./backend/session";
+import { ClaimSpace } from "./account/ClaimSpace";
 
 export function App() {
   const profile = useApp((s) => s.profile);
   const signedOut = useApp((s) => s.signedOut);
   const screen = useApp((s) => s.screen);
   const [creating, setCreating] = useState(false);
+  const ownerId = useApp((s) => s.ownerId);
+  const session = useSession();
 
   // Creation must win over the existing-profile route. This also lets a
   // signed-out user deliberately replace the one local account supported in v0.
-  if (creating) {
+  if (cloudEnabled) {
+    if (session.status === "loading") return <main className="gateway-shell" aria-busy="true" />;
+    if (session.status === "signedOut") {
+      return <AccountGateway profile={null} onCreate={() => undefined} />;
+    }
+    if (creating || (!profile && session.remote === "missing")) {
+      return (
+        <Onboarding
+          onCancel={creating ? () => withTransition(() => setCreating(false)) : undefined}
+          onComplete={() => {
+            claimLocalProfile();
+            setCreating(false);
+          }}
+        />
+      );
+    }
+    const mine = profile !== null && ownerId === session.userId;
+    if (profile && (!mine || session.sync === "usernameTaken") && session.remote === "missing") {
+      return (
+        <ClaimSpace
+          profile={profile}
+          taken={mine}
+          onStartFresh={() => {
+            backupLocalProfile(profile);
+            withTransition(() => setCreating(true));
+          }}
+        />
+      );
+    }
+    if (!mine) {
+      // Loading this account's space (or retrying after a network error).
+      return <main className="gateway-shell" aria-busy="true" />;
+    }
+  } else if (creating) {
     return (
       <Onboarding
         onCancel={() => withTransition(() => setCreating(false))}
@@ -26,7 +64,7 @@ export function App() {
       />
     );
   }
-  if (!profile || signedOut) {
+  if (!profile || (signedOut && !cloudEnabled)) {
     return (
       <AccountGateway profile={profile} onCreate={() => withTransition(() => setCreating(true))} />
     );
@@ -60,4 +98,12 @@ export function App() {
     }
   }
   return <ProfilePage />;
+}
+
+function backupLocalProfile(profile: unknown) {
+  try {
+    window.localStorage.setItem("ourspace-local-backup", JSON.stringify(profile));
+  } catch {
+    // Best effort only.
+  }
 }

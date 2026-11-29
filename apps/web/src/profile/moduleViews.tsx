@@ -12,6 +12,11 @@ import { fileToDataUrl } from "../imageUtils";
 import { sampleArt } from "../sampleArt";
 import { useApp } from "../store";
 import { useNavigate } from "../navigation";
+import { cloudEnabled } from "../backend/client";
+
+/** Cloud mode uploads images to storage, so they can stay sharp. */
+const PHOTO_EDGE = cloudEnabled ? 2400 : 1200;
+const PHOTO_BYTES = cloudEnabled ? 1_500_000 : 200_000;
 
 function useFilePicker(accept: string, onFiles: (files: File[]) => void) {
   const ref = useRef<HTMLInputElement>(null);
@@ -64,7 +69,7 @@ export function PhotosView({ module, editing }: { module: PhotosModule; editing:
 
   const { input, open } = useFilePicker("image/*", async (files) => {
     const { converted, failed } = await convertEach(files.slice(0, 8), async (file) => {
-      const src = await fileToDataUrl(file);
+      const src = await fileToDataUrl(file, PHOTO_EDGE, PHOTO_BYTES);
       return { id: makeId(), src, caption: file.name } satisfies PhotoItem;
     });
     if (converted.length > 0) appendPhotos(module.id, converted);
@@ -272,8 +277,10 @@ export function MusicView({ module, editing }: { module: MusicModule; editing: b
             Add track
           </button>
           <p className="module-notice quiet">
-            Uploaded files stay for this session until real accounts arrive. ★ marks the song that
-            plays on your profile.
+            {cloudEnabled
+              ? "Uploaded songs are saved to your account."
+              : "Uploaded files stay for this session until real accounts arrive."}{" "}
+            ★ marks the song that plays on your profile.
           </p>
         </div>
       )}
