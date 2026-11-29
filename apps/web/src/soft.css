@@ -1010,3 +1010,22 @@ html[data-transition="fade"]::view-transition-new(root) {
     text-align: center;
   }
 }
+
+/* Depth: loose layers lean with the pointer, nearer ones further (set in SoftBackdrop). */
+.portal-window {
+  translate: calc(var(--px, 0) * -12px) calc(var(--py, 0) * -9px);
+}
+.portal-orbit {
+  translate: calc(var(--px, 0) * 8px) calc(var(--py, 0) * 6px);
+}
+.sticker {
+  translate: calc(var(--px, 0) * -30px) calc(var(--py, 0) * -22px);
+}
+.hero-copy h1,
+.room-identity h1 {
+  translate: calc(var(--px, 0) * 5px) calc(var(--py, 0) * 4px);
+}
+.room-swatches,
+.room-jump {
+  translate: calc(var(--px, 0) * -6px) calc(var(--py, 0) * -4px);
+}

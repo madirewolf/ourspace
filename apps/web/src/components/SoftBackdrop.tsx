@@ -250,6 +250,8 @@ export function SoftBackdrop() {
     let colors = useBackdrop.getState().colors;
     // Pointer in 0..1, origin bottom left; eased so the layers lag like real material.
     const pointer = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5, touch: 0, lastMove: 0 };
+    const hover = window.matchMedia("(hover: hover)");
+    const lean = { x: 0, y: 0 };
     const onMove = (event: PointerEvent) => {
       pointer.tx = event.clientX / window.innerWidth;
       pointer.ty = 1 - event.clientY / window.innerHeight;
@@ -293,6 +295,17 @@ export function SoftBackdrop() {
       const active = now - pointer.lastMove < 1800 && pointer.lastMove > 0 ? 1 : 0;
       pointer.touch += (active - pointer.touch) * 0.25;
       gl.uniform2f(uMouse, pointer.x, pointer.y);
+      // The page's own layers lean with the pointer too (see --px / --py in soft.css).
+      if (hover.matches) {
+        const px = Math.round((pointer.x - 0.5) * 40) / 20;
+        const py = Math.round((0.5 - pointer.y) * 40) / 20;
+        if (px !== lean.x || py !== lean.y) {
+          lean.x = px;
+          lean.y = py;
+          document.documentElement.style.setProperty("--px", String(px));
+          document.documentElement.style.setProperty("--py", String(py));
+        }
+      }
       gl.uniform1f(uTouch, reduce.matches ? 0 : pointer.touch);
       colors.forEach((c, i) => {
         const [r, g, b] = hexToRgb(c);
