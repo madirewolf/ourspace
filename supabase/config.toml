@@ -1,0 +1,21 @@
+# Local Supabase settings (used by `supabase start` / `supabase db push`).
+project_id = "ourspace"
+
+[auth]
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173"]
+
+[auth.email]
+enable_signup = true
+# Sign-in uses a 6-digit code typed into the app, not a link, so it works
+# when the email is opened on a different device.
+otp_length = 6
+otp_expiry = 3600
+
+[auth.email.template.magic_link]
+subject = "Your ourspace code"
+content_path = "./supabase/templates/code.html"
+
+[auth.email.template.confirmation]
+subject = "Your ourspace code"
+content_path = "./supabase/templates/code.html"

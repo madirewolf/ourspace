@@ -13,6 +13,8 @@ import { AvatarStage } from "../components/AvatarStage";
 import { AvatarBuilder } from "../onboarding/AvatarBuilder";
 import { MoodboardView, MusicView, PhotosView, TextView } from "./moduleViews";
 import { goTo, useNavigate, withTransition } from "../navigation";
+import { cloudEnabled } from "../backend/client";
+import { signOut as cloudSignOut, useSession, type SyncStatus } from "../backend/session";
 
 interface AddableModule {
   kind: ModuleKind;
@@ -65,6 +67,23 @@ function findFavorite(modules: ModuleDoc[]): { track: TrackItem; module: MusicMo
   return null;
 }
 
+const SYNC_LABEL: Record<SyncStatus, string> = {
+  idle: "online",
+  saving: "saving…",
+  saved: "saved",
+  offline: "offline, will retry",
+  conflict: "saved",
+  usernameTaken: "not saved",
+  invalid: "not saved",
+};
+
+const SYNC_ALERT: Partial<Record<SyncStatus, string>> = {
+  offline:
+    "⚠ Can't reach ourspace right now. Your changes are kept here and will save when you're back online.",
+  conflict: "↻ This space was changed on another device, so we loaded that newer version.",
+  invalid: "⚠ This change couldn't be saved: it may be too large. Try removing something.",
+};
+
 export function ProfilePage() {
   const profile = useApp((s) => s.profile);
   const updateProfile = useApp((s) => s.updateProfile);
@@ -80,6 +99,8 @@ export function ProfilePage() {
   const [editingAvatar, setEditingAvatar] = useState(false);
   const [confirmingRemove, setConfirmingRemove] = useState<string | null>(null);
   const storageFull = useSyncExternalStore(subscribeStorageHealth, getStorageFailed);
+  const sync = useSession((s) => s.sync);
+  const logOut = () => (cloudEnabled ? void cloudSignOut() : withTransition(signOut));
 
   if (!profile) return null;
   const accent = neonAccent(profile.avatar.top);
@@ -122,16 +143,21 @@ export function ProfilePage() {
         </button>
         <div className="profile-nav-actions">
           <span className="nav-status">
-            <span /> @{profile.username} online
+            <span /> @{profile.username} {cloudEnabled ? SYNC_LABEL[sync] : "online"}
           </span>
-          <button type="button" className="nav-link" onClick={() => withTransition(signOut)}>
+          <button type="button" className="nav-link" onClick={logOut}>
             log out ↗
           </button>
         </div>
       </nav>
 
       <main className="profile">
-        {storageFull && (
+        {cloudEnabled && SYNC_ALERT[sync] && (
+          <div className="storage-banner" role="alert">
+            {SYNC_ALERT[sync]}
+          </div>
+        )}
+        {storageFull && !cloudEnabled && (
           <div className="storage-banner" role="alert">
             ⚠ Browser storage is full—new changes are not being saved. Remove some images to keep
             your page safe.
