@@ -1,4 +1,4 @@
-Working title: Atrium (placeholder — see Naming at the bottom)
+Product name: ourspace (see Naming at the bottom)
 
 What this is
 
@@ -127,8 +127,9 @@ Working agreement for Codex
 
 Naming
 
-Working title Atrium: the room of a house you walk into first, open to the
-sky. Not user-confirmed — candidates welcome: Foyer, Vitrine, Parlor,
-Alcove, Studiolo, Maquette. Verify trademark and domain availability before
-any public launch. (Repo folder still says OurSpace; renaming the directory
-is disruptive mid-session and cosmetic — do it whenever convenient.)
+The product is called ourspace (lowercase in the logo and copy). "Atrium" was
+an earlier working title and is retired. A few texture seeds in the code still
+use the string "atrium" (for example createRng("atrium-oak")); leave them,
+because changing a seed changes how every room looks. The store also reads the
+old "atrium-v1" localStorage key once to migrate early profiles.
+Verify trademark and domain availability for "ourspace" before public launch.
