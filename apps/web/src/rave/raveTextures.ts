@@ -743,3 +743,112 @@ export function posterAtlas(title: string, handle: string): THREE.CanvasTexture 
   grain(context, rng, 16);
   return finish(canvas, false);
 }
+
+const PATCHES = ["#a8587a", "#b9688a", "#96589a", "#c27a90", "#8a5c9c", "#b2607c", "#a06aa6"];
+
+/** Quilted felt walls: patches in berry and plum, joined with loose running stitches. */
+export function quiltTexture(): THREE.CanvasTexture {
+  const size = 512;
+  const cells = 4;
+  const cell = size / cells;
+  const { canvas, context } = makeCanvas(size, size);
+  const rng = createRng("rave-quilt");
+  for (let row = 0; row < cells; row++) {
+    for (let column = 0; column < cells; column++) {
+      context.fillStyle = pick(rng, PATCHES);
+      context.fillRect(column * cell, row * cell, cell, cell);
+      // A soft pillow highlight in the middle of each patch.
+      const cx = column * cell + cell / 2;
+      const cy = row * cell + cell / 2;
+      const puff = context.createRadialGradient(cx, cy, 0, cx, cy, cell * 0.7);
+      puff.addColorStop(0, "rgba(255, 236, 240, 0.16)");
+      puff.addColorStop(1, "rgba(60, 20, 50, 0.16)");
+      context.fillStyle = puff;
+      context.fillRect(column * cell, row * cell, cell, cell);
+    }
+  }
+  // Felt fibres.
+  for (let index = 0; index < 2600; index++) {
+    const x = rng() * size;
+    const y = rng() * size;
+    const angle = rng() * Math.PI * 2;
+    const length = randRange(rng, 3, 9);
+    context.strokeStyle =
+      rng() > 0.5
+        ? `rgba(255, 240, 245, ${randRange(rng, 0.03, 0.08)})`
+        : `rgba(50, 15, 45, ${randRange(rng, 0.03, 0.08)})`;
+    context.lineWidth = 1;
+    context.beginPath();
+    context.moveTo(x, y);
+    context.lineTo(x + Math.cos(angle) * length, y + Math.sin(angle) * length);
+    context.stroke();
+  }
+  // Running stitches along every seam.
+  context.strokeStyle = "rgba(255, 244, 232, 0.75)";
+  context.lineWidth = 3;
+  context.lineCap = "round";
+  context.setLineDash([12, 12]);
+  for (let line = 0; line < cells; line++) {
+    const at = line * cell + 2;
+    context.beginPath();
+    context.moveTo(0, at);
+    context.lineTo(size, at);
+    context.moveTo(at, 0);
+    context.lineTo(at, size);
+    context.stroke();
+  }
+  context.setLineDash([]);
+  return finish(canvas);
+}
+
+/** A heavy velvet curtain: deep folds, a butter tassel fringe at the hem. One tile is one curtain. */
+export function curtainTexture(): THREE.CanvasTexture {
+  const width = 256;
+  const height = 512;
+  const { canvas, context } = makeCanvas(width, height);
+  const rng = createRng("rave-curtain");
+  const folds = 6;
+  for (let x = 0; x < width; x++) {
+    const wave = Math.sin((x / width) * Math.PI * 2 * folds);
+    const light = 0.62 + 0.38 * wave;
+    const red = Math.round(70 + 150 * light);
+    const green = Math.round(20 + 56 * light);
+    const blue = Math.round(60 + 78 * light);
+    context.fillStyle = `rgb(${red}, ${green}, ${blue})`;
+    context.fillRect(x, 0, 1, height);
+  }
+  // Gathered header and a fringe.
+  context.fillStyle = "rgba(40, 10, 35, 0.35)";
+  context.fillRect(0, 0, width, 18);
+  context.fillStyle = "#ffd36e";
+  context.fillRect(0, height - 34, width, 10);
+  for (let x = 4; x < width; x += 9) {
+    context.fillRect(x, height - 26, 4, randInt(rng, 14, 24));
+  }
+  grain(context, rng, 8);
+  return finish(canvas);
+}
+
+/** A felt dance mat for the floor: soft, matte, flecked. */
+export function feltFloorTexture(): THREE.CanvasTexture {
+  const size = 512;
+  const { canvas, context } = makeCanvas(size, size);
+  const rng = createRng("rave-felt-floor");
+  context.fillStyle = "#6a3a5e";
+  context.fillRect(0, 0, size, size);
+  for (let index = 0; index < 3200; index++) {
+    const x = rng() * size;
+    const y = rng() * size;
+    const angle = rng() * Math.PI * 2;
+    const length = randRange(rng, 3, 10);
+    context.strokeStyle =
+      rng() > 0.45
+        ? `rgba(255, 220, 235, ${randRange(rng, 0.03, 0.09)})`
+        : `rgba(30, 8, 30, ${randRange(rng, 0.04, 0.1)})`;
+    context.beginPath();
+    context.moveTo(x, y);
+    context.lineTo(x + Math.cos(angle) * length, y + Math.sin(angle) * length);
+    context.stroke();
+  }
+  return finish(canvas);
+}

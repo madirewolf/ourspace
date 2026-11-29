@@ -29,10 +29,10 @@ import {
   LED_ROWS,
   LED_TITLE_ROWS,
   beamTexture,
-  brickTextures,
-  concreteTexture,
+  quiltTexture,
+  feltFloorTexture,
   consoleTextures,
-  foamTexture,
+  curtainTexture,
   ledGradient,
   ledWallTexture,
   neonWashTexture,
@@ -87,12 +87,10 @@ function disposeAll(record: Record<string, { dispose: () => void }>) {
 /** Brick shell, concrete floor, foam, posters, truss, neon lines and their washes. */
 function RoomShell({ title, handle }: { title: string; handle: string }) {
   const surfaces = useMemo(() => {
-    const brick = brickTextures();
     return {
-      brick: brick.map,
-      bump: brick.bump,
-      foam: foamTexture(),
-      concrete: concreteTexture(),
+      brick: quiltTexture(),
+      foam: curtainTexture(),
+      concrete: feltFloorTexture(),
       posters: posterAtlas(title, handle),
       wash: neonWashTexture(),
     };
@@ -112,7 +110,7 @@ function RoomShell({ title, handle }: { title: string; handle: string }) {
       [Math.PI / 2, 0, 0],
     );
     const foamX = [-6.25, -4.55, 4.55, 6.25];
-    const foam = merge(foamX.map((x) => tiledPlane(1.5, 2.6, 0.5, 0.5, [x, 3.1, BACK_Z + 0.082])));
+    const foam = merge(foamX.map((x) => tiledPlane(1.5, 3.4, 1.5, 3.4, [x, 2.9, BACK_Z + 0.082])));
 
     // Dark metal: truss, LED frame, foam backing, skirting, ball drop, floor edging.
     const metal: THREE.BufferGeometry[] = [
@@ -120,7 +118,7 @@ function RoomShell({ title, handle }: { title: string; handle: string }) {
       box([HALF_W * 2, 0.14, 0.04], [0, 0.07, BACK_Z + 0.02]),
       box([0.04, 0.14, DEPTH], [-HALF_W + 0.02, 0.07, MID_Z]),
       box([0.04, 0.14, DEPTH], [HALF_W - 0.02, 0.07, MID_Z]),
-      ...foamX.map((x) => box([1.58, 2.68, 0.08], [x, 3.1, BACK_Z + 0.04])),
+      ...foamX.map((x) => box([1.66, 0.1, 0.12], [x, 4.64, BACK_Z + 0.06])),
     ];
     for (const dy of [-0.15, 0.15]) {
       for (const dz of [-0.15, 0.15]) {
@@ -259,10 +257,10 @@ function RoomShell({ title, handle }: { title: string; handle: string }) {
   return (
     <>
       <mesh geometry={geometry.walls}>
-        <meshLambertMaterial map={surfaces.brick} bumpMap={surfaces.bump} bumpScale={2.2} />
+        <meshLambertMaterial map={surfaces.brick} />
       </mesh>
       <mesh geometry={geometry.floor}>
-        <meshStandardMaterial map={surfaces.concrete} roughness={0.36} />
+        <meshStandardMaterial map={surfaces.concrete} roughness={1} />
       </mesh>
       <mesh geometry={geometry.ceiling}>
         <meshBasicMaterial color="#3b1830" />
