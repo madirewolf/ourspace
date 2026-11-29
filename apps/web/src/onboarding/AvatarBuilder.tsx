@@ -9,7 +9,7 @@ import {
   randomAvatar,
   SKIN_TONES,
 } from "@ourspace/avatar";
-import { AvatarStage } from "../components/AvatarStage";
+import { LazyAvatarStage as AvatarStage } from "../components/LazyAvatarStage";
 
 type Tab = "skin" | "hair" | "outfit" | "extras";
 
