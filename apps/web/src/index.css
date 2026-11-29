@@ -3060,3 +3060,169 @@ html[data-transition="orbit"]::view-transition-new(root) {
   height: 100%;
   min-height: 12rem;
 }
+
+/* ------------------------------------------------------------------ */
+/* Circles: friend matching. Kept plain on purpose; the graphics       */
+/* rework will reskin it.                                              */
+/* ------------------------------------------------------------------ */
+.circles-invite {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-top: 22px;
+}
+.circles-invite h2 {
+  margin: 6px 0;
+}
+.circles-invite p {
+  margin: 0;
+  color: var(--muted);
+  max-width: 60ch;
+}
+.circles-shell {
+  min-height: 100vh;
+}
+.circles {
+  width: min(760px, calc(100% - 32px));
+  margin: 28px auto 60px;
+  display: grid;
+  gap: 18px;
+}
+.circles h1,
+.circles h2 {
+  margin: 8px 0;
+}
+.circles-why,
+.circles-fine,
+.circles-plan {
+  color: var(--muted);
+  margin: 6px 0 14px;
+}
+.circles-fine {
+  font-size: 0.82rem;
+}
+.circles-progress {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.circles-progress i {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.circles-progress i.done {
+  background: var(--cyan);
+}
+.circles-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+}
+.circles-tile,
+.circles-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgba(9, 10, 16, 0.65);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.circles-tile span {
+  font-size: 1.3rem;
+}
+.circles-tile.picked,
+.circles-choice.picked {
+  border-color: var(--cyan);
+  background: color-mix(in srgb, var(--cyan), transparent 86%);
+}
+.circles-choices {
+  display: grid;
+  gap: 8px;
+}
+.circles-field {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.circles-row,
+.circles-footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.circles-footer {
+  justify-content: space-between;
+  margin-top: 16px;
+}
+.circles-manage {
+  justify-content: flex-end;
+}
+.circles-practice {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.circles-members {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0;
+  display: grid;
+  gap: 14px;
+}
+.circles-member {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.circles-member.you {
+  align-items: center;
+}
+.circles-member-body {
+  flex: 1;
+  min-width: 0;
+}
+.circles-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 3px solid;
+  font-weight: 800;
+}
+.circles-explorer {
+  margin-left: 8px;
+  padding: 2px 7px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent), transparent 70%);
+  font-size: 0.72rem;
+}
+.circles-reasons {
+  margin: 4px 0 8px;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.circles-vote {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
