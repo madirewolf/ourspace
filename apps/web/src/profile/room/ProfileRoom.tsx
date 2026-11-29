@@ -13,6 +13,7 @@ import {
   type TextModule,
 } from "@ourspace/core";
 import { clayRoom, type RoomPalette } from "../../art/palette";
+import { Bunting } from "../../components/Bunting";
 import { ClothPiece } from "../../components/ClothPiece";
 import { Prewarm } from "../../components/Prewarm";
 import { glowTexture } from "../../components/glowTexture";
@@ -79,6 +80,13 @@ export function ProfileRoom(props: ProfileRoomProps) {
       {placed.map((entry) => (
         <Furnishing key={entry.module.id} {...props} palette={palette} entry={entry} />
       ))}
+      {/* Felt flags strung along the tops of both walls. */}
+      <group position={[0, ROOM.wallHeight - 0.06, -H + 0.06]}>
+        <Bunting length={H * 2 - 0.6} count={15} sag={0.16} still={reducedMotion} />
+      </group>
+      <group position={[-H + 0.06, ROOM.wallHeight - 0.06, 0]} rotation={[0, Math.PI / 2, 0]}>
+        <Bunting length={H * 2 - 0.6} count={15} sag={0.16} phase={2.1} still={reducedMotion} />
+      </group>
       <RoomAvatar profile={profile} placed={placed} hovered={props.hovered} focused={focused} />
       <CameraRig focusSlot={focusSlot} reducedMotion={reducedMotion} />
       <Prewarm onReady={handleWarm} onShown={props.onShown} />
@@ -174,7 +182,7 @@ function NameSign({ handle, accent }: { handle: string; accent: string }) {
   );
   useEffect(() => () => texture.dispose(), [texture]);
   return (
-    <group position={[0.55, 3.08, -H + 0.03]}>
+    <group position={[0.55, 2.94, -H + 0.03]}>
       <mesh>
         <planeGeometry args={[2.4, 0.6]} />
         <meshBasicMaterial map={texture} transparent depthWrite={false} toneMapped={false} />
@@ -848,7 +856,7 @@ function CameraRig({
           distance *
           Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) *
           aspect *
-          Math.min(0.11, (aspect - 1.15) * 0.25);
+          Math.min(0.14, (aspect - 1.15) * 0.3);
         eye.addScaledVector(scratch.right, -shift);
         target.addScaledVector(scratch.right, -shift);
       }

@@ -34,24 +34,24 @@ function Pedestal() {
       <mesh position={[0, -0.06, 0]}>
         <cylinderGeometry args={[0.86, 0.96, 0.12, 10]} />
         <meshStandardMaterial
-          color="#1a1626"
-          emissive="#3a1d63"
-          emissiveIntensity={0.3}
+          color="#ff8fab"
+          emissive="#ff5c8a"
+          emissiveIntensity={0.08}
           flatShading
           roughness={0.78}
         />
       </mesh>
       <mesh position={[0, 0.002, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[0.78, 0.84, 10, 1]} />
-        <meshBasicMaterial color="#a77bff" transparent opacity={0.55} toneMapped={false} />
+        <meshBasicMaterial color="#fff8ef" transparent opacity={0.9} toneMapped={false} />
       </mesh>
       <mesh position={[0, 0.004, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={1}>
         <planeGeometry args={[1.25, 1.25]} />
         <meshBasicMaterial
-          color="#05030a"
+          color="#4a1f2b"
           map={shadow}
           transparent
-          opacity={0.7}
+          opacity={0.35}
           depthWrite={false}
           toneMapped={false}
         />
@@ -89,11 +89,11 @@ export function AvatarStage({ doc, turntable = false, zoom = "full" }: AvatarSta
       style={{ opacity: warm ? 1 : 0, transition: "opacity 420ms ease-out" }}
     >
       <AimCamera y={zoom === "bust" ? 1.56 : 0.9} />
-      {/* Warm studio key, soft violet bounce from below, magenta rim behind. */}
-      <hemisphereLight args={["#fff1e4", "#2d1846", 0.85]} />
+      {/* Warm studio key, peach bounce from below, butter rim behind. */}
+      <hemisphereLight args={["#fff1e4", "#f6c3b4", 1.05]} />
       <directionalLight position={[2.6, 4.2, 4]} intensity={2.3} color="#ffe6cf" />
       <directionalLight position={[-3.4, 1.4, 2.6]} intensity={0.45} color="#9fd8ff" />
-      <directionalLight position={[-3, 2.6, -3.4]} intensity={1.5} color="#d23cff" />
+      <directionalLight position={[-3, 2.6, -3.4]} intensity={0.9} color="#ffc857" />
       <Turntable enabled={turntable}>
         <Avatar doc={doc} />
         <Pedestal />
