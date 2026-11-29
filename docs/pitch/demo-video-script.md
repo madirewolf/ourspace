@@ -74,5 +74,5 @@ Keep everyone updated on your art and your music, without the feed. ourspace. Co
   cuts, so let them breathe.
 - **Text overlays:** keep them short and few. Use the app's own pixel and serif fonts, not stock
   captions.
-- **Placeholders to fill:** the final URL, and the product name (_ourspace_ or the working title
-  _Atrium_; check the trademark first).
+- **Placeholders to fill:** the final URL. The product name is _ourspace_ (check the trademark
+  before publishing the video).
