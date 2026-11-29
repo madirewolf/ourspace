@@ -930,3 +930,61 @@ audio {
   color: var(--muted) !important;
   font-weight: 700;
 }
+
+/* Screen changes: the next page is pulled across like a torn sheet. */
+@property --tear {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 120%;
+}
+@keyframes tear-across {
+  from {
+    --tear: -20%;
+  }
+  to {
+    --tear: 120%;
+  }
+}
+@keyframes sheet-slip {
+  to {
+    transform: translateY(18px) rotate(0.6deg);
+    filter: brightness(0.94);
+  }
+}
+html[data-transition="fade"]::view-transition-old(root) {
+  animation: sheet-slip 460ms steps(5) both;
+}
+html[data-transition="fade"]::view-transition-new(root) {
+  animation: tear-across 460ms steps(9) both;
+  clip-path: polygon(
+    0 0,
+    calc(var(--tear) + 14%) 0%,
+    calc(var(--tear) + 11.6%) 6.25%,
+    calc(var(--tear) + 13.8%) 12.5%,
+    calc(var(--tear) + 15.4%) 18.75%,
+    calc(var(--tear) + 7.5%) 25%,
+    calc(var(--tear) + 6.6%) 31.25%,
+    calc(var(--tear) + 11.8%) 37.5%,
+    calc(var(--tear) + 4.9%) 43.75%,
+    calc(var(--tear) + 7%) 50%,
+    calc(var(--tear) + 9.1%) 56.25%,
+    calc(var(--tear) + 2.2%) 62.5%,
+    calc(var(--tear) + 7.4%) 68.75%,
+    calc(var(--tear) + 2%) 75%,
+    calc(var(--tear) + -0.4%) 81.25%,
+    calc(var(--tear) + -1.2%) 87.5%,
+    calc(var(--tear) + 2.4%) 93.75%,
+    calc(var(--tear) + 1.5%) 100%,
+    0 100%
+  );
+}
+.planet-dock button,
+.planet-dock button *,
+.filter-grid button,
+.filter-grid button span {
+  color: var(--ink) !important;
+  opacity: 1;
+}
+.planet-step {
+  border-radius: 50% !important;
+}
