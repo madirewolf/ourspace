@@ -168,18 +168,38 @@ export function signTexture(handle: string, accent: string): THREE.CanvasTexture
   context.clearRect(0, 0, width, height);
   context.textAlign = "center";
   context.textBaseline = "middle";
-  context.font = "italic 900 118px 'Arial Black', Arial, sans-serif";
-  context.shadowColor = accent;
-  context.shadowBlur = 38;
+  context.lineJoin = "round";
+  context.font = "400 124px 'Bagel Fat One', 'Arial Rounded MT Bold', Arial, sans-serif";
+  // Rolled-clay letters: a soft drop, a cream outline, then the color.
+  context.fillStyle = "rgba(122, 46, 52, 0.35)";
+  context.fillText(handle, width / 2 + 4, height / 2 + 12, width - 80);
+  context.strokeStyle = "#fff6ec";
+  context.lineWidth = 20;
+  context.strokeText(handle, width / 2, height / 2, width - 80);
   context.fillStyle = accent;
-  context.fillText(handle, width / 2, height / 2, width - 60);
-  context.shadowBlur = 12;
-  context.fillText(handle, width / 2, height / 2, width - 60);
-  context.shadowBlur = 0;
-  context.fillStyle = "rgba(255,255,255,0.85)";
-  context.font = "italic 900 112px 'Arial Black', Arial, sans-serif";
-  context.fillText(handle, width / 2, height / 2, width - 72);
+  context.fillText(handle, width / 2, height / 2, width - 80);
   return finish(canvas, false);
+}
+
+/** Pale felt weave for the floor: tinted by the floor color. */
+export function weaveTexture(): THREE.CanvasTexture {
+  const size = 256;
+  const { canvas, context } = makeCanvas(size, size);
+  const rng = createRng("room-weave");
+  context.fillStyle = "rgb(236, 236, 236)";
+  context.fillRect(0, 0, size, size);
+  const cell = 16;
+  for (let y = 0; y < size; y += cell) {
+    for (let x = 0; x < size; x += cell) {
+      const over = (x / cell + y / cell) % 2 === 0;
+      const tone = Math.round(randRange(rng, 222, 250)) - (over ? 0 : 14);
+      context.fillStyle = `rgb(${tone}, ${tone}, ${tone})`;
+      if (over) context.fillRect(x + 1, y + 3, cell - 2, cell - 6);
+      else context.fillRect(x + 3, y + 1, cell - 6, cell - 2);
+    }
+  }
+  grain(context, rng, 8);
+  return finish(canvas);
 }
 
 /** An image cover-fitted into a w×h canvas, for frames and polaroids. */

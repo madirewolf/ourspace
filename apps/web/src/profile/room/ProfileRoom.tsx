@@ -12,7 +12,7 @@ import {
   type ProfileDoc,
   type TextModule,
 } from "@ourspace/core";
-import type { RoomPalette } from "../../art/palette";
+import { clayRoom, type RoomPalette } from "../../art/palette";
 import { Prewarm } from "../../components/Prewarm";
 import { glowTexture } from "../../components/glowTexture";
 import { plasterTexture } from "../../gallery/roomTextures";
@@ -21,7 +21,7 @@ import {
   imageTexture,
   noteTexture,
   pageTexture,
-  plankTexture,
+  weaveTexture,
   rugTexture,
   signTexture,
 } from "./roomArt";
@@ -51,7 +51,8 @@ export interface ProfileRoomProps {
 }
 
 export function ProfileRoom(props: ProfileRoomProps) {
-  const { profile, palette, placed, focused, active, reducedMotion } = props;
+  const { profile, placed, focused, active, reducedMotion } = props;
+  const palette = useMemo(() => clayRoom(props.palette), [props.palette]);
   const [warm, setWarm] = useState(false);
   const handleWarm = useCallback(() => setWarm(true), []);
   const focusSlot = placed.find((entry) => entry.module.id === focused)?.slot ?? null;
@@ -66,16 +67,16 @@ export function ProfileRoom(props: ProfileRoomProps) {
       onPointerMissed={() => props.onSelect(null)}
     >
       {/* Fixed light set (Prewarm needs it): key from the work's warm light, a rim in its accent. */}
-      <hemisphereLight args={[palette.light, palette.floor, 1.35]} />
-      <directionalLight position={[5, 9, 7]} intensity={2.1} color={palette.light} />
-      <directionalLight position={[-7, 4, 6]} intensity={0.75} color={palette.accent} />
+      <hemisphereLight args={[palette.light, palette.floor, 1.7]} />
+      <directionalLight position={[5, 9, 7]} intensity={1.7} color={palette.light} />
+      <directionalLight position={[-7, 4, 6]} intensity={0.45} color={palette.accent} />
       <directionalLight position={[7, 3, -3]} intensity={0.35} color="#cfe0ff" />
 
       <RoomShell palette={palette} />
       <NameSign handle={`@${profile.username}`} accent={palette.accent} />
       <Plant position={[3.35, 0, -3.4]} />
       {placed.map((entry) => (
-        <Furnishing key={entry.module.id} {...props} entry={entry} />
+        <Furnishing key={entry.module.id} {...props} palette={palette} entry={entry} />
       ))}
       <RoomAvatar profile={profile} placed={placed} hovered={props.hovered} focused={focused} />
       <CameraRig focusSlot={focusSlot} reducedMotion={reducedMotion} />
@@ -89,10 +90,10 @@ export function ProfileRoom(props: ProfileRoomProps) {
 /* ------------------------------------------------------------------ */
 
 function RoomShell({ palette }: { palette: RoomPalette }) {
-  const surfaces = useMemo(() => ({ plaster: plasterTexture(), planks: plankTexture() }), []);
+  const surfaces = useMemo(() => ({ plaster: plasterTexture(), planks: weaveTexture() }), []);
   const rug = useMemo(
-    () => rugTexture(palette.accent, palette.wall, shade(palette.floor, -0.25)),
-    [palette.accent, palette.wall, palette.floor],
+    () => rugTexture(palette.accent, palette.wall, palette.trim),
+    [palette.accent, palette.wall, palette.trim],
   );
   useEffect(
     () => () => Object.values(surfaces).forEach((texture) => texture.dispose()),
@@ -106,7 +107,7 @@ function RoomShell({ palette }: { palette: RoomPalette }) {
     const h = ROOM.wallHeight;
     const span = H * 2;
     surfaces.plaster.repeat.set(2, 1.4);
-    surfaces.planks.repeat.set(2, 2);
+    surfaces.planks.repeat.set(7, 7);
     return {
       walls: merge([
         box([span + t, h, t], [-t / 2, h / 2, -H - t / 2]),
@@ -137,52 +138,42 @@ function RoomShell({ palette }: { palette: RoomPalette }) {
         <meshStandardMaterial map={surfaces.plaster} color={palette.wall} roughness={0.95} />
       </mesh>
       <mesh geometry={geometry.trim}>
-        <meshStandardMaterial color={palette.trim} roughness={0.6} />
+        <meshStandardMaterial color={palette.trim} roughness={1} />
       </mesh>
       <mesh geometry={geometry.slab}>
         <meshStandardMaterial color={palette.trim} roughness={0.7} flatShading />
       </mesh>
       <mesh geometry={geometry.floor}>
-        <meshStandardMaterial
-          map={surfaces.planks}
-          color={shade(palette.floor, 0.32)}
-          roughness={0.62}
-        />
+        <meshStandardMaterial map={surfaces.planks} color={palette.floor} roughness={1} />
       </mesh>
       <mesh geometry={geometry.rug}>
         <meshStandardMaterial map={rug} transparent alphaTest={0.5} roughness={1} />
       </mesh>
       <mesh geometry={geometry.corner} renderOrder={1}>
-        <meshBasicMaterial
-          color="#000"
-          map={shadow}
-          transparent
-          opacity={0.18}
-          depthWrite={false}
-        />
+        <meshBasicMaterial color="#000" map={shadow} transparent opacity={0.1} depthWrite={false} />
       </mesh>
     </group>
   );
 }
 
 function NameSign({ handle, accent }: { handle: string; accent: string }) {
-  const texture = useMemo(() => signTexture(handle, accent), [handle, accent]);
-  const glow = useMemo(() => glowTexture(), []);
+  // Redraw once the display font has loaded, so the sign is never in a fallback face.
+  const [fontReady, setFontReady] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void document.fonts?.load("124px 'Bagel Fat One'").then(() => alive && setFontReady(true));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const texture = useMemo(
+    () => signTexture(handle, accent),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [handle, accent, fontReady],
+  );
   useEffect(() => () => texture.dispose(), [texture]);
   return (
     <group position={[0.55, 3.08, -H + 0.03]}>
-      <mesh position={[0, 0, -0.005]}>
-        <planeGeometry args={[3.4, 1.2]} />
-        <meshBasicMaterial
-          map={glow}
-          color={accent}
-          transparent
-          opacity={0.35}
-          blending={THREE.AdditiveBlending}
-          depthWrite={false}
-          toneMapped={false}
-        />
-      </mesh>
       <mesh>
         <planeGeometry args={[2.4, 0.6]} />
         <meshBasicMaterial map={texture} transparent depthWrite={false} toneMapped={false} />
@@ -422,23 +413,70 @@ function PhotoWall({ module, palette }: { module: PhotosModule; palette: RoomPal
     <group>
       {layout.map((cell, index) => (
         <group key={index} position={[cell.x, cell.y, 0]}>
-          <mesh position={[0, 0, 0.04]}>
-            <boxGeometry args={[cell.w + 0.12, cell.h + 0.12, 0.07]} />
-            <meshStandardMaterial color={palette.trim} roughness={0.5} />
-          </mesh>
-          <mesh position={[0, 0, 0.076]}>
-            <planeGeometry args={[cell.w, cell.h]} />
-            <meshBasicMaterial color={MATTE} toneMapped={false} />
-          </mesh>
-          {textures[index] && (
-            <mesh position={[0, 0, 0.078]}>
-              <planeGeometry args={[cell.w - 0.14, cell.h - 0.14]} />
-              <meshBasicMaterial map={textures[index]} toneMapped={false} />
+          <ClothPiece w={cell.w} h={cell.h} texture={textures[index] ?? null} phase={index * 1.9} />
+          {/* clay pins holding the cloth to the wall */}
+          {[-1, 1].map((side) => (
+            <mesh key={side} position={[side * (cell.w / 2 - 0.07), cell.h / 2 - 0.06, 0.07]}>
+              <sphereGeometry args={[0.055, 10, 8]} />
+              <meshStandardMaterial color={palette.accent} roughness={1} />
             </mesh>
-          )}
+          ))}
         </group>
       ))}
     </group>
+  );
+}
+
+/**
+ * A work printed on cloth and pinned by its top edge. It sways in stop-motion
+ * steps (12 a second), more at the hem than at the pins.
+ */
+function ClothPiece({
+  w,
+  h,
+  texture,
+  phase,
+}: {
+  w: number;
+  h: number;
+  texture: THREE.Texture | null;
+  phase: number;
+}) {
+  const geometry = useMemo(() => new THREE.PlaneGeometry(w, h, 10, 8), [w, h]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  const rest = useMemo(
+    () => Float32Array.from(geometry.attributes.position?.array ?? []),
+    [geometry],
+  );
+  const tick = useRef(-1);
+  useFrame(({ clock }) => {
+    const now = Math.floor(clock.elapsedTime * 12);
+    if (now === tick.current) return;
+    tick.current = now;
+    const t = now / 12;
+    const position = geometry.attributes.position;
+    if (!position) return;
+    for (let i = 0; i < position.count; i++) {
+      const x = rest[i * 3] ?? 0;
+      const y = rest[i * 3 + 1] ?? 0;
+      const hang = (h / 2 - y) / h; // 0 at the pins, 1 at the hem
+      const sway =
+        0.06 * Math.sin(x * 3.1 + t * 1.7 + phase) +
+        0.035 * Math.sin(y * 4.3 - t * 1.1 + phase * 2);
+      position.setZ(i, 0.05 + hang * (0.04 + sway));
+    }
+    position.needsUpdate = true;
+    geometry.computeVertexNormals();
+  });
+  return (
+    <mesh geometry={geometry}>
+      <meshStandardMaterial
+        map={texture}
+        color={texture ? "#ffffff" : MATTE}
+        roughness={1}
+        side={THREE.DoubleSide}
+      />
+    </mesh>
   );
 }
 
@@ -549,12 +587,12 @@ function RecordPlayer({ module, palette }: { module: MusicModule; palette: RoomP
       ))}
       <mesh position={[-0.3, 0.68, 0]}>
         <boxGeometry args={[0.66, 0.08, 0.5]} />
-        <meshStandardMaterial color="#1c1a24" roughness={0.5} />
+        <meshStandardMaterial color="#6a2c3a" roughness={0.5} />
       </mesh>
       <group ref={record} position={[-0.36, 0.73, 0]}>
         <mesh>
           <cylinderGeometry args={[0.21, 0.21, 0.014, 20]} />
-          <meshStandardMaterial color="#0b0b0f" roughness={0.3} metalness={0.2} />
+          <meshStandardMaterial color="#4a1f2b" roughness={0.3} />
         </mesh>
         <mesh position={[0, 0.009, 0]}>
           <cylinderGeometry args={[0.075, 0.075, 0.004, 14]} />
@@ -567,13 +605,13 @@ function RecordPlayer({ module, palette }: { module: MusicModule; palette: RoomP
       </group>
       <mesh position={[-0.06, 0.76, -0.1]} rotation={[0, 0.5, 0]}>
         <boxGeometry args={[0.02, 0.02, 0.32]} />
-        <meshStandardMaterial color="#c9c4d4" metalness={0.6} roughness={0.3} />
+        <meshStandardMaterial color="#fff3e8" roughness={0.3} />
       </mesh>
       {[-1, 1].map((side) => (
         <group key={side} position={[side * 1.02, 0, 0]}>
           <mesh position={[0, 0.55, 0]}>
             <boxGeometry args={[0.44, 1.1, 0.4]} />
-            <meshStandardMaterial color="#17151d" roughness={0.6} flatShading />
+            <meshStandardMaterial color="#5a2433" roughness={0.6} flatShading />
           </mesh>
           {[
             [0.34, 0.15],
@@ -588,7 +626,7 @@ function RecordPlayer({ module, palette }: { module: MusicModule; palette: RoomP
             >
               <mesh>
                 <circleGeometry args={[r, 12]} />
-                <meshStandardMaterial color="#2a2733" roughness={0.9} />
+                <meshStandardMaterial color="#8a4a5a" roughness={0.9} />
               </mesh>
               <mesh position={[0, 0, 0.002]}>
                 <ringGeometry args={[r * 0.86, r, 12]} />
@@ -621,18 +659,18 @@ function Boombox({ module, palette }: { module: MusicModule; palette: RoomPalett
         <mesh key={index} position={[-0.27 + index * 0.1, 0.34, 0]}>
           <boxGeometry args={[0.02, 0.3, 0.32]} />
           <meshStandardMaterial
-            color={index % 2 ? "#1c1a24" : shade(palette.wall, -0.2)}
+            color={index % 2 ? "#6a2c3a" : shade(palette.wall, -0.2)}
             roughness={0.8}
           />
         </mesh>
       ))}
       <mesh position={[0, 0.66, 0]}>
         <boxGeometry args={[0.86, 0.46, 0.26]} />
-        <meshStandardMaterial color="#1c1a24" roughness={0.45} flatShading />
+        <meshStandardMaterial color="#6a2c3a" roughness={0.45} flatShading />
       </mesh>
       <mesh position={[0, 0.95, -0.02]}>
         <boxGeometry args={[0.6, 0.04, 0.04]} />
-        <meshStandardMaterial color="#c9c4d4" metalness={0.5} roughness={0.35} />
+        <meshStandardMaterial color="#fff3e8" roughness={0.35} />
       </mesh>
       {[-0.25, 0.25].map((x, index) => (
         <group
@@ -644,7 +682,7 @@ function Boombox({ module, palette }: { module: MusicModule; palette: RoomPalett
         >
           <mesh>
             <circleGeometry args={[0.14, 12]} />
-            <meshStandardMaterial color="#2a2733" roughness={0.9} />
+            <meshStandardMaterial color="#8a4a5a" roughness={0.9} />
           </mesh>
           <mesh position={[0, 0, 0.002]}>
             <ringGeometry args={[0.12, 0.14, 12]} />
@@ -654,7 +692,7 @@ function Boombox({ module, palette }: { module: MusicModule; palette: RoomPalett
       ))}
       <mesh position={[0, 0.8, 0.132]}>
         <planeGeometry args={[0.2, 0.08]} />
-        <meshBasicMaterial color={playing ? "#9dffcf" : "#3b3a45"} toneMapped={false} />
+        <meshBasicMaterial color={playing ? "#9dffcf" : "#c9a39a"} toneMapped={false} />
       </mesh>
     </group>
   );
@@ -694,11 +732,11 @@ function WritingDesk({ module, palette }: { module: TextModule; palette: RoomPal
       <group position={[0.5, 0.79, -0.18]}>
         <mesh position={[0, 0.02, 0]}>
           <cylinderGeometry args={[0.1, 0.12, 0.04, 8]} />
-          <meshStandardMaterial color="#26222e" roughness={0.5} />
+          <meshStandardMaterial color="#7a3a4a" roughness={0.5} />
         </mesh>
         <mesh position={[-0.06, 0.24, 0]} rotation={[0, 0, 0.35]}>
           <cylinderGeometry args={[0.012, 0.012, 0.46, 5]} />
-          <meshStandardMaterial color="#26222e" roughness={0.5} />
+          <meshStandardMaterial color="#7a3a4a" roughness={0.5} />
         </mesh>
         <mesh position={[-0.18, 0.44, 0.02]} rotation={[0, 0, -0.9]}>
           <coneGeometry args={[0.12, 0.18, 8, 1, true]} />
@@ -733,7 +771,7 @@ function WritingDesk({ module, palette }: { module: TextModule; palette: RoomPal
       </mesh>
       <mesh position={[0, 0.22, 0.62]}>
         <cylinderGeometry args={[0.04, 0.06, 0.44, 6]} />
-        <meshStandardMaterial color="#26222e" roughness={0.6} />
+        <meshStandardMaterial color="#7a3a4a" roughness={0.6} />
       </mesh>
     </group>
   );

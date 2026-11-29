@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useBackdrop } from "./components/SoftBackdrop";
 import { AccountGateway } from "./account/AccountGateway";
 import { Onboarding } from "./onboarding/Onboarding";
 import { ProfilePage } from "./profile/ProfilePage";
@@ -20,6 +21,12 @@ export function App() {
   const [creating, setCreating] = useState(false);
   const ownerId = useApp((s) => s.ownerId);
   const session = useSession();
+
+  // Full-screen 3D scenes cover the paper backdrop, so let it rest there.
+  const covered = ["gallery", "rave", "discovery", "visitorGallery", "visitorRave"].includes(
+    screen.name,
+  );
+  useEffect(() => useBackdrop.setState({ hidden: covered }), [covered]);
 
   // Other people's spaces are public: a shared link opens without an account.
   if (screen.name === "visitor") return <VisitorProfilePage username={screen.username} />;

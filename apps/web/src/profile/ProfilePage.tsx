@@ -15,6 +15,7 @@ import { MoodboardView, MusicView, PhotosView, TextView } from "./moduleViews";
 import { goTo, useNavigate, withTransition } from "../navigation";
 import { cloudEnabled } from "../backend/client";
 import { useArtPalette } from "../art/useArtPalette";
+import { useBackdropPalette } from "../components/SoftBackdrop";
 import { RoomHero, useProfileView } from "./room/RoomHero";
 import { scrollToModule } from "./room/scrollToModule";
 import { signOut as cloudSignOut, useSession, type SyncStatus } from "../backend/session";
@@ -105,6 +106,7 @@ export function ProfilePage() {
   const sync = useSession((s) => s.sync);
   const logOut = () => (cloudEnabled ? void cloudSignOut() : withTransition(signOut));
   const palette = useArtPalette(profile);
+  useBackdropPalette(palette);
   const [view, setView, canRoom] = useProfileView();
 
   if (!profile) return null;

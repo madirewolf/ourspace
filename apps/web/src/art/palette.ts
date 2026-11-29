@@ -214,6 +214,22 @@ export function distinct(colors: string[], limit: number): string[] {
   return out;
 }
 
+/**
+ * The same palette re-cut for the soft clay room: the deep floor tone becomes
+ * a mid pastel (felt), and the near-black trim becomes a warm mid clay, so the
+ * room reads as modelling clay instead of a dark box.
+ */
+export function clayRoom(palette: RoomPalette): RoomPalette {
+  const floor = rgbToHsl(hexToRgb(palette.floor));
+  const accent = rgbToHsl(hexToRgb(palette.accent));
+  return {
+    ...palette,
+    floor: toHex(floor[0], clamp(floor[1] + 0.1, 0.28, 0.5), 0.7),
+    trim: toHex(accent[0], clamp(accent[1], 0.3, 0.5), 0.56),
+    light: mixHex("#fff1e0", palette.accent, 0.1),
+  };
+}
+
 function toHex(h: number, s: number, l: number): string {
   return rgbToHex(hslToRgb([h, s, l]));
 }

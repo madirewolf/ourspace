@@ -13,6 +13,7 @@ import { ShareLinkButton } from "../components/ShareLinkButton";
 import { useDocumentTitle } from "../components/useDocumentTitle";
 import { useApp } from "../store";
 import { useArtPalette } from "../art/useArtPalette";
+import { useBackdropPalette } from "../components/SoftBackdrop";
 import { RoomHero, useProfileView } from "../profile/room/RoomHero";
 import { scrollToModule } from "../profile/room/scrollToModule";
 
@@ -33,6 +34,7 @@ export function VisitorProfilePage({ username }: { username: string }) {
   const setFollowing = useApp((s) => s.setFollowing);
   const creator = lookup.status === "found" ? lookup.creator : null;
   const palette = useArtPalette(creator?.profile ?? null);
+  useBackdropPalette(creator ? palette : null);
   const [view, setView, canRoom] = useProfileView();
   // Someone who arrived from a shared link has no orbit to return to yet.
   const leave = useCallback(

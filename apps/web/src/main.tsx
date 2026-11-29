@@ -7,7 +7,12 @@ import { assembleProfile } from "./onboarding/Onboarding";
 import { disableStorageWrites, useApp } from "./store";
 import { startRouting } from "./navigation";
 import { startSession } from "./backend/session";
+import "@fontsource/bagel-fat-one/latin-400.css";
+import "@fontsource/gochi-hand/latin-400.css";
+import "@fontsource-variable/nunito/wght.css";
 import "./index.css";
+import "./soft.css";
+import { SoftBackdrop } from "./components/SoftBackdrop";
 
 // Demo mode: `?demo=1` seeds a sample profile when none exists (handy for
 // development and screenshots); `&room=1` jumps into the first gallery.
@@ -52,6 +57,7 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
+    <SoftBackdrop />
     <App />
   </StrictMode>,
 );

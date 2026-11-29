@@ -1,0 +1,587 @@
+/*
+ * Soft things: the shared clay, paper and cloth layer that sits on top of the
+ * base stylesheet. Surfaces are paper or clay, edges are torn or stitched,
+ * and textures "boil" in stop-motion steps so nothing ever feels frozen.
+ */
+
+:root {
+  /* paper fibres; three offsets cycled by the boil animation */
+  --paper-tex: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9 .06' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .2 0 0 0 0 .2 0 0 0 .2 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --speckle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .12 0 0 0 0 .15 0 0 0 -2.6 1.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --weave:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.16) 0 2px, transparent 2px 5px),
+    repeating-linear-gradient(0deg, rgba(74, 31, 43, 0.07) 0 2px, transparent 2px 5px);
+  --stitch: rgba(74, 31, 43, 0.22);
+  --radius: 22px;
+}
+
+.soft-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+  pointer-events: none;
+}
+body::before {
+  opacity: 0.22;
+}
+
+@keyframes boil {
+  0% {
+    background-position:
+      0 0,
+      0 0;
+  }
+  33% {
+    background-position:
+      -61px 37px,
+      23px -11px;
+  }
+  66% {
+    background-position:
+      43px -71px,
+      -37px 29px;
+  }
+}
+@keyframes wobble {
+  0%,
+  100% {
+    border-radius: 24px 20px 26px 21px / 21px 26px 20px 24px;
+  }
+  33% {
+    border-radius: 21px 26px 20px 24px / 25px 20px 24px 22px;
+  }
+  66% {
+    border-radius: 26px 21px 24px 20px / 20px 24px 22px 26px;
+  }
+}
+
+/* Type */
+h1,
+h2,
+.display,
+.module-title,
+.room-identity h1,
+.visitor-identity h1 {
+  font-family: var(--display) !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+h3 {
+  font-family: var(--display);
+  font-weight: 400;
+}
+.eyebrow,
+.profile-kicker,
+.module-code,
+.portal-copy small,
+.cockpit-panel-head,
+.gateway-values article > span {
+  font: 400 1.08rem/1.1 var(--hand) !important;
+  letter-spacing: 0.01em !important;
+  text-transform: none !important;
+  color: var(--tomato);
+}
+
+/* Paper surfaces: cards, panels, dialogs */
+.card,
+.onboarding-card,
+.auth-dialog,
+.module,
+.visitor-module,
+.room-sheet,
+.gateway-values article,
+.orbit-launch-card,
+.profile-soundtrack,
+.portal-window {
+  background-color: var(--paper) !important;
+  background-image: var(--paper-tex) !important;
+  background-size: 220px 220px !important;
+  border: 0 !important;
+  border-radius: var(--radius);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.8) inset,
+    0 10px 0 -2px rgba(122, 46, 52, 0.18),
+    0 18px 30px -18px rgba(122, 46, 52, 0.45) !important;
+  animation: boil 0.36s steps(1) infinite;
+  color: var(--ink);
+}
+.card::before,
+.onboarding-card::before,
+.module::before,
+.visitor-module::before,
+.auth-dialog::before {
+  /* hand stitching just inside the edge */
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border: 2px dashed var(--stitch) !important;
+  border-radius: calc(var(--radius) - 7px);
+  pointer-events: none;
+}
+.module,
+.visitor-module,
+.onboarding-card,
+.auth-dialog {
+  position: relative;
+}
+.module:nth-child(odd),
+.visitor-module:nth-child(odd) {
+  transform: rotate(-0.35deg);
+}
+.module:nth-child(even),
+.visitor-module:nth-child(even) {
+  transform: rotate(0.3deg);
+}
+
+/* Clay buttons */
+.btn {
+  min-height: 44px;
+  padding: 11px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--ink);
+  font: 400 0.95rem/1 var(--display);
+  letter-spacing: 0.01em;
+  text-transform: none;
+  box-shadow: var(--lump);
+  transition:
+    transform 120ms steps(2),
+    box-shadow 120ms steps(2);
+}
+.btn:hover {
+  transform: translateY(-2px) rotate(-1deg);
+  color: var(--ink);
+  border-color: transparent;
+  box-shadow:
+    inset -6px -7px 0 rgba(74, 31, 43, 0.08),
+    inset 5px 5px 0 rgba(255, 255, 255, 0.55),
+    0 9px 0 var(--clay-shadow);
+}
+.btn:active {
+  transform: translateY(5px);
+  box-shadow:
+    inset -6px -7px 0 rgba(74, 31, 43, 0.08),
+    inset 5px 5px 0 rgba(255, 255, 255, 0.55),
+    0 2px 0 var(--clay-shadow);
+}
+.btn.primary {
+  background: var(--accent);
+  color: #fff;
+  text-shadow: 0 2px 0 rgba(74, 31, 43, 0.25);
+  box-shadow: var(--lump);
+}
+.btn.primary:hover {
+  color: #fff;
+}
+.btn.ghost {
+  background: rgba(255, 246, 236, 0.7);
+}
+.btn.small {
+  min-height: 36px;
+  padding: 8px 15px;
+  font-size: 0.82rem;
+}
+.btn.tiny {
+  min-height: 29px;
+  padding: 5px 11px;
+  font-size: 0.74rem;
+  box-shadow:
+    inset -3px -4px 0 rgba(74, 31, 43, 0.08),
+    0 4px 0 var(--clay-shadow);
+}
+.btn.danger {
+  color: var(--tomato);
+}
+.btn.danger.confirming {
+  background: var(--tomato);
+  color: #fff;
+}
+
+/* Fields: paper slips */
+input,
+textarea {
+  color: var(--ink);
+  background: #fffaf3;
+  border: 2px solid rgba(74, 31, 43, 0.16);
+  border-radius: 14px;
+  font-family: var(--body);
+  font-weight: 600;
+}
+input:focus,
+textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent), transparent 78%);
+}
+input::placeholder,
+textarea::placeholder {
+  color: #b08a86;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--accent);
+}
+audio {
+  filter: sepia(0.35) saturate(1.2) hue-rotate(-20deg);
+}
+
+/* Navigation */
+.site-nav,
+.setup-nav {
+  border-bottom: 2px dashed var(--stitch);
+}
+.wordmark {
+  font: 400 1.75rem/1 var(--display);
+  letter-spacing: 0;
+  color: var(--ink);
+  text-shadow: 0 3px 0 rgba(255, 255, 255, 0.6);
+}
+.wordmark span {
+  color: var(--pink);
+}
+.wordmark i {
+  color: var(--butter);
+  text-shadow: 0 2px 0 var(--clay-shadow);
+}
+.nav-status,
+.setup-nav > span {
+  color: var(--ink);
+  font-weight: 800;
+}
+.nav-status > span {
+  background: var(--cyan);
+  box-shadow: 0 0 0 3px rgba(47, 158, 131, 0.2);
+}
+.nav-link {
+  font-weight: 800;
+  color: var(--ink);
+}
+
+/* Gateway */
+.hero-copy h1 {
+  font-size: clamp(3.6rem, 7.4vw, 7rem) !important;
+  line-height: 0.9 !important;
+  color: var(--ink);
+  text-shadow:
+    0 6px 0 rgba(255, 255, 255, 0.55),
+    0 12px 0 var(--clay-shadow);
+}
+.hero-copy h1 em {
+  color: var(--pink);
+  font-style: normal;
+  display: inline-block;
+  transform: rotate(-3deg);
+  text-shadow:
+    0 6px 0 #b8355d,
+    0 12px 0 var(--clay-shadow);
+}
+.hero-copy h1 em::after {
+  height: 6px;
+  bottom: -2px;
+  border-radius: 6px;
+  background: repeating-linear-gradient(90deg, var(--ink) 0 10px, transparent 10px 16px);
+  transform: none;
+  opacity: 0.35;
+}
+.hero-copy > p,
+.lede,
+.about,
+.gateway-values p,
+.auth-copy {
+  color: var(--ink);
+  font-weight: 600;
+}
+.hero-proof {
+  color: var(--muted);
+  font-weight: 800;
+}
+.gateway-ticker {
+  border: 0;
+  background-color: var(--butter);
+  background-image: var(--weave);
+  color: var(--ink);
+  box-shadow: 0 8px 0 var(--clay-shadow);
+}
+.gateway-ticker div {
+  font: 400 0.95rem var(--display);
+}
+.gateway-values {
+  border: 0;
+  gap: 22px;
+}
+.gateway-values article {
+  position: relative;
+  border-right: 0 !important;
+}
+.gateway-values article:nth-child(1) {
+  transform: rotate(-1.2deg);
+}
+.gateway-values article:nth-child(2) {
+  transform: rotate(0.8deg) translateY(10px);
+}
+.gateway-values article:nth-child(3) {
+  transform: rotate(-0.4deg);
+}
+.portal-window {
+  overflow: hidden;
+}
+.window-bar {
+  background-color: var(--lilac);
+  background-image: var(--weave);
+  color: #fff;
+  border: 0;
+  font-weight: 800;
+}
+.window-bar i {
+  border-radius: 50%;
+  border: 0;
+  background: rgba(255, 255, 255, 0.7);
+}
+.portal-screen {
+  background: transparent;
+}
+.portal-screen::after {
+  display: none;
+}
+.mini-module {
+  border: 2px dashed var(--stitch);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.5);
+  color: var(--ink);
+  font-weight: 800;
+}
+.sticker {
+  font-family: var(--display);
+  font-weight: 400;
+  color: var(--ink);
+  box-shadow: none;
+  filter: drop-shadow(0 5px 0 var(--clay-shadow));
+}
+.sticker-b {
+  background: var(--mint);
+  border-radius: 6px;
+}
+.pixel-person {
+  filter: drop-shadow(0 10px 0 var(--clay-shadow));
+}
+.pixel-person span {
+  border-radius: 40% 40% 30% 30%;
+  clip-path: none;
+  box-shadow:
+    inset -8px -8px 0 rgba(0, 0, 0, 0.12),
+    inset 6px 6px 0 rgba(255, 255, 255, 0.3);
+}
+.portal-orbit {
+  border: 2px dashed rgba(74, 31, 43, 0.2);
+}
+.auth-scrim {
+  background: rgba(122, 46, 52, 0.35);
+}
+.auth-icon {
+  border-radius: 50%;
+  box-shadow: var(--lump);
+  background: var(--butter);
+}
+.auth-text-btn {
+  color: var(--accent);
+  font-weight: 800;
+}
+
+/* Onboarding */
+.progress .dot {
+  border-radius: 99px;
+}
+.craft,
+.option,
+.tab,
+.swatch,
+.filter-grid button,
+.planet-dock button,
+.room-chip {
+  border-radius: 16px;
+}
+.craft.selected,
+.option.selected,
+.tab.selected {
+  box-shadow: var(--lump);
+}
+
+/* Profile room overlay */
+.room-chip {
+  border: 0 !important;
+  background: var(--paper) var(--paper-tex) !important;
+  color: var(--ink) !important;
+  font-family: var(--display) !important;
+  font-weight: 400 !important;
+  box-shadow: var(--lump) !important;
+  text-transform: none !important;
+}
+.room-chip small {
+  font-family: var(--hand);
+  color: var(--tomato);
+}
+.room-tag {
+  border: 0;
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 5px 0 var(--clay-shadow);
+  font-family: var(--hand);
+  text-transform: none;
+}
+.room-sheet {
+  animation:
+    room-sheet-in 0.3s ease,
+    boil 0.36s steps(1) infinite;
+}
+.craft-tags span,
+.preview-crafts span {
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--butter) !important;
+  color: var(--ink) !important;
+  font-weight: 800;
+  box-shadow: 0 3px 0 var(--clay-shadow);
+}
+.craft-tags span:nth-child(2n),
+.preview-crafts span:nth-child(2n) {
+  background: var(--mint) !important;
+}
+.craft-tags span:nth-child(3n),
+.preview-crafts span:nth-child(3n) {
+  background: #ffc2d4 !important;
+}
+.photo,
+.mood {
+  border-radius: 6px;
+  box-shadow: 0 6px 0 var(--clay-shadow);
+  background: #fff;
+  padding: 6px 6px 18px;
+}
+.photo:nth-child(odd),
+.mood:nth-child(odd) {
+  transform: rotate(-1.5deg);
+}
+.photo:nth-child(even),
+.mood:nth-child(even) {
+  transform: rotate(1.2deg);
+}
+.track {
+  border-radius: 14px;
+  border: 2px dashed var(--stitch);
+  background: rgba(255, 255, 255, 0.45);
+}
+.module-kind,
+.module-index {
+  font-weight: 800;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .onboarding-card,
+  .auth-dialog,
+  .module,
+  .visitor-module,
+  .room-sheet,
+  .gateway-values article,
+  .orbit-launch-card,
+  .profile-soundtrack,
+  .portal-window {
+    animation: none !important;
+  }
+}
+
+/* The room sits straight on the paper backdrop. */
+.room-hero {
+  background: transparent;
+  border-bottom: 2px dashed var(--stitch);
+}
+.room-identity h1 {
+  color: var(--ink);
+  text-shadow:
+    0 4px 0 rgba(255, 255, 255, 0.7),
+    0 9px 0 var(--clay-shadow);
+}
+.room-identity .about {
+  color: var(--ink);
+  font-weight: 700;
+  background: rgba(255, 248, 239, 0.82);
+  padding: 8px 12px;
+  border-radius: 12px;
+  transform: rotate(-0.6deg);
+  box-shadow: 0 4px 0 var(--clay-shadow);
+}
+.room-swatches {
+  background: var(--paper);
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 12px;
+  box-shadow: 0 4px 0 var(--clay-shadow);
+  color: var(--ink);
+}
+.room-swatches i {
+  border-radius: 50%;
+}
+
+/* Shells let the backdrop through. */
+.visitor-shell,
+.profile-shell,
+.onboarding,
+.gateway-shell {
+  background: transparent;
+}
+.visitor-nav {
+  border-bottom: 2px dashed var(--stitch);
+}
+.visitor-nav button,
+.visitor-footer button {
+  color: var(--ink);
+  font-weight: 800;
+}
+.onboarding-card {
+  overflow: hidden;
+}
+.profile-footer,
+.visitor-footer {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* Walk-in scenes keep their own light; their labels become paper tags. */
+.discovery::after {
+  background: none;
+}
+.flight-status,
+.rave-now,
+.rave-playlist,
+.gallery-hint,
+.gallery-caption,
+.discovery-preview,
+.discovery-filters,
+.planet-dock {
+  background-color: var(--paper) !important;
+  background-image: var(--paper-tex) !important;
+  border: 0 !important;
+  border-radius: 18px !important;
+  color: var(--ink) !important;
+  box-shadow: 0 7px 0 rgba(40, 10, 20, 0.35) !important;
+  backdrop-filter: none !important;
+}
+.flight-status *,
+.rave-now *,
+.rave-playlist *,
+.gallery-hint,
+.gallery-caption *,
+.discovery-preview p,
+.discovery-preview small {
+  color: var(--ink) !important;
+}
+.flight-status .wordmark span {
+  color: var(--pink) !important;
+}
