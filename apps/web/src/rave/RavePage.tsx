@@ -68,10 +68,10 @@ const BALL_RADIUS = 0.34;
 const TARGET: Vec3 = [0, 2.0, -1.6];
 const AZIMUTH_LIMIT = 0.8;
 
-const PINK = "#ff3dcc";
-const CYAN = "#3dffd8";
-const VIOLET = "#9b6bff";
-const AMBER = "#ffb35c";
+const PINK = "#ff6f9c";
+const CYAN = "#7fe3c8";
+const VIOLET = "#b9a4ff";
+const AMBER = "#ffd36e";
 
 function beatAt(time: number) {
   const beats = (time * BPM) / 60;
@@ -262,19 +262,19 @@ function RoomShell({ title, handle }: { title: string; handle: string }) {
         <meshLambertMaterial map={surfaces.brick} bumpMap={surfaces.bump} bumpScale={2.2} />
       </mesh>
       <mesh geometry={geometry.floor}>
-        <meshStandardMaterial map={surfaces.concrete} roughness={0.36} metalness={0.12} />
+        <meshStandardMaterial map={surfaces.concrete} roughness={0.36} />
       </mesh>
       <mesh geometry={geometry.ceiling}>
-        <meshBasicMaterial color="#0b0910" />
+        <meshBasicMaterial color="#3b1830" />
       </mesh>
       <mesh geometry={geometry.foam}>
         <meshLambertMaterial map={surfaces.foam} />
       </mesh>
       <mesh geometry={geometry.metal}>
-        <meshStandardMaterial color="#25212b" roughness={0.45} metalness={0.65} />
+        <meshStandardMaterial color="#7a4560" roughness={0.45} />
       </mesh>
       <mesh geometry={geometry.stage}>
-        <meshStandardMaterial color="#1b1720" roughness={0.78} />
+        <meshStandardMaterial color="#5a2a45" roughness={0.78} />
       </mesh>
       <mesh geometry={geometry.posters}>
         <meshLambertMaterial
@@ -481,10 +481,10 @@ function Booth({ profile }: { profile: ProfileDoc }) {
   return (
     <>
       <mesh geometry={geometry.body}>
-        <meshStandardMaterial color="#17131d" roughness={0.5} metalness={0.4} />
+        <meshStandardMaterial color="#6a3550" roughness={0.5} />
       </mesh>
       <mesh geometry={geometry.gear}>
-        <meshStandardMaterial color="#302b38" roughness={0.38} metalness={0.7} />
+        <meshStandardMaterial color="#9a6080" roughness={0.38} />
       </mesh>
       <mesh geometry={geometry.face} position={[0, (CONSOLE_TOP + STAGE_H) / 2, CONSOLE_Z + 0.452]}>
         <meshStandardMaterial
@@ -505,7 +505,7 @@ function Booth({ profile }: { profile: ProfileDoc }) {
           }}
         >
           <mesh geometry={geometry.record} rotation={[-Math.PI / 2, 0, 0]}>
-            <meshStandardMaterial map={texture} roughness={0.32} metalness={0.2} />
+            <meshStandardMaterial map={texture} roughness={0.32} />
           </mesh>
         </group>
       ))}
@@ -557,7 +557,7 @@ function Speakers() {
   return (
     <>
       <mesh geometry={geometry.cabinets}>
-        <meshStandardMaterial color="#1c1922" roughness={0.85} />
+        <meshStandardMaterial color="#6a3550" roughness={0.85} />
       </mesh>
       <mesh geometry={geometry.faces}>
         <meshStandardMaterial
@@ -694,7 +694,7 @@ function MovingHeads() {
               }}
             >
               <mesh geometry={geometry.body}>
-                <meshStandardMaterial color="#211d27" roughness={0.4} metalness={0.6} />
+                <meshStandardMaterial color="#7a4560" roughness={0.4} />
               </mesh>
               <spotLight
                 position={[0, -0.2, 0]}
@@ -915,7 +915,7 @@ function Festoons() {
   return (
     <>
       <lineSegments geometry={built.wire}>
-        <lineBasicMaterial color="#0a080c" />
+        <lineBasicMaterial color="#fff3e8" />
       </lineSegments>
       <instancedMesh ref={bulbMesh} args={[built.bulb, undefined, built.bulbs.length]}>
         <meshBasicMaterial color="#ffd8a0" toneMapped={false} />
@@ -1020,9 +1020,9 @@ function CameraRig() {
 function RaveScene({ module, profile }: { module: MusicModule; profile: ProfileDoc }) {
   return (
     <>
-      <color attach="background" args={["#0c0814"]} />
-      <fog attach="fog" args={["#110a1b", 10, 26]} />
-      <hemisphereLight args={["#7a5cc8", "#140b18", 0.62]} />
+      <color attach="background" args={["#4a2140"]} />
+      <fog attach="fog" args={["#5a2848", 10, 26]} />
+      <hemisphereLight args={["#ffc9d8", "#4a2140", 1.25]} />
       <pointLight position={[-4.8, 2.8, -1.4]} color={PINK} intensity={10} distance={9} />
       <pointLight position={[4.8, 2.8, -1.4]} color={CYAN} intensity={10} distance={9} />
       <KeyLight />

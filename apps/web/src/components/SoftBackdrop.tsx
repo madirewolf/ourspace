@@ -40,6 +40,8 @@ uniform float uTime;
 uniform float uScroll;
 uniform float uGlitch;
 uniform float uSeed;
+uniform vec2 uMouse;
+uniform float uTouch;
 uniform vec3 uPaper;
 uniform vec3 uCloth;
 uniform vec3 uMesh;
@@ -99,6 +101,11 @@ void main() {
   uv.x += (hash(vec2(slice, uTime)) - 0.5) * 0.09 * uGlitch * pick;
 
   float t = uTime;
+  // the cursor (or a finger) presses into the layers
+  vec2 m = vec2(uMouse.x * aspect, uMouse.y);
+  float md = distance(uv, m);
+  float press = exp(-md * md * 28.0) * uTouch;
+  vec2 away = (uv - m) / max(md, 0.001);
   float sc = uScroll;
   float seed = uSeed;
 
@@ -117,6 +124,8 @@ void main() {
 
   // 2. woven cloth panel from the right, rippling in the wind
   vec2 wv = uv + vec2(0.012 * sin(uv.y * 14.0 + t * 1.3), 0.01 * sin(uv.x * 11.0 - t * 1.1));
+  // cloth ripples out from the touch
+  wv += away * sin(md * 46.0 - t * 7.0) * exp(-md * 5.0) * 0.012 * uTouch;
   // on a phone the cloth keeps to the edge so text stays on paper
   float edge = mix(1.02, 0.8, smoothstep(0.6, 1.2, aspect));
   vec2 o2 = vec2(aspect * edge + 0.02 * sin(t * 0.19), 0.42 - sc * 0.12);
@@ -148,12 +157,17 @@ void main() {
   // 4. a loose mesh net drifting across, knotted diamonds
   vec2 mv = uv - vec2(0.0, sc * 0.3);
   mv += 0.02 * vec2(sin(mv.y * 6.0 + t * 0.7), sin(mv.x * 5.0 + t * 0.6));
+  mv -= away * press * 0.06; // the net bulges around the touch
   vec2 r = mat2(0.707, -0.707, 0.707, 0.707) * mv * 22.0;
   vec2 g = abs(fract(r) - 0.5);
   float line = smoothstep(0.06, 0.0, min(g.x, g.y));
   float region = smoothstep(0.48, 0.62, fbm(mv * 1.3 + vec2(t * 0.03, seed)));
   float knot = smoothstep(0.12, 0.0, length(g - 0.5));
   col = mix(col, uMesh * 0.7, (line * 0.7 + knot * 0.4) * region * 0.45);
+
+  // a soft dent of light where the layers are pressed
+  col = mix(col, col * 0.93 + vec3(0.07), press * 0.8);
+  col *= 1.0 - 0.1 * smoothstep(0.0, 0.25, md) * (1.0 - smoothstep(0.25, 0.5, md)) * uTouch;
 
   // glitch tint on the slipped slices
   col = mix(col, uHi, 0.25 * uGlitch * pick);
@@ -223,6 +237,8 @@ export function SoftBackdrop() {
     const uScroll = u("uScroll");
     const uGlitch = u("uGlitch");
     const uSeed = u("uSeed");
+    const uMouse = u("uMouse");
+    const uTouch = u("uTouch");
     const uCols = [u("uPaper"), u("uCloth"), u("uMesh"), u("uHi")];
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -232,6 +248,20 @@ export function SoftBackdrop() {
     let last = 0;
     let raf = 0;
     let colors = useBackdrop.getState().colors;
+    // Pointer in 0..1, origin bottom left; eased so the layers lag like real material.
+    const pointer = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5, touch: 0, lastMove: 0 };
+    const onMove = (event: PointerEvent) => {
+      pointer.tx = event.clientX / window.innerWidth;
+      pointer.ty = 1 - event.clientY / window.innerHeight;
+      pointer.lastMove = performance.now();
+    };
+    // A tap anywhere tears the paper again.
+    const onDown = (event: PointerEvent) => {
+      onMove(event);
+      if (reduce.matches) return;
+      glitchUntil = performance.now() + 220;
+      seed = Math.round(Math.random() * 1000) / 10;
+    };
 
     const resize = () => {
       const w = Math.max(1, Math.round(window.innerWidth * SCALE));
@@ -258,6 +288,12 @@ export function SoftBackdrop() {
       gl.uniform1f(uScroll, Math.min(1, window.scrollY / docH));
       gl.uniform1f(uGlitch, glitching ? 1 : 0);
       gl.uniform1f(uSeed, seed);
+      pointer.x += (pointer.tx - pointer.x) * 0.35;
+      pointer.y += (pointer.ty - pointer.y) * 0.35;
+      const active = now - pointer.lastMove < 1800 && pointer.lastMove > 0 ? 1 : 0;
+      pointer.touch += (active - pointer.touch) * 0.25;
+      gl.uniform2f(uMouse, pointer.x, pointer.y);
+      gl.uniform1f(uTouch, reduce.matches ? 0 : pointer.touch);
       colors.forEach((c, i) => {
         const [r, g, b] = hexToRgb(c);
         gl.uniform3f(uCols[i] ?? null, r, g, b);
@@ -284,12 +320,16 @@ export function SoftBackdrop() {
       window.addEventListener("scroll", still, { passive: true });
     } else {
       raf = requestAnimationFrame(loop);
+      window.addEventListener("pointermove", onMove, { passive: true });
+      window.addEventListener("pointerdown", onDown, { passive: true });
     }
     return () => {
       cancelAnimationFrame(raf);
       unsub();
       window.removeEventListener("resize", still);
       window.removeEventListener("scroll", still);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerdown", onDown);
       // Keep the context: StrictMode remounts reuse this same canvas.
       gl.deleteBuffer(buf);
       gl.deleteProgram(prog);
