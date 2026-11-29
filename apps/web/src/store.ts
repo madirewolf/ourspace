@@ -12,7 +12,8 @@ export type Screen =
   | { name: "discovery"; resume?: boolean }
   | { name: "visitor"; username: string }
   | { name: "visitorGallery"; username: string; moduleId: string }
-  | { name: "visitorRave"; username: string; moduleId: string };
+  | { name: "visitorRave"; username: string; moduleId: string }
+  | { name: "reels"; topic?: string };
 
 export type DiscoveryMode = "all" | "friends" | "similar" | "opposite" | "random" | "new";
 
@@ -128,6 +129,9 @@ interface AppState {
   /** Usernames in your orbit (people you follow). Saved locally until the
    * accounts backend stores follows; see data/directory.ts. */
   orbit: string[];
+  /** Reel topics this viewer chose to keep as tabs, in their order. */
+  reelTabs: string[];
+  setReelTab: (topic: string, kept: boolean) => void;
   setFollowing: (username: string, following: boolean) => void;
   setScreen: (screen: Screen) => void;
   updateDiscovery: (patch: Partial<DiscoveryNavState>) => void;
@@ -163,6 +167,14 @@ export const useApp = create<AppState>()(
         randomSeed: 0,
       },
       orbit: DEFAULT_ORBIT,
+      reelTabs: [],
+      setReelTab: (topic, kept) =>
+        set((s) => {
+          if (kept === s.reelTabs.includes(topic)) return s;
+          return {
+            reelTabs: kept ? [...s.reelTabs, topic] : s.reelTabs.filter((t) => t !== topic),
+          };
+        }),
       setFollowing: (username, following) =>
         set((s) => {
           const without = s.orbit.filter((name) => name !== username);
@@ -183,7 +195,8 @@ export const useApp = create<AppState>()(
           // An account loading in the background must not pull someone out of
           // a space they opened from a shared link (unless it is their own).
           screen:
-            isPublicScreen(s.screen) && s.screen.username !== profile?.username
+            (isPublicScreen(s.screen) && s.screen.username !== profile?.username) ||
+            s.screen.name === "reels"
               ? s.screen
               : { name: "profile" },
         })),
@@ -261,6 +274,7 @@ export const useApp = create<AppState>()(
         profile: s.profile ? stripSessionUrls(s.profile) : null,
         signedOut: s.signedOut,
         orbit: s.orbit,
+        reelTabs: s.reelTabs,
         ownerId: s.ownerId,
       }),
     },

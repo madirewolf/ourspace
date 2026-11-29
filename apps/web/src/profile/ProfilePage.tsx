@@ -146,6 +146,9 @@ export function ProfilePage() {
           <span className="nav-status">
             <span /> @{profile.username} {cloudEnabled ? SYNC_LABEL[sync] : "online"}
           </span>
+          <button type="button" className="nav-link" onClick={() => goTo({ name: "reels" })}>
+            reels
+          </button>
           <button type="button" className="nav-link" onClick={logOut}>
             log out ↗
           </button>

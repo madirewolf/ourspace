@@ -3060,3 +3060,264 @@ html[data-transition="orbit"]::view-transition-new(root) {
   height: 100%;
   min-height: 12rem;
 }
+
+/* Reels: chosen topics, a few at a time. Simple on purpose; the graphics
+   rework will restyle this with the rest of the app. */
+.reels-shell {
+  min-height: 100vh;
+}
+.reels-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.reel-tabs {
+  width: min(720px, calc(100% - 32px));
+  margin: 18px auto 0;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  scrollbar-width: thin;
+}
+.reel-tab {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--muted);
+  font:
+    700 0.72rem "Courier New",
+    monospace;
+}
+.reel-tab button,
+button.reel-tab {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  padding: 8px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.reel-tab .reel-tab-remove {
+  padding: 8px 10px 8px 0;
+  opacity: 0.55;
+}
+.reel-tab .reel-tab-remove:hover {
+  opacity: 1;
+  color: var(--pink);
+}
+.reel-tab.active {
+  border-color: var(--acid);
+  color: var(--ink);
+  background: var(--panel-2);
+}
+.reels-main {
+  width: min(720px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 24px 0 80px;
+}
+.reel-picker h1 {
+  font-size: clamp(2rem, 7vw, 3.4rem);
+}
+.reel-picker-lede {
+  margin: 14px 0 22px;
+  color: var(--muted);
+  line-height: 1.5;
+  max-width: 52ch;
+}
+.reel-topic-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+.reel-topic-card {
+  display: grid;
+  gap: 6px;
+  text-align: left;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink);
+  cursor: pointer;
+}
+.reel-topic-card:hover,
+.reel-topic-card.kept {
+  border-color: var(--acid);
+}
+.reel-topic-card span:last-child {
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+.reel-topic-emoji {
+  font-size: 1.6rem;
+}
+.reel-feed {
+  display: grid;
+  gap: 28px;
+}
+.reel-card {
+  display: grid;
+  gap: 12px;
+}
+.reel-video {
+  width: 100%;
+  max-height: 78vh;
+  aspect-ratio: 9 / 16;
+  object-fit: contain;
+  background: #000;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+}
+.reel-meta h2 {
+  font-size: 1.15rem;
+}
+.reel-meta p {
+  margin-top: 6px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.reel-byline {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  color: var(--muted);
+  font:
+    700 0.68rem "Courier New",
+    monospace;
+}
+.reel-creator {
+  border: 0;
+  background: none;
+  color: var(--cyan);
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+.reel-creator:hover {
+  text-decoration: underline;
+}
+.reel-confirm {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--pink);
+}
+.reel-stop,
+.reel-empty {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  text-align: center;
+  padding: 36px 18px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  color: var(--muted);
+}
+.reel-stop strong,
+.reel-empty strong {
+  color: var(--ink);
+  font-size: 1.05rem;
+}
+.reel-stop-actions {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.reel-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(3, 3, 6, 0.72);
+  overflow-y: auto;
+}
+.reel-modal {
+  width: min(480px, 100%);
+  display: grid;
+  gap: 8px;
+}
+.reel-modal h2 {
+  font-size: 1.3rem;
+}
+.reel-modal-hint {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-bottom: 6px;
+}
+.reel-modal label {
+  color: var(--muted);
+  font:
+    700 0.66rem "Courier New",
+    monospace;
+  text-transform: uppercase;
+  margin-top: 6px;
+}
+.reel-modal input:not([type="file"]),
+.reel-modal select,
+.reel-modal textarea {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+.reel-file {
+  display: grid;
+  place-items: center;
+  min-height: 140px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+  overflow: hidden;
+  text-transform: none !important;
+}
+.reel-file span {
+  color: var(--cyan);
+  font-size: 0.85rem;
+}
+.reel-file video {
+  width: 100%;
+  max-height: 260px;
+  background: #000;
+}
+.reel-file input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.reel-file:focus-within {
+  border-color: var(--cyan);
+}
+.reel-problems {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: #ff8abf;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+.reel-modal-actions {
+  margin-top: 10px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+@media (max-width: 560px) {
+  .reels-nav-actions .nav-link {
+    display: none;
+  }
+}

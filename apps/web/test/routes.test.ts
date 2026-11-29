@@ -26,6 +26,14 @@ describe("routes", () => {
     expect(pathToScreen("/@me/sound/abc", "me")).toEqual({ name: "rave", moduleId: "abc" });
   });
 
+  it("maps reel topics both ways", () => {
+    expect(pathToScreen("/reels", null)).toEqual({ name: "reels" });
+    expect(pathToScreen("/reels/cooking", "me")).toEqual({ name: "reels", topic: "cooking" });
+    expect(screenToPath({ name: "reels", topic: "cooking" }, "me")).toBe("/reels/cooking");
+    expect(screenToPath({ name: "reels" }, null)).toBe("/reels");
+    expect(pathToScreen("/reels/cooking/extra", null)).toBeNull();
+  });
+
   it("knows the orbit and the root", () => {
     expect(pathToScreen("/discover", null)).toEqual({ name: "discovery" });
     expect(pathToScreen("/", null)).toEqual({ name: "profile" });

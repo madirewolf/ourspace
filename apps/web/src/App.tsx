@@ -18,6 +18,7 @@ const RavePage = lazy(() => import("./rave/RavePage").then((m) => ({ default: m.
 const DiscoveryPage = lazy(() =>
   import("./discovery/DiscoveryPage").then((m) => ({ default: m.DiscoveryPage })),
 );
+const ReelsPage = lazy(() => import("./reels/ReelsPage").then((m) => ({ default: m.ReelsPage })));
 const VisitorProfilePage = lazy(() =>
   import("./discovery/VisitorProfilePage").then((m) => ({ default: m.VisitorProfilePage })),
 );
@@ -47,6 +48,8 @@ function Screens() {
   const session = useSession();
 
   // Other people's spaces are public: a shared link opens without an account.
+  // So are reels: anyone may watch; sharing needs a space.
+  if (screen.name === "reels") return <ReelsPage topic={screen.topic} />;
   if (screen.name === "visitor") return <VisitorProfilePage username={screen.username} />;
   if (screen.name === "visitorGallery") {
     return <VisitorRoom kind="gallery" username={screen.username} moduleId={screen.moduleId} />;
