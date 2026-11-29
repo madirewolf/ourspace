@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect } from "react";
 import {
   CRAFTS,
   neonAccent,
@@ -7,8 +7,11 @@ import {
   type TrackItem,
 } from "@ourspace/core";
 import { AvatarStage } from "../components/AvatarStage";
-import { getDiscoveryCreator } from "./catalog";
+import { usePublicProfile } from "../data/directory";
 import { useNavigate } from "../navigation";
+import { ShareLinkButton } from "../components/ShareLinkButton";
+import { useDocumentTitle } from "../components/useDocumentTitle";
+import { useApp } from "../store";
 
 function favoriteTrack(modules: ModuleDoc[]): { track: TrackItem; module: MusicModule } | null {
   for (const module of modules) {
@@ -19,23 +22,51 @@ function favoriteTrack(modules: ModuleDoc[]): { track: TrackItem; module: MusicM
   return null;
 }
 
-export function VisitorProfilePage({ profileId }: { profileId: string }) {
+export function VisitorProfilePage({ username }: { username: string }) {
   const setScreen = useNavigate();
-  const creator = getDiscoveryCreator(profileId);
-  const [following, setFollowing] = useState(creator?.relation === "friend");
+  const lookup = usePublicProfile(username);
+  const hasOwnSpace = useApp((s) => Boolean(s.profile) && !s.signedOut);
+  const following = useApp((s) => s.orbit.includes(username));
+  const setFollowing = useApp((s) => s.setFollowing);
+  const creator = lookup.status === "found" ? lookup.creator : null;
+  // Someone who arrived from a shared link has no orbit to return to yet.
+  const leave = useCallback(
+    () => setScreen(hasOwnSpace ? { name: "discovery", resume: true } : { name: "profile" }),
+    [hasOwnSpace, setScreen],
+  );
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setScreen({ name: "discovery", resume: true });
+      if (event.key === "Escape") leave();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [setScreen]);
+  }, [leave]);
 
-  useEffect(() => {
-    if (!creator) setScreen({ name: "discovery", resume: true });
-  }, [creator, setScreen]);
-  if (!creator) return null;
+  useDocumentTitle(creator ? `${creator.profile.name} (@${username}) · ourspace` : null);
+
+  if (lookup.status === "loading") {
+    return <div className="route-loading">finding @{username}…</div>;
+  }
+  if (!creator) {
+    return (
+      <div className="visitor-shell">
+        <main className="visitor-profile visitor-missing">
+          <section className="card">
+            <div className="profile-kicker">EMPTY ORBIT // @{username}</div>
+            <h1 className="display">Nobody lives here yet.</h1>
+            <p>
+              There is no space at @{username}. The link may have a typo, or this person changed
+              their name.
+            </p>
+            <button type="button" className="btn primary" onClick={leave}>
+              {hasOwnSpace ? "← Back to orbit" : "Make your own space ↗"}
+            </button>
+          </section>
+        </main>
+      </div>
+    );
+  }
 
   const profile = creator.profile;
   const favorite = favoriteTrack(profile.modules);
@@ -44,12 +75,8 @@ export function VisitorProfilePage({ profileId }: { profileId: string }) {
   return (
     <div className="visitor-shell" style={{ ["--accent" as string]: accent }}>
       <nav className="visitor-nav">
-        <button
-          type="button"
-          className="visitor-back"
-          onClick={() => setScreen({ name: "discovery", resume: true })}
-        >
-          ← Back to orbit
+        <button type="button" className="visitor-back" onClick={leave}>
+          {hasOwnSpace ? "← Back to orbit" : "← ourspace"}
         </button>
         <div className="visitor-location">
           <span /> YOU ARE HERE // @{profile.username}
@@ -59,7 +86,7 @@ export function VisitorProfilePage({ profileId }: { profileId: string }) {
           className="visitor-home"
           onClick={() => setScreen({ name: "profile" })}
         >
-          my space ↗
+          {hasOwnSpace ? "my space ↗" : "make your own ↗"}
         </button>
       </nav>
 
@@ -91,13 +118,16 @@ export function VisitorProfilePage({ profileId }: { profileId: string }) {
             <div className="visitor-signal">◎ {creator.signal}</div>
           </div>
           <div className="visitor-actions">
-            <button
-              type="button"
-              className={`btn ${following ? "ghost" : "primary"}`}
-              onClick={() => setFollowing((value) => !value)}
-            >
-              {following ? "✓ In your orbit" : "+ Add to orbit"}
-            </button>
+            {hasOwnSpace && (
+              <button
+                type="button"
+                className={`btn ${following ? "ghost" : "primary"}`}
+                onClick={() => setFollowing(username, !following)}
+              >
+                {following ? "✓ In your orbit" : "+ Add to orbit"}
+              </button>
+            )}
+            <ShareLinkButton username={username} name={profile.name} />
             <small>Read-only visit · their space stays theirs</small>
           </div>
         </header>
@@ -117,7 +147,7 @@ export function VisitorProfilePage({ profileId }: { profileId: string }) {
               type="button"
               className="btn tiny"
               onClick={() =>
-                setScreen({ name: "visitorRave", profileId, moduleId: favorite.module.id })
+                setScreen({ name: "visitorRave", username, moduleId: favorite.module.id })
               }
             >
               Enter sound room ↗
@@ -154,7 +184,7 @@ export function VisitorProfilePage({ profileId }: { profileId: string }) {
                     type="button"
                     className="btn primary"
                     onClick={() =>
-                      setScreen({ name: "visitorGallery", profileId, moduleId: module.id })
+                      setScreen({ name: "visitorGallery", username, moduleId: module.id })
                     }
                   >
                     Walk their gallery ↗
@@ -184,7 +214,7 @@ export function VisitorProfilePage({ profileId }: { profileId: string }) {
                     type="button"
                     className="btn primary"
                     onClick={() =>
-                      setScreen({ name: "visitorRave", profileId, moduleId: module.id })
+                      setScreen({ name: "visitorRave", username, moduleId: module.id })
                     }
                   >
                     Enter their rave ↗
@@ -220,8 +250,8 @@ export function VisitorProfilePage({ profileId }: { profileId: string }) {
         ))}
 
         <footer className="visitor-footer">
-          <button type="button" onClick={() => setScreen({ name: "discovery", resume: true })}>
-            ← keep exploring the constellation
+          <button type="button" onClick={leave}>
+            {hasOwnSpace ? "← keep exploring the constellation" : "← make a space of your own"}
           </button>
           <span>you visited @{profile.username} without changing a thing</span>
         </footer>

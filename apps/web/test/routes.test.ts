@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import { pathToScreen, screenToPath } from "../src/routes";
+
+describe("routes", () => {
+  it("maps someone else's space both ways", () => {
+    const screen = { name: "visitor", username: "maravale" } as const;
+    expect(screenToPath(screen, "samellery")).toBe("/@maravale");
+    expect(pathToScreen("/@maravale", "samellery")).toEqual(screen);
+  });
+
+  it("treats your own username as your space", () => {
+    expect(pathToScreen("/@SamEllery", "samellery")).toEqual({ name: "profile" });
+    expect(screenToPath({ name: "profile" }, "samellery")).toBe("/@samellery");
+    expect(screenToPath({ name: "profile" }, null)).toBe("/");
+  });
+
+  it("round-trips rooms and sound rooms", () => {
+    const screens = [
+      { name: "visitorGallery", username: "ariflux", moduleId: "ari-flux-photos" },
+      { name: "visitorRave", username: "ariflux", moduleId: "ari-flux-music" },
+    ] as const;
+    for (const screen of screens) {
+      expect(pathToScreen(screenToPath(screen, null), null)).toEqual(screen);
+    }
+    expect(pathToScreen("/@me/room/abc", "me")).toEqual({ name: "gallery", moduleId: "abc" });
+    expect(pathToScreen("/@me/sound/abc", "me")).toEqual({ name: "rave", moduleId: "abc" });
+  });
+
+  it("knows the orbit and the root", () => {
+    expect(pathToScreen("/discover", null)).toEqual({ name: "discovery" });
+    expect(pathToScreen("/", null)).toEqual({ name: "profile" });
+  });
+
+  it("rejects unknown or malformed paths", () => {
+    expect(pathToScreen("/nope", null)).toBeNull();
+    expect(pathToScreen("/@", null)).toBeNull();
+    expect(pathToScreen("/@bad%zz", null)).toBeNull();
+    expect(pathToScreen("/@a/elsewhere/x", null)).toBeNull();
+  });
+});

@@ -724,6 +724,7 @@ export function DiscoveryPage({ resume = false }: { resume?: boolean }) {
   const randomSeed = useApp((state) => state.discovery.randomSeed);
   const selectedId = useApp((state) => state.discovery.selectedId);
   const updateDiscovery = useApp((state) => state.updateDiscovery);
+  const orbit = useApp((state) => state.orbit);
   const [reducedMotion] = useState(
     () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
   );
@@ -742,7 +743,7 @@ export function DiscoveryPage({ resume = false }: { resume?: boolean }) {
     if (!profile) return [];
     let result = DISCOVERY_CREATORS.filter((creator) => {
       const shared = sharedCraftCount(profile.crafts, creator.profile.crafts);
-      if (mode === "friends") return creator.relation === "friend";
+      if (mode === "friends") return orbit.includes(creator.profile.username);
       if (mode === "similar") return shared > 0;
       if (mode === "opposite") return shared === 0;
       if (mode === "new") return creator.relation === "new";
@@ -765,7 +766,7 @@ export function DiscoveryPage({ resume = false }: { resume?: boolean }) {
       );
     }
     return result;
-  }, [mode, profile, query, randomSeed]);
+  }, [mode, orbit, profile, query, randomSeed]);
 
   useEffect(() => {
     if (creators.length && !creators.some((creator) => creator.id === selectedId)) {
@@ -809,7 +810,7 @@ export function DiscoveryPage({ resume = false }: { resume?: boolean }) {
       if (event.key === "ArrowRight" || event.key.toLowerCase() === "d") selectRelative(1);
       if (event.key === "ArrowLeft" || event.key.toLowerCase() === "a") selectRelative(-1);
       if ((event.key === "Enter" || event.key === " ") && selected) {
-        setScreen({ name: "visitor", profileId: selected.id });
+        setScreen({ name: "visitor", username: selected.profile.username });
       }
     };
     window.addEventListener("keydown", onKey);
@@ -921,7 +922,13 @@ export function DiscoveryPage({ resume = false }: { resume?: boolean }) {
           <aside className="discovery-preview" aria-label={`Preview @${selected.profile.username}`}>
             <div className="cockpit-panel-head">
               <span>WORLD PREVIEW</span>
-              <b>{selected.relation.toUpperCase()}</b>
+              <b>
+                {orbit.includes(selected.profile.username)
+                  ? "IN YOUR ORBIT"
+                  : selected.relation === "new"
+                    ? "NEW"
+                    : "STRANGER"}
+              </b>
             </div>
             <div className="preview-person">
               <div className="preview-avatar">
@@ -956,7 +963,7 @@ export function DiscoveryPage({ resume = false }: { resume?: boolean }) {
               <button
                 type="button"
                 className="btn primary visit-world"
-                onClick={() => setScreen({ name: "visitor", profileId: selected.id })}
+                onClick={() => setScreen({ name: "visitor", username: selected.profile.username })}
               >
                 Enter @{selected.profile.username} ↗
               </button>
