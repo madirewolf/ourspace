@@ -92,6 +92,43 @@ async function artTexture(src: string): Promise<THREE.CanvasTexture> {
   return texture;
 }
 
+/** Drag on the room (finger or mouse) to walk: a joystick with no chrome. */
+function useDragWalk(): React.MutableRefObject<{ x: number; z: number }> {
+  const walk = useRef({ x: 0, z: 0 });
+  useEffect(() => {
+    let origin: { x: number; y: number; id: number } | null = null;
+    const down = (e: PointerEvent) => {
+      if (!(e.target instanceof HTMLCanvasElement)) return;
+      origin = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    };
+    const move = (e: PointerEvent) => {
+      if (!origin || e.pointerId !== origin.id) return;
+      const dx = (e.clientX - origin.x) / 70;
+      const dz = (e.clientY - origin.y) / 70;
+      const size = Math.hypot(dx, dz);
+      // A small dead zone, so a tap never nudges the avatar.
+      if (size < 0.15) walk.current = { x: 0, z: 0 };
+      else walk.current = { x: dx / Math.max(1, size), z: dz / Math.max(1, size) };
+    };
+    const up = (e: PointerEvent) => {
+      if (origin && e.pointerId !== origin.id) return;
+      origin = null;
+      walk.current = { x: 0, z: 0 };
+    };
+    window.addEventListener("pointerdown", down);
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    return () => {
+      window.removeEventListener("pointerdown", down);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+  }, []);
+  return walk;
+}
+
 function useKeys(): React.MutableRefObject<Set<string>> {
   const keys = useRef(new Set<string>());
   useEffect(() => {
@@ -227,11 +264,13 @@ function RoomShell({ length, accent }: { length: number; accent: string }) {
         return tiledPlane(w.run, DADO_H, tile, DADO_H, w.at(0.006, DADO_H / 2), w.rot);
       }),
     );
+    // The camera trails outside the front wall, so that wall carries no rails.
+    const seen = walls.slice(0, 3);
     const trim = merge(
-      walls.flatMap((w) => [rail(w, 0.07, 0.07, DADO_H), rail(w, 0.17, 0.05, 0.085)]),
+      seen.flatMap((w) => [rail(w, 0.07, 0.07, DADO_H), rail(w, 0.17, 0.05, 0.085)]),
     );
     const crown = merge(
-      walls.flatMap((w) => [
+      seen.flatMap((w) => [
         rail(w, 0.1, 0.16, WALL_H - 0.05),
         rail(w, 0.05, 0.06, WALL_H - 0.125),
       ]),
@@ -531,6 +570,7 @@ function Scene({ items, textures, title, owner, accent, onNear }: SceneProps) {
   const profile = useApp((s) => s.profile);
   const camera = useThree((s) => s.camera);
   const keys = useKeys();
+  const drag = useDragWalk();
   const player = useRef<THREE.Group>(null);
   const heading = useRef(Math.PI);
   const nearRef = useRef<number | null>(null);
@@ -554,6 +594,10 @@ function Scene({ items, textures, title, owner, accent, onNear }: SceneProps) {
     if (k.has("s") || k.has("arrowdown")) vz += 1;
     if (k.has("a") || k.has("arrowleft")) vx -= 1;
     if (k.has("d") || k.has("arrowright")) vx += 1;
+    if (vx === 0 && vz === 0) {
+      vx = drag.current.x;
+      vz = drag.current.z;
+    }
     const isMoving = vx !== 0 || vz !== 0;
     if (isMoving !== moving) setMoving(isMoving);
 
@@ -733,7 +777,7 @@ export function GalleryPage({
           ← Back to page
         </button>
         <div className="gallery-hint">
-          walk with WASD or arrows · esc to leave
+          drag or use the arrow keys to walk
           {total > items.length ? ` · showing first ${items.length} of ${total}` : ""}
         </div>
         <div className={`gallery-caption${near !== null ? " visible" : ""}`} aria-live="polite">
