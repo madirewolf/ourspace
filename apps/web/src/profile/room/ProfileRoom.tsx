@@ -13,6 +13,7 @@ import {
   type TextModule,
 } from "@ourspace/core";
 import { clayRoom, type RoomPalette } from "../../art/palette";
+import { ClothPiece } from "../../components/ClothPiece";
 import { Prewarm } from "../../components/Prewarm";
 import { glowTexture } from "../../components/glowTexture";
 import { plasterTexture } from "../../gallery/roomTextures";
@@ -413,7 +414,13 @@ function PhotoWall({ module, palette }: { module: PhotosModule; palette: RoomPal
     <group>
       {layout.map((cell, index) => (
         <group key={index} position={[cell.x, cell.y, 0]}>
-          <ClothPiece w={cell.w} h={cell.h} texture={textures[index] ?? null} phase={index * 1.9} />
+          <ClothPiece
+            w={cell.w}
+            h={cell.h}
+            texture={textures[index] ?? null}
+            phase={index * 1.9}
+            blank={MATTE}
+          />
           {/* clay pins holding the cloth to the wall */}
           {[-1, 1].map((side) => (
             <mesh key={side} position={[side * (cell.w / 2 - 0.07), cell.h / 2 - 0.06, 0.07]}>
@@ -424,59 +431,6 @@ function PhotoWall({ module, palette }: { module: PhotosModule; palette: RoomPal
         </group>
       ))}
     </group>
-  );
-}
-
-/**
- * A work printed on cloth and pinned by its top edge. It sways in stop-motion
- * steps (12 a second), more at the hem than at the pins.
- */
-function ClothPiece({
-  w,
-  h,
-  texture,
-  phase,
-}: {
-  w: number;
-  h: number;
-  texture: THREE.Texture | null;
-  phase: number;
-}) {
-  const geometry = useMemo(() => new THREE.PlaneGeometry(w, h, 10, 8), [w, h]);
-  useEffect(() => () => geometry.dispose(), [geometry]);
-  const rest = useMemo(
-    () => Float32Array.from(geometry.attributes.position?.array ?? []),
-    [geometry],
-  );
-  const tick = useRef(-1);
-  useFrame(({ clock }) => {
-    const now = Math.floor(clock.elapsedTime * 12);
-    if (now === tick.current) return;
-    tick.current = now;
-    const t = now / 12;
-    const position = geometry.attributes.position;
-    if (!position) return;
-    for (let i = 0; i < position.count; i++) {
-      const x = rest[i * 3] ?? 0;
-      const y = rest[i * 3 + 1] ?? 0;
-      const hang = (h / 2 - y) / h; // 0 at the pins, 1 at the hem
-      const sway =
-        0.06 * Math.sin(x * 3.1 + t * 1.7 + phase) +
-        0.035 * Math.sin(y * 4.3 - t * 1.1 + phase * 2);
-      position.setZ(i, 0.05 + hang * (0.04 + sway));
-    }
-    position.needsUpdate = true;
-    geometry.computeVertexNormals();
-  });
-  return (
-    <mesh geometry={geometry}>
-      <meshStandardMaterial
-        map={texture}
-        color={texture ? "#ffffff" : MATTE}
-        roughness={1}
-        side={THREE.DoubleSide}
-      />
-    </mesh>
   );
 }
 

@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { Avatar } from "@ourspace/avatar";
 import type { PhotoItem, PhotosModule, ProfileDoc } from "@ourspace/core";
 import { useApp, type Screen } from "../store";
+import { ClothPiece } from "../components/ClothPiece";
 import { Prewarm } from "../components/Prewarm";
 import { glowTexture } from "../components/glowTexture";
 import { box, merge, place, tiledPlane, unindexed, type Vec3 } from "../components/geometry";
@@ -12,10 +13,9 @@ import {
   plasterTexture,
   runnerTexture,
   skylightTexture,
-  wainscotTexture,
   washTexture,
-  woodTexture,
 } from "./roomTextures";
+import { weaveTexture } from "../profile/room/roomArt";
 import { useNavigate } from "../navigation";
 
 /**
@@ -23,8 +23,8 @@ import { useNavigate } from "../navigation";
  * third person. Quiet, warm, the work is the point — the vert-menthe feeling.
  */
 
-const HAZE = "#ebe0cd";
-const FRAME = "#2a251d";
+const HAZE = "#f7dccf";
+const FRAME = "#4a1f2b";
 const MATTE = "#f8f4ea";
 
 const ART_SPACING = 2.7;
@@ -143,12 +143,12 @@ function TitlePlaque({
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillStyle = FRAME;
-      ctx.font = "italic 500 124px Georgia, 'Times New Roman', serif";
+      ctx.font = "400 118px 'Bagel Fat One', 'Arial Rounded MT Bold', sans-serif";
       ctx.fillText(title, 512, 150, 960);
       ctx.fillStyle = "rgba(42, 37, 29, 0.5)";
       ctx.fillRect(462, 246, 100, 3);
       ctx.letterSpacing = "9px";
-      ctx.font = "600 30px Georgia, 'Times New Roman', serif";
+      ctx.font = "800 30px 'Nunito Variable', Nunito, sans-serif";
       ctx.fillStyle = "rgba(42, 37, 29, 0.78)";
       const works = `${count} ${count === 1 ? "work" : "works"}`;
       ctx.fillText(`${owner} · ${works}`.toUpperCase(), 512, 300, 960);
@@ -173,11 +173,16 @@ function TitlePlaque({
  * Each surface family is one merged mesh, so the whole shell is nine draws.
  */
 function RoomShell({ length, accent }: { length: number; accent: string }) {
+  // The lower wall is paper tinted with a pale wash of the person's accent.
+  const dado = useMemo(
+    () => "#" + new THREE.Color(accent).lerp(new THREE.Color("#fff3e8"), 0.6).getHexString(),
+    [accent],
+  );
   const surfaces = useMemo(
     () => ({
       plaster: plasterTexture(),
-      wood: woodTexture(),
-      wainscot: wainscotTexture(),
+      wood: weaveTexture(),
+      wainscot: plasterTexture(),
       skylight: skylightTexture(),
       occlusion: occlusionTexture(),
     }),
@@ -247,7 +252,7 @@ function RoomShell({ length, accent }: { length: number; accent: string }) {
       trim,
       crown,
       occlusion,
-      floor: tiledPlane(ROOM_W, span, 1.6, 1.6, [0, 0, cz], [-Math.PI / 2, 0, 0]),
+      floor: tiledPlane(ROOM_W, span, 0.9, 0.9, [0, 0, cz], [-Math.PI / 2, 0, 0]),
       runner: tiledPlane(2.4, span - 1.6, 2.4, 4.8, [0, 0.012, cz], [-Math.PI / 2, 0, 0]),
       ceiling: tiledPlane(ROOM_W, span, 2.4, 2.4, [0, WALL_H, cz], [Math.PI / 2, 0, 0]),
       skylight: tiledPlane(3.2, span - 3, 1.6, 1.6, [0, WALL_H - 0.006, cz], [Math.PI / 2, 0, 0]),
@@ -258,19 +263,19 @@ function RoomShell({ length, accent }: { length: number; accent: string }) {
   return (
     <group>
       <mesh geometry={geometry.plaster}>
-        <meshStandardMaterial map={surfaces.plaster} roughness={0.96} />
+        <meshStandardMaterial map={surfaces.plaster} color="#fff3e8" roughness={1} />
       </mesh>
       <mesh geometry={geometry.wainscot}>
-        <meshStandardMaterial map={surfaces.wainscot} roughness={0.8} />
+        <meshStandardMaterial map={surfaces.wainscot} color={dado} roughness={1} />
       </mesh>
       <mesh geometry={geometry.trim}>
-        <meshStandardMaterial color="#4b3626" roughness={0.55} />
+        <meshStandardMaterial color={accent} roughness={1} />
       </mesh>
       <mesh geometry={geometry.crown}>
         <meshStandardMaterial color="#f4ede1" roughness={0.9} />
       </mesh>
       <mesh geometry={geometry.floor}>
-        <meshStandardMaterial map={surfaces.wood} roughness={0.58} />
+        <meshStandardMaterial map={surfaces.wood} color="#f0c2b2" roughness={1} />
       </mesh>
       <mesh geometry={geometry.runner}>
         <meshStandardMaterial map={runner} roughness={1} />
@@ -291,10 +296,10 @@ function RoomShell({ length, accent }: { length: number; accent: string }) {
       </mesh>
       <mesh geometry={geometry.occlusion} renderOrder={1}>
         <meshBasicMaterial
-          color="#3a2614"
+          color="#7a2e34"
           map={surfaces.occlusion}
           transparent
-          opacity={0.4}
+          opacity={0.2}
           depthWrite={false}
         />
       </mesh>
@@ -358,9 +363,9 @@ function labelAtlas(items: PhotoItem[]): THREE.CanvasTexture {
       ctx.fillRect(x, y + cellH - 8, cellW, 8);
       ctx.fillStyle = FRAME;
       ctx.textBaseline = "top";
-      ctx.font = "600 26px Georgia, 'Times New Roman', serif";
+      ctx.font = "800 26px 'Nunito Variable', Nunito, sans-serif";
       ctx.fillText(`No. ${String(index + 1).padStart(2, "0")}`, x + 34, y + 30);
-      ctx.font = "italic 400 40px Georgia, 'Times New Roman', serif";
+      ctx.font = "400 40px 'Gochi Hand', cursive";
       const caption = item.caption?.trim() || `Untitled ${index + 1}`;
       const lines: string[] = [];
       let line = "";
@@ -426,18 +431,17 @@ function Hang({
       const parent = new THREE.Matrix4()
         .makeRotationY(slot.rotY)
         .setPosition(slot.x, ART_Y, slot.z);
-      frames.push(box([1.46, 1.18, 0.07], [0, 0, -0.04], [0, 0, 0], parent));
-      // Gilt fillet around the mat.
-      brass.push(box([1.39, 0.026, 0.02], [0, 0.538, 0.004], [0, 0, 0], parent));
-      brass.push(box([1.39, 0.026, 0.02], [0, -0.538, 0.004], [0, 0, 0], parent));
-      brass.push(box([0.026, 1.05, 0.02], [0.683, 0, 0.004], [0, 0, 0], parent));
-      brass.push(box([0.026, 1.05, 0.02], [-0.683, 0, 0.004], [0, 0, 0], parent));
-      // Picture light: an arm off the wall and a long brass hood.
-      brass.push(box([0.03, 0.03, 0.2], [0, 0.74, 0.05], [-0.5, 0, 0], parent));
+      // Two clay knobs on the wall carry a rod; the work hangs from it as cloth.
+      frames.push(
+        place(new THREE.SphereGeometry(0.07, 10, 8), [-0.78, 0.56, 0.08], [0, 0, 0], parent),
+      );
+      frames.push(
+        place(new THREE.SphereGeometry(0.07, 10, 8), [0.78, 0.56, 0.08], [0, 0, 0], parent),
+      );
       brass.push(
         place(
-          new THREE.CylinderGeometry(0.036, 0.036, 0.66, 8),
-          [0, 0.8, 0.15],
+          new THREE.CylinderGeometry(0.03, 0.03, 1.56, 8),
+          [0, 0.56, 0.08],
           [0, 0, Math.PI / 2],
           parent,
         ),
@@ -482,10 +486,10 @@ function Hang({
             />
           </mesh>
           <mesh geometry={geometry.frames}>
-            <meshStandardMaterial color={FRAME} roughness={0.45} />
+            <meshStandardMaterial color="#7fd1b9" roughness={1} />
           </mesh>
           <mesh geometry={geometry.brass}>
-            <meshStandardMaterial color="#b8904f" metalness={0.35} roughness={0.38} flatShading />
+            <meshStandardMaterial color="#ff9f6b" roughness={1} />
           </mesh>
           <mesh geometry={geometry.cards}>
             <meshBasicMaterial map={labels} color="#ece6da" toneMapped={false} />
@@ -496,10 +500,15 @@ function Hang({
         const slot = artSlot(index);
         return (
           <group key={item.id} position={[slot.x, ART_Y, slot.z]} rotation={[0, slot.rotY, 0]}>
-            <mesh position={[0, 0, 0.002]}>
-              <planeGeometry args={[1.34, 1.05]} />
-              <meshBasicMaterial map={textures[index] ?? placeholder} toneMapped={false} />
-            </mesh>
+            <group position={[0, 0.02, 0.03]}>
+              <ClothPiece
+                w={1.34}
+                h={1.05}
+                texture={textures[index] ?? placeholder}
+                phase={index * 1.7}
+                sway={0.7}
+              />
+            </group>
           </group>
         );
       })}
@@ -598,7 +607,7 @@ function Scene({ items, textures, title, owner, accent, onNear }: SceneProps) {
       <color attach="background" args={[HAZE]} />
       <fog attach="fog" args={[HAZE, 12, 36]} />
       {/* Skylight daylight falling on both walls alike, warm oak bounce, a cool fill. */}
-      <hemisphereLight args={["#fff4e2", "#8a6c4e", 1.3]} />
+      <hemisphereLight args={["#fff4e2", "#f0b8a8", 1.5]} />
       <directionalLight position={[5, 9, 3]} intensity={1.05} color="#fff0da" />
       <directionalLight position={[-5, 9, 3]} intensity={1.05} color="#fff0da" />
       <directionalLight position={[0, 3, 8]} intensity={0.3} color="#dfe6ff" />
@@ -616,7 +625,7 @@ function Scene({ items, textures, title, owner, accent, onNear }: SceneProps) {
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]} renderOrder={1}>
             <planeGeometry args={[1.25, 1.25]} />
             <meshBasicMaterial
-              color="#2b1c0f"
+              color="#7a2e34"
               map={shadow}
               transparent
               opacity={0.55}
