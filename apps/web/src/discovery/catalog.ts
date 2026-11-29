@@ -11,6 +11,8 @@ export interface DiscoveryCreator {
   signal: string;
   planetColor: string;
   planetAccent: string;
+  /** A bundled example space, not a real person. */
+  sample?: boolean;
 }
 
 interface CreatorSeed {
@@ -247,6 +249,7 @@ function makeProfile(seed: CreatorSeed): ProfileDoc {
 
 export const DISCOVERY_CREATORS: DiscoveryCreator[] = SEEDS.map((seed) => ({
   id: seed.id,
+  sample: true,
   relation: seed.relation,
   vibe: seed.vibe,
   signal: seed.signal,

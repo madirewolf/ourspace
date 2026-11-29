@@ -11,6 +11,7 @@ import { makeId } from "../ids";
 import { getStorageFailed, subscribeStorageHealth, useApp } from "../store";
 import { LazyAvatarStage as AvatarStage } from "../components/LazyAvatarStage";
 import { ShareLinkButton } from "../components/ShareLinkButton";
+import { DiscoverableToggle } from "../components/DiscoverableToggle";
 import { AvatarBuilder } from "../onboarding/AvatarBuilder";
 import { MoodboardView, MusicView, PhotosView, TextView } from "./moduleViews";
 import { goTo, useNavigate, withTransition } from "../navigation";
@@ -209,6 +210,7 @@ export function ProfilePage() {
                 className="btn small ghost"
               />
             )}
+            {cloudEnabled && !editing && <DiscoverableToggle />}
             {editing && (
               <button
                 type="button"

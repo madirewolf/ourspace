@@ -4,10 +4,12 @@ import { useApp } from "../store";
 import { supabase } from "./client";
 import { deleteMedia, uploadMedia } from "./media";
 import { inlineSrcs, removedSrcs } from "./mediaRefs";
+import { clearOrbitAccount, syncOrbit } from "./follows";
 import {
   fetchOwnProfile,
   insertProfile,
   InvalidProfileError,
+  setDiscoverable as saveDiscoverable,
   updateProfile,
   UsernameTakenError,
 } from "./profiles";
@@ -34,6 +36,8 @@ interface SessionState {
   /** Whether this account has a profile row: unknown until fetched. */
   remote: "unknown" | "loading" | "found" | "missing" | "error";
   sync: SyncStatus;
+  /** Whether this account is listed in discovery; null until known. */
+  discoverable: boolean | null;
 }
 
 export const useSession = create<SessionState>()(() => ({
@@ -42,6 +46,7 @@ export const useSession = create<SessionState>()(() => ({
   email: null,
   remote: "unknown",
   sync: "idle",
+  discoverable: null,
 }));
 
 const SAVE_DEBOUNCE_MS = 1000;
@@ -78,7 +83,8 @@ async function loadAccount(userId: string) {
       if (app.profile && app.ownerId === undefined) backupLegacyProfile(app.profile);
       baseline = remote;
       useApp.getState().adoptProfile(remote.doc, userId);
-      useSession.setState({ remote: "found", sync: "saved" });
+      useSession.setState({ remote: "found", sync: "saved", discoverable: remote.discoverable });
+      startOrbitSync(userId);
       return;
     }
     baseline = null;
@@ -110,6 +116,28 @@ async function refreshFromServer() {
     useApp.setState({ profile: latest.doc });
   } catch {
     // Offline: try again next time the tab is shown.
+  }
+}
+
+/** Move follows to the server; retried quietly while offline. */
+function startOrbitSync(userId: string) {
+  syncOrbit(userId).catch(() => {
+    window.setTimeout(() => {
+      if (useSession.getState().userId === userId) startOrbitSync(userId);
+    }, RETRY_MS);
+  });
+}
+
+/** Show or hide your space in discovery (it stays reachable by link). */
+export async function setDiscoverable(discoverable: boolean): Promise<void> {
+  const { userId, remote, discoverable: before } = useSession.getState();
+  if (!userId || remote !== "found") return;
+  useSession.setState({ discoverable });
+  try {
+    await saveDiscoverable(userId, discoverable);
+  } catch (error) {
+    useSession.setState({ discoverable: before });
+    throw error;
   }
 }
 
@@ -166,7 +194,9 @@ async function saveOnce() {
   if (!baseline) {
     const updatedAt = await insertProfile(userId, doc);
     baseline = { doc, updatedAt };
-    useSession.setState({ remote: "found" });
+    // New rows start discoverable (database default).
+    useSession.setState({ remote: "found", discoverable: true });
+    startOrbitSync(userId);
   } else {
     const updatedAt = await updateProfile(userId, doc, baseline.updatedAt);
     if (updatedAt === null) {
@@ -243,6 +273,8 @@ export async function signOut(): Promise<void> {
   await flush();
   baseline = null;
   uploaded.clear();
+  clearOrbitAccount();
+  useSession.setState({ discoverable: null });
   // Shared browsers: the next person must not see this space.
   useApp.getState().adoptProfile(null, undefined);
   await supabase?.auth.signOut({ scope: "local" });

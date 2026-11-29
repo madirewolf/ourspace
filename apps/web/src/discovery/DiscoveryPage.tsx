@@ -7,7 +7,8 @@ import { AvatarStage } from "../components/AvatarStage";
 import { Prewarm } from "../components/Prewarm";
 import { glowTexture } from "../components/glowTexture";
 import { useApp, type DiscoveryMode } from "../store";
-import { DISCOVERY_CREATORS, sharedCraftCount, type DiscoveryCreator } from "./catalog";
+import { sharedCraftCount, type DiscoveryCreator } from "./catalog";
+import { useDiscoveryPeople } from "../data/directory";
 import { Spaceship } from "./Spaceship";
 import { useNavigate } from "../navigation";
 import {
@@ -725,6 +726,7 @@ export function DiscoveryPage({ resume = false }: { resume?: boolean }) {
   const selectedId = useApp((state) => state.discovery.selectedId);
   const updateDiscovery = useApp((state) => state.updateDiscovery);
   const orbit = useApp((state) => state.orbit);
+  const people = useDiscoveryPeople(profile?.username);
   const [reducedMotion] = useState(
     () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
   );
@@ -741,7 +743,7 @@ export function DiscoveryPage({ resume = false }: { resume?: boolean }) {
 
   const creators = useMemo(() => {
     if (!profile) return [];
-    let result = DISCOVERY_CREATORS.filter((creator) => {
+    let result = people.filter((creator) => {
       const shared = sharedCraftCount(profile.crafts, creator.profile.crafts);
       if (mode === "friends") return orbit.includes(creator.profile.username);
       if (mode === "similar") return shared > 0;
@@ -766,7 +768,7 @@ export function DiscoveryPage({ resume = false }: { resume?: boolean }) {
       );
     }
     return result;
-  }, [mode, orbit, profile, query, randomSeed]);
+  }, [mode, orbit, people, profile, query, randomSeed]);
 
   useEffect(() => {
     if (creators.length && !creators.some((creator) => creator.id === selectedId)) {
@@ -925,9 +927,11 @@ export function DiscoveryPage({ resume = false }: { resume?: boolean }) {
               <b>
                 {orbit.includes(selected.profile.username)
                   ? "IN YOUR ORBIT"
-                  : selected.relation === "new"
-                    ? "NEW"
-                    : "STRANGER"}
+                  : selected.sample
+                    ? "SAMPLE SPACE"
+                    : selected.relation === "new"
+                      ? "NEW"
+                      : "STRANGER"}
               </b>
             </div>
             <div className="preview-person">

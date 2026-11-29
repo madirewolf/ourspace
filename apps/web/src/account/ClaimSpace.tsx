@@ -18,7 +18,6 @@ export function ClaimSpace({
   taken: boolean;
   onStartFresh: () => void;
 }) {
-  const userId = useSession((s) => s.userId);
   const email = useSession((s) => s.email);
   const [username, setUsername] = useState(() => normalizeUsername(profile.username));
   const [busy, setBusy] = useState(false);
@@ -35,7 +34,7 @@ export function ClaimSpace({
     }
     setBusy(true);
     try {
-      if (!(await isUsernameAvailable(username, userId ?? undefined))) {
+      if (!(await isUsernameAvailable(username))) {
         setError(`@${username} is taken. Try another.`);
         return;
       }
