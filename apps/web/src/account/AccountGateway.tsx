@@ -55,7 +55,7 @@ export function AccountGateway({ profile, onCreate }: AccountGatewayProps) {
 
       <section className="gateway-hero" id="top">
         <div className="hero-copy">
-          <div className="eyebrow">PORTFOLIOS FOR INTERNET PEOPLE // 2000—FOREVER</div>
+          <div className="eyebrow">a handmade home for the things you make</div>
           <h1>
             Your work.
             <br />
@@ -104,13 +104,13 @@ export function AccountGateway({ profile, onCreate }: AccountGatewayProps) {
                 <span className="pixel-leg right" />
               </div>
               <div className="portal-copy">
-                <small>NOW VISITING</small>
+                <small>now visiting</small>
                 <strong>@yourname</strong>
                 <div className="mini-module">
-                  01 / WORKS <b>ENTER →</b>
+                  01 / WORKS <b>walk in →</b>
                 </div>
                 <div className="mini-module hot">
-                  02 / SOUNDS <b>PLAY ▶</b>
+                  02 / SOUNDS <b>play ▶</b>
                 </div>
               </div>
             </div>

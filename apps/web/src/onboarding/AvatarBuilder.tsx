@@ -115,7 +115,7 @@ export function AvatarBuilder({ value, onChange }: AvatarBuilderProps) {
           ))}
         </div>
 
-        <p className="builder-status">AVATAR_DOC // LIVE PREVIEW // DRAG-FREE TURNTABLE</p>
+        <p className="builder-status">live preview, it turns by itself</p>
 
         {tab === "skin" && (
           <>

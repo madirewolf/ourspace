@@ -252,7 +252,7 @@ export function MusicView({ module, editing }: { module: MusicModule; editing: b
       {editing && (
         <div className="track-linker">
           <div className="track-linker-head">
-            <span>ADD_STREAM_URL</span>
+            <span>add a song by link</span>
             <small>Use a direct .mp3, .wav, or .ogg link.</small>
           </div>
           <input

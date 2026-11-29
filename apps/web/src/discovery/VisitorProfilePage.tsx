@@ -60,7 +60,7 @@ export function VisitorProfilePage({ username }: { username: string }) {
       <div className="visitor-shell">
         <main className="visitor-profile visitor-missing">
           <section className="card">
-            <div className="profile-kicker">EMPTY ORBIT // @{username}</div>
+            <div className="profile-kicker">nobody home at @{username}</div>
             <h1 className="display">Nobody lives here yet.</h1>
             <p>
               There is no space at @{username}. The link may have a typo, or this person changed
@@ -100,7 +100,7 @@ export function VisitorProfilePage({ username }: { username: string }) {
           {hasOwnSpace ? "← Back to orbit" : "← ourspace"}
         </button>
         <div className="visitor-location">
-          <span /> YOU ARE HERE // @{profile.username}
+          <span /> you are visiting @{profile.username}
         </div>
         <button
           type="button"
@@ -118,7 +118,7 @@ export function VisitorProfilePage({ username }: { username: string }) {
           onEnter={enterModule}
           onRead={(module) => scrollToModule(module.id)}
         >
-          <div className="profile-kicker">CREATOR WORLD // {creator.vibe.toUpperCase()}</div>
+          <div className="profile-kicker">the world of a {creator.vibe.toLowerCase()}</div>
           <h1 className="display">{profile.name}</h1>
           <div className="preview-crafts craft-tags">
             {profile.crafts.map((craft) => (
@@ -153,7 +153,7 @@ export function VisitorProfilePage({ username }: { username: string }) {
               <AvatarStage doc={profile.avatar} turntable />
             </div>
             <div className="visitor-identity">
-              <div className="profile-kicker">CREATOR WORLD // {creator.vibe.toUpperCase()}</div>
+              <div className="profile-kicker">the world of a {creator.vibe.toLowerCase()}</div>
               <h1 className="display">{profile.name}</h1>
               <div className="username">@{profile.username}</div>
               <p>{profile.about}</p>
@@ -186,7 +186,7 @@ export function VisitorProfilePage({ username }: { username: string }) {
               <span>♪</span>
             </div>
             <div>
-              <small>THIS WORLD IS PLAYING</small>
+              <small>playing in this world</small>
               <strong>{favorite.track.title}</strong>
             </div>
             <span className="track-missing">signal preview · audio not attached</span>

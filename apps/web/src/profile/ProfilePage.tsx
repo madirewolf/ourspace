@@ -170,7 +170,7 @@ export function ProfilePage() {
           onEnter={enterModule}
           onRead={(module) => scrollToModule(module.id)}
         >
-          <div className="profile-kicker">VISITING // @{profile.username}</div>
+          <div className="profile-kicker">welcome to @{profile.username}</div>
           <h1 className="display">{profile.name}</h1>
           {craftLabels.length > 0 && (
             <div className="craft-tags">
@@ -217,7 +217,7 @@ export function ProfilePage() {
               <AvatarStage doc={profile.avatar} turntable={!editingAvatar} />
             </div>
             <div className="profile-id">
-              <div className="profile-kicker">VISITING // @{profile.username}</div>
+              <div className="profile-kicker">welcome to @{profile.username}</div>
               <h1 className="display">{profile.name}</h1>
               <div className="username">ourspace.com/@{profile.username}</div>
               {craftLabels.length > 0 && (
@@ -287,7 +287,7 @@ export function ProfilePage() {
             <b>⌁</b>
           </div>
           <div className="launch-orbit-copy">
-            <span className="module-code">DISCOVERY SHIP // READY</span>
+            <span className="module-code">the ship is ready</span>
             <h2>Leave your page. Find a person.</h2>
             <p>
               Jump off your moodboard and pilot through creator worlds—friends, kindred signals,
@@ -311,7 +311,7 @@ export function ProfilePage() {
               <span>♪</span>
             </div>
             <div className="soundtrack-copy">
-              <span>PROFILE_SONG.MP3</span>
+              <span>their song</span>
               <strong>{favorite.track.title}</strong>
               <small>selected by @{profile.username}</small>
             </div>
@@ -343,7 +343,7 @@ export function ProfilePage() {
 
         {editing && editingAvatar && (
           <section className="card builder-card">
-            <div className="module-code">AVATAR_LAB.EXE</div>
+            <div className="module-code">avatar workshop</div>
             <AvatarBuilder value={profile.avatar} onChange={updateAvatar} />
           </section>
         )}
@@ -432,8 +432,8 @@ export function ProfilePage() {
         )}
 
         <footer className="profile-footer">
-          <span>ourspace © 2000—FOREVER</span>
-          <span>local-first preview // made for people who make things</span>
+          <span>ourspace, forever</span>
+          <span>made by hand for people who make things</span>
         </footer>
       </main>
     </div>

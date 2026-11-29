@@ -845,7 +845,7 @@ export function DiscoveryPage({ resume = false }: { resume?: boolean }) {
         <div className="flight-cinematic-frame" aria-hidden="true">
           <i />
           <i />
-          <span>OS // COURIER 01</span>
+          <span>paper ship no. 1</span>
           <b>◇</b>
         </div>
         <header className="flight-status">
@@ -875,15 +875,13 @@ export function DiscoveryPage({ resume = false }: { resume?: boolean }) {
             </b>
           </div>
           <small>
-            {arrived
-              ? "A / D TO TUNE · ENTER TO VISIT · ESC HOME"
-              : "ONE CONTINUOUS SIGNAL — HOLD TIGHT"}
+            {arrived ? "A / D TO TUNE · ENTER TO VISIT · ESC HOME" : "one long glide, hold tight"}
           </small>
         </header>
 
         <aside className="discovery-filters" aria-label="Discovery filters">
           <div className="cockpit-panel-head">
-            <span>FIND A MOOD</span>
+            <span>find a mood</span>
             <b>{String(creators.length).padStart(2, "0")} SIGNALS</b>
           </div>
           <label className="discovery-search">
@@ -918,7 +916,7 @@ export function DiscoveryPage({ resume = false }: { resume?: boolean }) {
         {selected ? (
           <aside className="discovery-preview" aria-label={`Preview @${selected.profile.username}`}>
             <div className="cockpit-panel-head">
-              <span>WORLD PREVIEW</span>
+              <span>a peek inside</span>
               <b>
                 {orbit.includes(selected.profile.username)
                   ? "IN YOUR ORBIT"
@@ -932,14 +930,14 @@ export function DiscoveryPage({ resume = false }: { resume?: boolean }) {
                 <AvatarStage doc={selected.profile.avatar} turntable />
               </div>
               <div>
-                <small>NOW TUNED TO</small>
+                <small>now visiting</small>
                 <h1>{selected.profile.name}</h1>
                 <p>@{selected.profile.username}</p>
               </div>
             </div>
             <p className="preview-about">{selected.profile.about}</p>
             <div className="preview-vibe">
-              <span>WHY THIS SIGNAL</span>
+              <span>why this person</span>
               <strong>{reasonFor(selected, profile.crafts, mode)}</strong>
             </div>
             <div className="preview-crafts">
@@ -976,7 +974,7 @@ export function DiscoveryPage({ resume = false }: { resume?: boolean }) {
           </aside>
         ) : (
           <aside className="discovery-preview empty-signal">
-            <strong>NO SIGNAL FOUND</strong>
+            <strong>nobody here yet</strong>
             <p>Try a wider mood or clear your search.</p>
           </aside>
         )}

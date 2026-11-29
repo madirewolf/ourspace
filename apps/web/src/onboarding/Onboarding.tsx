@@ -156,7 +156,7 @@ export function Onboarding({
           our<span>space</span>
           <i>★</i>
         </button>
-        <span>ACCOUNT SETUP // {String(stepIndex + 1).padStart(2, "0")}</span>
+        <span>moving in, step {String(stepIndex + 1).padStart(2, "0")}</span>
       </nav>
       <div className="onboarding-card">
         <div className="progress" aria-label={`Step ${stepIndex + 1} of ${STEPS.length}`}>
@@ -168,7 +168,7 @@ export function Onboarding({
 
         {step === "welcome" && (
           <div className="step intro-step">
-            <div className="eyebrow">NEW_USER_PROTOCOL</div>
+            <div className="eyebrow">hello, new neighbor</div>
             <h1 className="display">
               Build your corner
               <br />
@@ -199,7 +199,7 @@ export function Onboarding({
                 </button>
               )}
               <button type="button" className="btn primary" onClick={next}>
-                Initialize profile ↗
+                Let’s build it ↗
               </button>
             </div>
           </div>
@@ -207,7 +207,7 @@ export function Onboarding({
 
         {step === "identity" && (
           <div className="step">
-            <div className="eyebrow">01 // NAME YOUR SPACE</div>
+            <div className="eyebrow">step 1: name your space</div>
             <h2 className="display">Who’s moving in?</h2>
             <p className="lede">This is how visitors will find and remember you.</p>
             <div className="form-grid">
@@ -256,7 +256,7 @@ export function Onboarding({
 
         {step === "avatar" && avatar && (
           <div className="step wide">
-            <div className="eyebrow">02 // CHOOSE YOUR FORM</div>
+            <div className="eyebrow">step 2: make a little you</div>
             <h2 className="display">Build your low-poly you.</h2>
             <p className="lede">Sharper silhouettes, visible polygons, main-character energy.</p>
             <AvatarBuilder value={avatar} onChange={setAvatar} />
@@ -266,7 +266,7 @@ export function Onboarding({
 
         {step === "crafts" && (
           <div className="step">
-            <div className="eyebrow">03 // SELECT YOUR PRACTICE</div>
+            <div className="eyebrow">step 3: what you make</div>
             <h2 className="display">What do you make?</h2>
             <p className="lede">
               Pick everything that applies. Archetypes are starting points, never cages.
@@ -292,7 +292,7 @@ export function Onboarding({
 
         {step === "sound" && (
           <div className="step sound-step">
-            <div className="eyebrow">04 // SET YOUR PROFILE SIGNAL</div>
+            <div className="eyebrow">step 4: pick your song</div>
             <h2 className="display">What’s playing in your space?</h2>
             <p className="lede">
               Optional, but encouraged. Pin a favorite song now or upload tracks from your page
@@ -335,7 +335,7 @@ export function Onboarding({
 
         {step === "about" && (
           <div className="step">
-            <div className="eyebrow">05 // TRANSMIT SOMETHING HUMAN</div>
+            <div className="eyebrow">step 5: say something human</div>
             <h2 className="display">Leave a note at the door.</h2>
             <p className="lede">
               Who are you, what are you making, and what do you hope people notice?

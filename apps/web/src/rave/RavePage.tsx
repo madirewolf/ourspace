@@ -1102,11 +1102,11 @@ export function RavePage({
         <div className="rave-now">
           <span>LIVE FROM @{profile.username}</span>
           <strong>{module.title}</strong>
-          <small>drag to look around // scroll to zoom // esc to leave</small>
+          <small>drag to look around, scroll to zoom, esc to leave</small>
         </div>
         <section className="rave-playlist" aria-label={`${module.title} playlist`}>
           <div className="rave-playlist-head">
-            <span>QUEUE.DAT</span>
+            <span>up next</span>
             <b>{String(module.tracks.length).padStart(2, "0")} TRACKS</b>
           </div>
           {orderedTracks.length ? (
@@ -1131,7 +1131,7 @@ export function RavePage({
               </div>
             ))
           ) : (
-            <p>THE BOOTH IS WAITING FOR A TRACK.</p>
+            <p>The booth is waiting for a track.</p>
           )}
         </section>
       </div>
