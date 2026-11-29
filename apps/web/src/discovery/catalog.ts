@@ -262,3 +262,13 @@ export function getDiscoveryCreator(id: string): DiscoveryCreator | undefined {
 export function sharedCraftCount(a: readonly string[], b: readonly string[]): number {
   return a.filter((craft) => b.includes(craft)).length;
 }
+
+export function getCreatorByUsername(username: string): DiscoveryCreator | undefined {
+  const needle = username.toLowerCase();
+  return DISCOVERY_CREATORS.find((creator) => creator.profile.username === needle);
+}
+
+/** Who starts in a new person's orbit: the sample creators marked as friends. */
+export const DEFAULT_ORBIT: string[] = DISCOVERY_CREATORS.filter(
+  (creator) => creator.relation === "friend",
+).map((creator) => creator.profile.username);

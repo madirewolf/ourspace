@@ -1,5 +1,6 @@
 import { flushSync } from "react-dom";
 import { useApp, type Screen } from "./store";
+import { pathToScreen, screenToPath } from "./routes";
 
 /**
  * Screen changes go through the View Transitions API so nothing ever hard-cuts:
@@ -29,7 +30,53 @@ export function withTransition(update: () => void, kind: TransitionKind = "fade"
 }
 
 export function goTo(screen: Screen, kind: TransitionKind = "fade") {
+  pushNext = true;
   withTransition(() => useApp.getState().setScreen(screen), kind);
+}
+
+/* ------------------------------------------------------------------ */
+/* URL sync. Every screen has a path (see routes.ts). Navigating with  */
+/* goTo pushes a history entry, so the browser back button works;     */
+/* any other screen change (sign in, demo seeding) replaces the URL.  */
+/* ------------------------------------------------------------------ */
+
+let pushNext = false;
+
+function ownUsername(): string | null {
+  const { profile, signedOut } = useApp.getState();
+  return profile && !signedOut ? profile.username : null;
+}
+
+function syncUrl(screen: Screen) {
+  const push = pushNext;
+  pushNext = false;
+  const path = screenToPath(screen, ownUsername());
+  if (path === window.location.pathname) return;
+  const url = path + window.location.search;
+  if (push) window.history.pushState(null, "", url);
+  else window.history.replaceState(null, "", url);
+}
+
+function screenFromLocation(): Screen {
+  return pathToScreen(window.location.pathname, ownUsername()) ?? { name: "profile" };
+}
+
+/** Reads the starting screen from the URL and keeps the two in step. Call once at boot. */
+export function startRouting() {
+  // "/" keeps whatever screen boot chose (for example the ?demo=1&room=1 shortcut).
+  if (window.location.pathname !== "/") useApp.getState().setScreen(screenFromLocation());
+  syncUrl(useApp.getState().screen);
+  useApp.subscribe((state, previous) => {
+    if (state.screen !== previous.screen || state.signedOut !== previous.signedOut) {
+      syncUrl(state.screen);
+    }
+  });
+  window.addEventListener("popstate", () => {
+    let screen = screenFromLocation();
+    // Coming back to the orbit should not replay the launch sequence.
+    if (screen.name === "discovery") screen = { name: "discovery", resume: true };
+    withTransition(() => useApp.getState().setScreen(screen));
+  });
 }
 
 /** Drop-in for `useApp((s) => s.setScreen)` that transitions between screens. */

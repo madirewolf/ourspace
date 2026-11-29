@@ -13,6 +13,9 @@ import { sampleArt } from "../sampleArt";
 import { useApp } from "../store";
 import { AvatarBuilder } from "./AvatarBuilder";
 import { withTransition } from "../navigation";
+import { cloudEnabled } from "../backend/client";
+import { isUsernameAvailable, usernameProblem } from "../backend/profiles";
+import { useSession } from "../backend/session";
 
 type Step = "welcome" | "identity" | "avatar" | "crafts" | "sound" | "about";
 const STEPS: Step[] = ["welcome", "identity", "avatar", "crafts", "sound", "about"];
@@ -88,10 +91,34 @@ export function Onboarding({
   const [favoriteSongTitle, setFavoriteSongTitle] = useState("");
   const [favoriteSongUrl, setFavoriteSongUrl] = useState("");
   const [about, setAbout] = useState("");
+  const [usernameError, setUsernameError] = useState("");
+  const [checkingUsername, setCheckingUsername] = useState(false);
+  const userId = useSession((s) => s.userId);
 
   const stepIndex = STEPS.indexOf(step);
 
-  const next = () => {
+  const next = async () => {
+    if (step === "identity") {
+      const problem = usernameProblem(username);
+      if (problem) {
+        setUsernameError(problem);
+        return;
+      }
+      if (cloudEnabled) {
+        setCheckingUsername(true);
+        try {
+          if (!(await isUsernameAvailable(username, userId ?? undefined))) {
+            setUsernameError(`@${username} is taken. Try another.`);
+            return;
+          }
+        } catch {
+          setUsernameError("Couldn't check that username. Check your connection and retry.");
+          return;
+        } finally {
+          setCheckingUsername(false);
+        }
+      }
+    }
     if (step === "identity" && avatar === null) {
       // Same name, same starting person: the seed stays deterministic.
       setAvatar(randomAvatar(createRng(`ourspace:avatar:v1:${username || name}`)));
@@ -199,16 +226,31 @@ export function Onboarding({
                   <b>@</b>
                   <input
                     value={username}
-                    onChange={(e) =>
-                      setUsername(e.target.value.toLowerCase().replace(/[^\p{L}\p{N}\-_.]/gu, ""))
-                    }
+                    onChange={(e) => {
+                      setUsername(
+                        e.target.value
+                          .toLowerCase()
+                          .replace(/[^a-z0-9_]/g, "")
+                          .slice(0, 20),
+                      );
+                      setUsernameError("");
+                    }}
                     placeholder="samellery"
                   />
                 </div>
-                <small>Letters, numbers, dots, dashes—any language.</small>
+                <small>Lowercase letters, numbers and underscores, 3 to 20.</small>
+                {usernameError && (
+                  <p className="auth-error" role="alert">
+                    {usernameError}
+                  </p>
+                )}
               </label>
             </div>
-            <StepActions back={back} next={next} disabled={!name.trim() || !username.trim()} />
+            <StepActions
+              back={back}
+              next={() => void next()}
+              disabled={!name.trim() || username.length < 3 || checkingUsername}
+            />
           </div>
         )}
 
