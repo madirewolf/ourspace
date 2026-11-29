@@ -5,6 +5,7 @@ import { randomAvatar } from "@ourspace/avatar";
 import { App } from "./App";
 import { assembleProfile } from "./onboarding/Onboarding";
 import { disableStorageWrites, useApp } from "./store";
+import { startRouting } from "./navigation";
 import { startSession } from "./backend/session";
 import "./index.css";
 
@@ -42,6 +43,7 @@ if (params.has("demo")) {
 }
 
 startSession();
+startRouting();
 
 const rootElement = document.getElementById("root");
 if (!rootElement) {

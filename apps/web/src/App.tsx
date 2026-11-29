@@ -6,7 +6,7 @@ import { GalleryPage } from "./gallery/GalleryPage";
 import { RavePage } from "./rave/RavePage";
 import { DiscoveryPage } from "./discovery/DiscoveryPage";
 import { VisitorProfilePage } from "./discovery/VisitorProfilePage";
-import { getDiscoveryCreator } from "./discovery/catalog";
+import { usePublicProfile } from "./data/directory";
 import { useApp } from "./store";
 import { withTransition } from "./navigation";
 import { cloudEnabled } from "./backend/client";
@@ -20,6 +20,15 @@ export function App() {
   const [creating, setCreating] = useState(false);
   const ownerId = useApp((s) => s.ownerId);
   const session = useSession();
+
+  // Other people's spaces are public: a shared link opens without an account.
+  if (screen.name === "visitor") return <VisitorProfilePage username={screen.username} />;
+  if (screen.name === "visitorGallery") {
+    return <VisitorRoom kind="gallery" username={screen.username} moduleId={screen.moduleId} />;
+  }
+  if (screen.name === "visitorRave") {
+    return <VisitorRoom kind="rave" username={screen.username} moduleId={screen.moduleId} />;
+  }
 
   // Creation must win over the existing-profile route. This also lets a
   // signed-out user deliberately replace the one local account supported in v0.
@@ -72,31 +81,6 @@ export function App() {
   if (screen.name === "gallery") return <GalleryPage moduleId={screen.moduleId} />;
   if (screen.name === "rave") return <RavePage moduleId={screen.moduleId} />;
   if (screen.name === "discovery") return <DiscoveryPage resume={screen.resume} />;
-  if (screen.name === "visitor") return <VisitorProfilePage profileId={screen.profileId} />;
-  if (screen.name === "visitorGallery") {
-    const creator = getDiscoveryCreator(screen.profileId);
-    if (creator) {
-      return (
-        <GalleryPage
-          moduleId={screen.moduleId}
-          profileOverride={creator.profile}
-          returnScreen={{ name: "visitor", profileId: creator.id }}
-        />
-      );
-    }
-  }
-  if (screen.name === "visitorRave") {
-    const creator = getDiscoveryCreator(screen.profileId);
-    if (creator) {
-      return (
-        <RavePage
-          moduleId={screen.moduleId}
-          profileOverride={creator.profile}
-          returnScreen={{ name: "visitor", profileId: creator.id }}
-        />
-      );
-    }
-  }
   return <ProfilePage />;
 }
 
@@ -106,4 +90,26 @@ function backupLocalProfile(profile: unknown) {
   } catch {
     // Best effort only.
   }
+}
+
+function VisitorRoom({
+  kind,
+  username,
+  moduleId,
+}: {
+  kind: "gallery" | "rave";
+  username: string;
+  moduleId: string;
+}) {
+  const lookup = usePublicProfile(username);
+  if (lookup.status === "loading") return <div className="route-loading">finding @{username}…</div>;
+  if (lookup.status === "missing") return <VisitorProfilePage username={username} />;
+  const Room = kind === "gallery" ? GalleryPage : RavePage;
+  return (
+    <Room
+      moduleId={moduleId}
+      profileOverride={lookup.creator.profile}
+      returnScreen={{ name: "visitor", username }}
+    />
+  );
 }

@@ -10,6 +10,7 @@ import {
 import { makeId } from "../ids";
 import { getStorageFailed, subscribeStorageHealth, useApp } from "../store";
 import { AvatarStage } from "../components/AvatarStage";
+import { ShareLinkButton } from "../components/ShareLinkButton";
 import { AvatarBuilder } from "../onboarding/AvatarBuilder";
 import { MoodboardView, MusicView, PhotosView, TextView } from "./moduleViews";
 import { goTo, useNavigate, withTransition } from "../navigation";
@@ -201,6 +202,13 @@ export function ProfilePage() {
             >
               {editing ? "✓ Publish changes" : "✎ Edit space"}
             </button>
+            {cloudEnabled && !editing && (
+              <ShareLinkButton
+                username={profile.username}
+                name={profile.name}
+                className="btn small ghost"
+              />
+            )}
             {editing && (
               <button
                 type="button"

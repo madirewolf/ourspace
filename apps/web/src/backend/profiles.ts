@@ -60,6 +60,17 @@ export async function fetchOwnProfile(userId: string): Promise<RemoteProfile | n
   return data ? { doc: rowToDoc(data), updatedAt: data.updated_at } : null;
 }
 
+/** Anyone's public profile by username (profiles are publicly readable). */
+export async function fetchPublicProfile(username: string): Promise<ProfileDoc | null> {
+  const { data, error } = await client()
+    .from("profiles")
+    .select(COLUMNS)
+    .eq("username", username)
+    .maybeSingle<ProfileRow>();
+  if (error) throw error;
+  return data ? rowToDoc(data) : null;
+}
+
 export async function isUsernameAvailable(username: string, userId?: string): Promise<boolean> {
   const { data, error } = await client()
     .from("profiles")
