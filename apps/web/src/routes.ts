@@ -82,7 +82,9 @@ export function pathToScreen(pathname: string, ownUsername: string | null): Scre
 }
 
 /** Screens a signed-out visitor (someone who followed a shared link) may see. */
-export function isPublicScreen(screen: Screen): boolean {
+export function isPublicScreen(
+  screen: Screen,
+): screen is Extract<Screen, { name: "visitor" | "visitorGallery" | "visitorRave" }> {
   return (
     screen.name === "visitor" || screen.name === "visitorGallery" || screen.name === "visitorRave"
   );

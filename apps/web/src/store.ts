@@ -1,7 +1,9 @@
 import { create } from "zustand";
 import { persist, type StateStorage, createJSONStorage } from "zustand/middleware";
 import { DEFAULT_ORBIT } from "./discovery/catalog";
+import { isPublicScreen } from "./routes";
 import type { AvatarDoc, ModuleDoc, MoodItem, PhotoItem, ProfileDoc } from "@ourspace/core";
+import { replaceSrcs } from "./backend/mediaRefs";
 
 export type Screen =
   | { name: "profile" }
@@ -113,8 +115,13 @@ function stripSessionUrls(profile: ProfileDoc): ProfileDoc {
 interface AppState {
   /** null until onboarding finishes — App shows the account gateway while null. */
   profile: ProfileDoc | null;
-  /** Local-session affordance until real account auth arrives. */
+  /** Offline mode only: the local "logged out" state. Cloud mode uses the auth session. */
   signedOut: boolean;
+  /**
+   * Cloud mode: the account this cached profile belongs to. Absent on a
+   * profile made before accounts existed (offered for import on sign-in).
+   */
+  ownerId?: string;
   screen: Screen;
   /** Session-only browsing context, preserved while moving through other people's spaces. */
   discovery: DiscoveryNavState;
@@ -137,6 +144,10 @@ interface AppState {
    * back a stale render-time snapshot of the module. */
   appendPhotos: (moduleId: string, items: PhotoItem[]) => void;
   appendMoodItems: (moduleId: string, items: MoodItem[]) => void;
+  /** Cloud mode: point uploaded media at its storage URL (against current state). */
+  replaceMedia: (replacements: ReadonlyMap<string, string>) => void;
+  /** Cloud mode: show this account's profile (or none yet). */
+  adoptProfile: (profile: ProfileDoc | null, ownerId: string | undefined) => void;
 }
 
 export const useApp = create<AppState>()(
@@ -162,6 +173,20 @@ export const useApp = create<AppState>()(
       signIn: () => set({ signedOut: false, screen: { name: "profile" } }),
       signOut: () => set({ signedOut: true, screen: { name: "profile" } }),
       createProfile: (profile) => set({ profile, signedOut: false, screen: { name: "profile" } }),
+      replaceMedia: (replacements) =>
+        set((s) => (s.profile ? { profile: replaceSrcs(s.profile, replacements) } : s)),
+      adoptProfile: (profile, ownerId) =>
+        set((s) => ({
+          profile,
+          ownerId,
+          signedOut: false,
+          // An account loading in the background must not pull someone out of
+          // a space they opened from a shared link (unless it is their own).
+          screen:
+            isPublicScreen(s.screen) && s.screen.username !== profile?.username
+              ? s.screen
+              : { name: "profile" },
+        })),
       updateProfile: (patch) =>
         set((s) => (s.profile ? { profile: { ...s.profile, ...patch } } : s)),
       updateAvatar: (avatar) => set((s) => (s.profile ? { profile: { ...s.profile, avatar } } : s)),
@@ -236,6 +261,7 @@ export const useApp = create<AppState>()(
         profile: s.profile ? stripSessionUrls(s.profile) : null,
         signedOut: s.signedOut,
         orbit: s.orbit,
+        ownerId: s.ownerId,
       }),
     },
   ),

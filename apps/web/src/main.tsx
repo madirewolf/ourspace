@@ -6,6 +6,7 @@ import { App } from "./App";
 import { assembleProfile } from "./onboarding/Onboarding";
 import { disableStorageWrites, useApp } from "./store";
 import { startRouting } from "./navigation";
+import { startSession } from "./backend/session";
 import "./index.css";
 
 // Demo mode: `?demo=1` seeds a sample profile when none exists (handy for
@@ -41,6 +42,7 @@ if (params.has("demo")) {
   }
 }
 
+startSession();
 startRouting();
 
 const rootElement = document.getElementById("root");
