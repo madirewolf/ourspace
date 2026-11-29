@@ -6,7 +6,7 @@ import {
   type MusicModule,
   type TrackItem,
 } from "@ourspace/core";
-import { AvatarStage } from "../components/AvatarStage";
+import { LazyAvatarStage as AvatarStage } from "../components/LazyAvatarStage";
 import { usePublicProfile } from "../data/directory";
 import { useNavigate } from "../navigation";
 import { ShareLinkButton } from "../components/ShareLinkButton";

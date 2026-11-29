@@ -1,12 +1,8 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { useBackdrop } from "./components/SoftBackdrop";
 import { AccountGateway } from "./account/AccountGateway";
 import { Onboarding } from "./onboarding/Onboarding";
 import { ProfilePage } from "./profile/ProfilePage";
-import { GalleryPage } from "./gallery/GalleryPage";
-import { RavePage } from "./rave/RavePage";
-import { DiscoveryPage } from "./discovery/DiscoveryPage";
-import { VisitorProfilePage } from "./discovery/VisitorProfilePage";
 import { usePublicProfile } from "./data/directory";
 import { useApp } from "./store";
 import { withTransition } from "./navigation";
@@ -14,7 +10,36 @@ import { cloudEnabled } from "./backend/client";
 import { claimLocalProfile, useSession } from "./backend/session";
 import { ClaimSpace } from "./account/ClaimSpace";
 
+// The walkable 3D worlds are the heaviest code in the app. Load each one only
+// when someone actually enters it, so the first visit on a phone stays light.
+const GalleryPage = lazy(() =>
+  import("./gallery/GalleryPage").then((m) => ({ default: m.GalleryPage })),
+);
+const RavePage = lazy(() => import("./rave/RavePage").then((m) => ({ default: m.RavePage })));
+const DiscoveryPage = lazy(() =>
+  import("./discovery/DiscoveryPage").then((m) => ({ default: m.DiscoveryPage })),
+);
+const VisitorProfilePage = lazy(() =>
+  import("./discovery/VisitorProfilePage").then((m) => ({ default: m.VisitorProfilePage })),
+);
+
+function Loading({ children }: { children: ReactNode }) {
+  return (
+    <Suspense fallback={<div className="screen-loading" role="status" aria-label="Loading" />}>
+      {children}
+    </Suspense>
+  );
+}
+
 export function App() {
+  return (
+    <Loading>
+      <Screens />
+    </Loading>
+  );
+}
+
+function Screens() {
   const profile = useApp((s) => s.profile);
   const signedOut = useApp((s) => s.signedOut);
   const screen = useApp((s) => s.screen);

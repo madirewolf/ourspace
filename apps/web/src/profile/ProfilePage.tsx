@@ -8,7 +8,7 @@ import {
 } from "@ourspace/core";
 import { makeId } from "../ids";
 import { getStorageFailed, subscribeStorageHealth, useApp } from "../store";
-import { AvatarStage } from "../components/AvatarStage";
+import { LazyAvatarStage as AvatarStage } from "../components/LazyAvatarStage";
 import { ShareLinkButton } from "../components/ShareLinkButton";
 import { AvatarBuilder } from "../onboarding/AvatarBuilder";
 import { MoodboardView, MusicView, PhotosView, TextView } from "./moduleViews";
