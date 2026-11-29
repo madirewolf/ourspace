@@ -720,9 +720,7 @@ audio {
 }
 .module,
 .visitor-module,
-.gateway-values article,
-.orbit-launch-card,
-.profile-soundtrack {
+.gateway-values article {
   --sheet-1: var(--butter);
   --sheet-2: #ffc2d4;
   --sheet-bg: var(--paper);
@@ -736,13 +734,12 @@ audio {
 }
 .module::after,
 .visitor-module::after,
-.gateway-values article::after,
-.orbit-launch-card::after,
-.profile-soundtrack::after {
+.gateway-values article::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
+  opacity: 1;
   width: auto;
   height: auto;
   background-color: var(--sheet-bg);
@@ -817,8 +814,6 @@ audio {
   .module,
   .visitor-module,
   .gateway-values article,
-  .orbit-launch-card,
-  .profile-soundtrack,
   .module::after,
   .visitor-module::after {
     animation: none !important;
@@ -836,4 +831,102 @@ audio {
 }
 .module-text::before {
   display: none;
+}
+
+/* Sheets are laid down as you scroll to them, like someone dealing paper. */
+@keyframes lay-down {
+  from {
+    opacity: 0;
+    translate: var(--lay-x, -24px) 60px;
+    rotate: var(--lay-r, -5deg);
+    scale: 0.96;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .module,
+    .visitor-module,
+    .gateway-values article {
+      animation:
+        shuffle 3.2s steps(1) infinite,
+        lay-down steps(7) both;
+      animation-timeline: auto, view();
+      animation-range:
+        normal,
+        entry 0% entry 55%;
+    }
+    .module:nth-child(even),
+    .visitor-module:nth-child(even),
+    .gateway-values article:nth-child(even) {
+      --lay-x: 24px;
+      --lay-r: 5deg;
+    }
+  }
+}
+
+/* Things you can pick up lift toward you. */
+.photo,
+.mood {
+  transition:
+    transform 140ms steps(3),
+    box-shadow 140ms steps(3);
+}
+.photo:hover,
+.mood:hover {
+  transform: rotate(0deg) translateY(-6px) scale(1.04);
+  box-shadow: 0 14px 0 -2px var(--clay-shadow);
+  z-index: 2;
+}
+@keyframes jiggle {
+  0%,
+  100% {
+    rotate: -1.5deg;
+  }
+  50% {
+    rotate: 1.5deg;
+  }
+}
+.btn:hover,
+.room-chip:hover {
+  animation: jiggle 0.3s steps(2) infinite;
+}
+.wordmark:hover span {
+  display: inline-block;
+  animation: jiggle 0.3s steps(2) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn:hover,
+  .room-chip:hover,
+  .wordmark:hover span {
+    animation: none;
+  }
+}
+
+/* Sliding sheets must never widen the page. */
+.profile-shell,
+.visitor-shell,
+.gateway-shell,
+.onboarding {
+  overflow-x: clip;
+}
+@media (max-width: 680px) {
+  .module,
+  .visitor-module,
+  .gateway-values article {
+    --lay-x: 0px !important;
+  }
+}
+.empty-hint,
+.module-notice,
+.track-missing,
+.signal-missing,
+.field-note {
+  color: var(--muted) !important;
+  font-weight: 700;
 }
