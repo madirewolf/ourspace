@@ -988,3 +988,25 @@ html[data-transition="fade"]::view-transition-new(root) {
 .planet-step {
   border-radius: 50% !important;
 }
+
+/* Phone discovery: search on its own row, mood chips as plain words. */
+@media (max-width: 620px) {
+  .discovery-search {
+    float: none;
+    width: auto;
+    margin: 7px 7px 0;
+  }
+  .filter-grid button {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    min-height: 34px;
+    padding: 4px 6px;
+  }
+  .filter-grid button b {
+    display: none;
+  }
+  .filter-grid button span {
+    font-size: 0.6rem;
+    text-align: center;
+  }
+}
