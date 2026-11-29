@@ -1,7 +1,6 @@
 import { useState, useSyncExternalStore } from "react";
 import {
   CRAFTS,
-  neonAccent,
   type ModuleDoc,
   type ModuleKind,
   type MusicModule,
@@ -15,6 +14,9 @@ import { AvatarBuilder } from "../onboarding/AvatarBuilder";
 import { MoodboardView, MusicView, PhotosView, TextView } from "./moduleViews";
 import { goTo, useNavigate, withTransition } from "../navigation";
 import { cloudEnabled } from "../backend/client";
+import { useArtPalette } from "../art/useArtPalette";
+import { RoomHero, useProfileView } from "./room/RoomHero";
+import { scrollToModule } from "./room/scrollToModule";
 import { signOut as cloudSignOut, useSession, type SyncStatus } from "../backend/session";
 
 interface AddableModule {
@@ -102,9 +104,16 @@ export function ProfilePage() {
   const storageFull = useSyncExternalStore(subscribeStorageHealth, getStorageFailed);
   const sync = useSession((s) => s.sync);
   const logOut = () => (cloudEnabled ? void cloudSignOut() : withTransition(signOut));
+  const palette = useArtPalette(profile);
+  const [view, setView, canRoom] = useProfileView();
 
   if (!profile) return null;
-  const accent = neonAccent(profile.avatar.top);
+  const accent = palette.accent;
+  const showRoom = view === "room" && !editing;
+  const enterModule = (module: ModuleDoc) => {
+    if (module.kind === "photos") setScreen({ name: "gallery", moduleId: module.id });
+    if (module.kind === "music") setScreen({ name: "rave", moduleId: module.id });
+  };
   const favorite = findFavorite(profile.modules);
   const craftLabels = profile.crafts
     .map((id) => CRAFTS.find((craft) => craft.id === id)?.label)
@@ -152,6 +161,41 @@ export function ProfilePage() {
         </div>
       </nav>
 
+      {showRoom && (
+        <RoomHero
+          profile={profile}
+          palette={palette}
+          onEnter={enterModule}
+          onRead={(module) => scrollToModule(module.id)}
+        >
+          <div className="profile-kicker">VISITING // @{profile.username}</div>
+          <h1 className="display">{profile.name}</h1>
+          {craftLabels.length > 0 && (
+            <div className="craft-tags">
+              {craftLabels.map((label) => (
+                <span key={label}>{label}</span>
+              ))}
+            </div>
+          )}
+          {profile.about && <p className="about">{profile.about}</p>}
+          <div className="room-tools">
+            <button type="button" className="btn small primary" onClick={() => setEditing(true)}>
+              ✎ Edit space
+            </button>
+            {cloudEnabled && (
+              <ShareLinkButton
+                username={profile.username}
+                name={profile.name}
+                className="btn small ghost"
+              />
+            )}
+            <button type="button" className="btn small ghost" onClick={() => setView("read")}>
+              ☰ Read view
+            </button>
+          </div>
+        </RoomHero>
+      )}
+
       <main className="profile">
         {cloudEnabled && SYNC_ALERT[sync] && (
           <div className="storage-banner" role="alert">
@@ -165,67 +209,74 @@ export function ProfilePage() {
           </div>
         )}
 
-        <header className="profile-header card">
-          <div className="profile-avatar">
-            <AvatarStage doc={profile.avatar} turntable={!editingAvatar} />
-          </div>
-          <div className="profile-id">
-            <div className="profile-kicker">VISITING // @{profile.username}</div>
-            <h1 className="display">{profile.name}</h1>
-            <div className="username">ourspace.com/@{profile.username}</div>
-            {craftLabels.length > 0 && (
-              <div className="craft-tags">
-                {craftLabels.map((label) => (
-                  <span key={label}>{label}</span>
-                ))}
-              </div>
-            )}
-            {editing ? (
-              <textarea
-                className="about-input"
-                value={profile.about}
-                rows={4}
-                onChange={(e) => updateProfile({ about: e.target.value })}
-                placeholder="About you…"
-              />
-            ) : profile.about ? (
-              <p className="about">{profile.about}</p>
-            ) : (
-              <p className="empty-hint">This space is still introducing itself.</p>
-            )}
-          </div>
-          <div className="profile-tools">
-            <button
-              type="button"
-              className="btn small primary"
-              onClick={() => setEditing(!editing)}
-            >
-              {editing ? "✓ Publish changes" : "✎ Edit space"}
-            </button>
-            {cloudEnabled && !editing && (
-              <ShareLinkButton
-                username={profile.username}
-                name={profile.name}
-                className="btn small ghost"
-              />
-            )}
-            {editing && (
+        {!showRoom && (
+          <header className="profile-header card">
+            <div className="profile-avatar">
+              <AvatarStage doc={profile.avatar} turntable={!editingAvatar} />
+            </div>
+            <div className="profile-id">
+              <div className="profile-kicker">VISITING // @{profile.username}</div>
+              <h1 className="display">{profile.name}</h1>
+              <div className="username">ourspace.com/@{profile.username}</div>
+              {craftLabels.length > 0 && (
+                <div className="craft-tags">
+                  {craftLabels.map((label) => (
+                    <span key={label}>{label}</span>
+                  ))}
+                </div>
+              )}
+              {editing ? (
+                <textarea
+                  className="about-input"
+                  value={profile.about}
+                  rows={4}
+                  onChange={(e) => updateProfile({ about: e.target.value })}
+                  placeholder="About you…"
+                />
+              ) : profile.about ? (
+                <p className="about">{profile.about}</p>
+              ) : (
+                <p className="empty-hint">This space is still introducing itself.</p>
+              )}
+            </div>
+            <div className="profile-tools">
               <button
                 type="button"
-                className="btn small ghost"
-                onClick={() => setEditingAvatar(!editingAvatar)}
+                className="btn small primary"
+                onClick={() => setEditing(!editing)}
               >
-                {editingAvatar ? "Close avatar lab" : "Edit avatar"}
+                {editing ? "✓ Publish changes" : "✎ Edit space"}
               </button>
-            )}
-          </div>
-          <span className="profile-sticker">
-            WELCOME
-            <br />2 MY
-            <br />
-            WORLD
-          </span>
-        </header>
+              {cloudEnabled && !editing && (
+                <ShareLinkButton
+                  username={profile.username}
+                  name={profile.name}
+                  className="btn small ghost"
+                />
+              )}
+              {canRoom && !editing && (
+                <button type="button" className="btn small ghost" onClick={() => setView("room")}>
+                  ▦ Room view
+                </button>
+              )}
+              {editing && (
+                <button
+                  type="button"
+                  className="btn small ghost"
+                  onClick={() => setEditingAvatar(!editingAvatar)}
+                >
+                  {editingAvatar ? "Close avatar lab" : "Edit avatar"}
+                </button>
+              )}
+            </div>
+            <span className="profile-sticker">
+              WELCOME
+              <br />2 MY
+              <br />
+              WORLD
+            </span>
+          </header>
+        )}
 
         <section className="orbit-launch-card card">
           <div className="launch-orbit-visual" aria-hidden="true">
@@ -300,7 +351,11 @@ export function ProfilePage() {
           <b>{String(profile.modules.length).padStart(2, "0")} INSTALLED</b>
         </div>
         {profile.modules.map((module, index) => (
-          <section key={module.id} className={`card module module-${module.kind}`}>
+          <section
+            key={module.id}
+            id={`module-${module.id}`}
+            className={`card module module-${module.kind}`}
+          >
             <div className="module-head">
               <div className="module-title-wrap">
                 <span className="module-index">{String(index + 1).padStart(2, "0")}</span>
