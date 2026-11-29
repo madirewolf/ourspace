@@ -65,8 +65,8 @@ export function EmailCodeForm({ intent }: { intent: "login" | "create" }) {
         </p>
         <h2 id="login-title">{intent === "create" ? "First, your email" : "Log in"}</h2>
         <p className="auth-copy">
-          We'll email you a 6-digit code. No password to remember, and your space follows you to
-          every device.
+          We'll email you a sign-in link or code. No password to remember, and your space follows
+          you to every device.
         </p>
         <label className="field">
           <span>Email</span>
@@ -100,7 +100,10 @@ export function EmailCodeForm({ intent }: { intent: "login" | "create" }) {
       <div className="auth-icon">✉</div>
       <p className="eyebrow">CHECK YOUR INBOX</p>
       <h2 id="login-title">Enter your code</h2>
-      <p className="auth-copy">We sent a code to {email.trim()}. It works for one hour.</p>
+      <p className="auth-copy">
+        We emailed {email.trim()}. Open the link in that email, or type the code if it shows one. It
+        works for one hour.
+      </p>
       <label className="field">
         <span>Code</span>
         <input

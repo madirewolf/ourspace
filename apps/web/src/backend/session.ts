@@ -226,7 +226,9 @@ export async function sendCode(email: string): Promise<void> {
   if (!supabase) throw new Error("cloud is not configured");
   const { error } = await supabase.auth.signInWithOtp({
     email,
-    options: { shouldCreateUser: true },
+    // Supabase's default email (no custom sender yet) carries a sign-in link
+    // rather than a code; it lands back here and signs in this device.
+    options: { shouldCreateUser: true, emailRedirectTo: window.location.origin },
   });
   if (error) throw error;
 }
