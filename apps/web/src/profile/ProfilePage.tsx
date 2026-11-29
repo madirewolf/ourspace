@@ -326,7 +326,7 @@ export function ProfilePage() {
               />
             ) : (
               <div className="signal-missing">
-                SIGNAL OFFLINE
+                no sound yet
                 <br />
                 <small>re-add the audio file to play</small>
               </div>
@@ -349,8 +349,8 @@ export function ProfilePage() {
         )}
 
         <div className="module-stack-label">
-          <span>PROFILE MODULES</span>
-          <b>{String(profile.modules.length).padStart(2, "0")} INSTALLED</b>
+          <span>what lives here</span>
+          <b>{profile.modules.length} {profile.modules.length === 1 ? "thing" : "things"}</b>
         </div>
         {profile.modules.map((module, index) => (
           <section

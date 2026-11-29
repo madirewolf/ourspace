@@ -198,7 +198,7 @@ export function MusicView({ module, editing }: { module: MusicModule; editing: b
               {track.src ? (
                 <audio controls src={track.src} preload="metadata" />
               ) : (
-                <span className="track-missing">signal unavailable — re-add the file</span>
+                <span className="track-missing">no sound yet, add the file again</span>
               )}
               {editing && (
                 <div className="track-tools">

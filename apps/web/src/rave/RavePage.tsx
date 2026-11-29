@@ -1124,7 +1124,7 @@ export function RavePage({
                     loop={track.id === module.favoriteTrackId}
                   />
                 ) : (
-                  <small>signal unavailable</small>
+                  <small>no sound yet</small>
                 )}
               </div>
             ))

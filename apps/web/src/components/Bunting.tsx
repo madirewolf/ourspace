@@ -25,13 +25,23 @@ export function Bunting({
     const positions: number[] = [];
     const colors: number[] = [];
     const color = new THREE.Color();
-    const drop = (x: number) => -sag * (1 - (2 * x / length) ** 2);
+    const drop = (x: number) => -sag * (1 - ((2 * x) / length) ** 2);
     const step = length / count;
     const w = step * 0.62;
     for (let i = 0; i < count; i++) {
       const x = -length / 2 + step * (i + 0.5);
       const y = drop(x);
-      positions.push(x - w / 2, drop(x - w / 2), 0, x + w / 2, drop(x + w / 2), 0, x, y - w * 1.15, 0);
+      positions.push(
+        x - w / 2,
+        drop(x - w / 2),
+        0,
+        x + w / 2,
+        drop(x + w / 2),
+        0,
+        x,
+        y - w * 1.15,
+        0,
+      );
       color.set(FELT[i % FELT.length] ?? "#ff5c8a");
       for (let v = 0; v < 3; v++) colors.push(color.r, color.g, color.b);
     }

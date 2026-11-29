@@ -1029,3 +1029,40 @@ html[data-transition="fade"]::view-transition-new(root) {
 .room-jump {
   translate: calc(var(--px, 0) * -6px) calc(var(--py, 0) * -4px);
 }
+
+/* Kind tags read as little clay labels; the stack header is a strip of masking tape. */
+.module-kind {
+  padding: 3px 9px;
+  color: var(--ink);
+  background: var(--butter);
+  border: 0;
+  border-radius: 999px;
+  box-shadow: 0 2px 0 rgba(74, 31, 43, 0.18);
+  font: 800 0.56rem var(--label);
+  letter-spacing: 0.06em;
+  rotate: -2deg;
+}
+.module-stack-label {
+  align-items: center;
+  border: 0;
+}
+.module-stack-label span,
+.module-stack-label b {
+  padding: 5px 14px;
+  color: var(--ink);
+  background: rgba(255, 211, 110, 0.82);
+  font: 400 1.05rem var(--hand);
+  letter-spacing: 0;
+  text-transform: none;
+  clip-path: polygon(0 12%, 3% 0, 97% 6%, 100% 0, 98% 88%, 100% 100%, 4% 94%, 0 100%);
+  rotate: -1.5deg;
+}
+.module-stack-label b {
+  background: rgba(127, 214, 184, 0.85);
+  rotate: 2deg;
+}
+.signal-missing {
+  font: 400 1rem var(--hand);
+  text-transform: none;
+  letter-spacing: 0;
+}
