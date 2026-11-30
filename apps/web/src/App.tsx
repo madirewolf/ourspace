@@ -10,6 +10,7 @@ import { cloudEnabled } from "./backend/client";
 import { claimLocalProfile, useSession } from "./backend/session";
 import { ClaimSpace } from "./account/ClaimSpace";
 import { Compass } from "./components/Compass";
+import { TitleCard } from "./components/TitleCard";
 
 // The walkable 3D worlds are the heaviest code in the app. Load each one only
 // when someone actually enters it, so the first visit on a phone stays light.
@@ -37,10 +38,15 @@ function Loading({ children }: { children: ReactNode }) {
 
 export function App() {
   return (
-    <Loading>
-      <Screens />
+    <>
+      <Loading>
+        <Screens />
+      </Loading>
+      {/* Outside the Suspense boundary, so a lazy screen loading in does not
+          unmount the map or cut a title card short. */}
       <MapWhenHome />
-    </Loading>
+      <TitleCard />
+    </>
   );
 }
 

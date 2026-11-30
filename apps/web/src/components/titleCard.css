@@ -1,0 +1,85 @@
+/* Arrival intertitle: a paper card that steps in, holds, and steps out in
+   stop motion poses (steps), like a card between scenes. */
+
+.title-card {
+  position: fixed;
+  top: calc(78px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  z-index: 65;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  max-width: calc(100vw - 48px);
+  padding: 12px 26px 14px;
+  color: var(--ink);
+  text-align: center;
+  background: var(--paper) var(--paper-tex);
+  border-radius: 16px 20px 15px 19px;
+  outline: 1.5px dashed var(--stitch);
+  outline-offset: -6px;
+  box-shadow:
+    0 6px 0 var(--clay-shadow, rgba(74, 31, 43, 0.18)),
+    0 18px 36px rgba(74, 31, 43, 0.16);
+  pointer-events: none;
+  translate: -50% 0;
+  animation: title-card 2.6s steps(1, end) forwards;
+}
+.title-card small {
+  font-family: var(--hand);
+  font-size: 1rem;
+  opacity: 0.75;
+}
+.title-card strong {
+  font-family: var(--display);
+  font-size: clamp(1.15rem, 3.2vw, 1.6rem);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+/* Hand-placed poses: drop in, settle, a small wobble while it holds, lift out. */
+@keyframes title-card {
+  0% {
+    opacity: 0;
+    transform: translateY(-14px) rotate(-4deg);
+  }
+  4% {
+    opacity: 1;
+    transform: translateY(-5px) rotate(-2.5deg);
+  }
+  9% {
+    transform: translateY(0) rotate(-1deg);
+  }
+  35% {
+    transform: translateY(1px) rotate(0.5deg);
+  }
+  60% {
+    transform: translateY(0) rotate(-0.6deg);
+  }
+  88% {
+    opacity: 1;
+    transform: translateY(-4px) rotate(1.5deg);
+  }
+  94% {
+    opacity: 0.5;
+    transform: translateY(-10px) rotate(3deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-16px) rotate(4deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title-card {
+    animation: title-card-still 2.6s linear forwards;
+  }
+  @keyframes title-card-still {
+    0%,
+    85% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+}
