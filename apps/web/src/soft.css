@@ -1191,3 +1191,25 @@ html[data-transition="fade"]::view-transition-new(root) {
   font: 400 1.25rem var(--display);
   text-transform: none;
 }
+
+/* Landing: a cut-paper picture sits on each promise and wiggles when its card is touched. */
+.value-art {
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  width: 104px;
+  rotate: 4deg;
+  filter: drop-shadow(0 4px 0 rgba(122, 46, 52, 0.16));
+  translate: calc(var(--px, 0) * -5px) calc(var(--py, 0) * -4px);
+}
+.gateway-values article:nth-child(2) .value-art {
+  rotate: -3deg;
+}
+.gateway-values article:hover .value-art {
+  animation: jiggle 0.3s steps(2) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gateway-values article:hover .value-art {
+    animation: none;
+  }
+}
