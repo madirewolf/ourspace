@@ -88,7 +88,7 @@ function CirclesNav({ onBack }: { onBack: () => void }) {
   return (
     <nav className="site-nav">
       <button type="button" className="nav-link" onClick={onBack}>
-        ← my space
+        ← home
       </button>
     </nav>
   );

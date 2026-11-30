@@ -38,7 +38,7 @@ if (params.has("demo")) {
           top: "#8a6fc0",
         },
         ["visual", "music"],
-        { title: "Neon Receiver — demo signal" },
+        { title: "Small hours (demo song)" },
       ),
     );
   }

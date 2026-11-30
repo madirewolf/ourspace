@@ -23,7 +23,7 @@ import type { WorldExtra } from "./worlds/places";
 import { scrollToModule } from "./room/scrollToModule";
 import { WorldPicker } from "./worlds/WorldPicker";
 import { WORLD_COLUMN } from "../backend/profiles";
-import { signOut as cloudSignOut, useSession, type SyncStatus } from "../backend/session";
+import { useSession, type SyncStatus } from "../backend/session";
 
 interface AddableModule {
   kind: ModuleKind;
@@ -101,7 +101,6 @@ export function ProfilePage() {
   const addModule = useApp((s) => s.addModule);
   const removeModule = useApp((s) => s.removeModule);
   const moveModule = useApp((s) => s.moveModule);
-  const signOut = useApp((s) => s.signOut);
   const hasCircleAnswers = useApp((s) => s.circleAnswers !== null);
   const setScreen = useNavigate();
 
@@ -110,7 +109,6 @@ export function ProfilePage() {
   const [confirmingRemove, setConfirmingRemove] = useState<string | null>(null);
   const storageFull = useSyncExternalStore(subscribeStorageHealth, getStorageFailed);
   const sync = useSession((s) => s.sync);
-  const logOut = () => (cloudEnabled ? void cloudSignOut() : withTransition(signOut));
   const palette = useArtPalette(profile);
   useBackdropPalette(palette);
   const [view, setView, canRoom] = useProfileView();
@@ -184,7 +182,7 @@ export function ProfilePage() {
             at: "start" as const,
             title: favorite.track.title,
             line: "my song",
-            label: "PLAYING IN THIS WORLD",
+            label: "PLAYING IN THIS SPACE",
             body: (
               <div className="world-song">
                 {favorite.track.src ? (
@@ -267,9 +265,6 @@ export function ProfilePage() {
           <span className="nav-status">
             <span /> @{profile.username} {cloudEnabled ? SYNC_LABEL[sync] : "at home"}
           </span>
-          <button type="button" className="nav-link" onClick={logOut}>
-            log out ↗
-          </button>
         </div>
       </nav>
 
@@ -319,7 +314,7 @@ export function ProfilePage() {
                 })
               }
             >
-              ◍ Change world
+              ◍ Change template
             </button>
             <button type="button" className="btn small ghost" onClick={() => setView("read")}>
               ☰ Read view

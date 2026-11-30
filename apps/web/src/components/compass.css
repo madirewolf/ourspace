@@ -1,0 +1,156 @@
+/* The map tab: same corner on every screen, above worlds, rooms and flights.
+   Paper, stitched edge, a little clay press. See components/Compass.tsx. */
+
+.compass {
+  position: fixed;
+  top: calc(14px + env(safe-area-inset-top, 0px));
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  z-index: 70;
+  font-family: var(--body);
+  color: var(--ink);
+}
+
+.compass-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 16px 6px 10px;
+  color: var(--ink);
+  background: var(--paper) var(--paper-tex);
+  border: 0;
+  border-radius: 14px 18px 15px 17px;
+  outline: 1.5px dashed var(--stitch);
+  outline-offset: -5px;
+  box-shadow:
+    inset -3px -4px 0 rgba(74, 31, 43, 0.08),
+    0 5px 0 var(--clay-shadow, rgba(74, 31, 43, 0.18));
+  cursor: pointer;
+  rotate: -1.5deg;
+}
+.compass-tab:hover,
+.compass-tab:focus-visible {
+  rotate: 0deg;
+}
+.compass-tab:active {
+  translate: 0 3px;
+  box-shadow:
+    inset -3px -4px 0 rgba(74, 31, 43, 0.08),
+    0 2px 0 var(--clay-shadow, rgba(74, 31, 43, 0.18));
+}
+.compass-rose {
+  width: 24px;
+  height: 24px;
+}
+.compass[data-open] .compass-rose {
+  rotate: 35deg;
+}
+.compass-here {
+  font-family: var(--display);
+  font-size: 1rem;
+  letter-spacing: 0.01em;
+}
+
+.compass-card {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(250px, calc(100vw - 32px));
+  padding: 10px;
+  background: var(--paper) var(--paper-tex);
+  border-radius: 18px 14px 20px 16px;
+  outline: 1.5px dashed var(--stitch);
+  outline-offset: -6px;
+  box-shadow:
+    0 7px 0 var(--clay-shadow, rgba(74, 31, 43, 0.18)),
+    0 18px 40px rgba(74, 31, 43, 0.18);
+  rotate: 1deg;
+  transform-origin: top right;
+  animation: compass-unfold 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+@keyframes compass-unfold {
+  from {
+    scale: 0.6 0.2;
+    opacity: 0;
+  }
+}
+.compass-card ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+.compass-card li button {
+  display: grid;
+  width: 100%;
+  padding: 9px 12px;
+  text-align: left;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.compass-card li button:hover,
+.compass-card li button:focus-visible {
+  background: rgba(74, 31, 43, 0.06);
+}
+.compass-card li button[aria-current] {
+  background: var(--mint, #bfe8d6);
+}
+.compass-card strong {
+  font-family: var(--display);
+  font-size: 1.05rem;
+  font-weight: 400;
+}
+.compass-card small {
+  font-family: var(--hand);
+  font-size: 0.95rem;
+  opacity: 0.75;
+}
+.compass-you {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 10px 12px 4px;
+  border-top: 1.5px dashed var(--stitch);
+  font-size: 0.85rem;
+}
+.compass-you button {
+  padding: 4px 0;
+  color: inherit;
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  opacity: 0.75;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .compass-card {
+    animation: none;
+  }
+  .compass-tab,
+  .compass-card {
+    rotate: none;
+  }
+}
+
+/* Screens whose own header reaches the top-right corner make room for the map. */
+body .profile-nav,
+body .flight-status {
+  padding-right: 150px;
+}
+@media (max-width: 640px) {
+  .compass-tab {
+    padding: 6px 12px 6px 8px;
+  }
+  body .profile-nav,
+  body .flight-status {
+    padding-right: 128px;
+  }
+}

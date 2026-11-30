@@ -9,6 +9,7 @@ import { withTransition } from "./navigation";
 import { cloudEnabled } from "./backend/client";
 import { claimLocalProfile, useSession } from "./backend/session";
 import { ClaimSpace } from "./account/ClaimSpace";
+import { Compass } from "./components/Compass";
 
 // The walkable 3D worlds are the heaviest code in the app. Load each one only
 // when someone actually enters it, so the first visit on a phone stays light.
@@ -38,6 +39,7 @@ export function App() {
   return (
     <Loading>
       <Screens />
+      <MapWhenHome />
     </Loading>
   );
 }
@@ -129,6 +131,21 @@ function Screens() {
   if (screen.name === "discovery") return <DiscoveryPage resume={screen.resume} />;
   if (screen.name === "circles") return <CirclesPage />;
   return <ProfilePage />;
+}
+
+/**
+ * The map shows on every screen once you have a space of your own and are
+ * signed in, and never over the front door or onboarding.
+ */
+function MapWhenHome() {
+  const profile = useApp((s) => s.profile);
+  const signedOut = useApp((s) => s.signedOut);
+  const ownerId = useApp((s) => s.ownerId);
+  const session = useSession();
+  const home = cloudEnabled
+    ? session.status === "signedIn" && profile !== null && ownerId === session.userId
+    : profile !== null && !signedOut;
+  return home ? <Compass /> : null;
 }
 
 function backupLocalProfile(profile: unknown) {
