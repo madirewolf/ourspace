@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { ProfileDoc } from "@ourspace/core";
 import { authRedirect } from "../native/platform";
+import { parseSignInLink } from "./signInLink";
 import { useApp } from "../store";
 import { supabase } from "./client";
 import { deleteMedia, uploadMedia } from "./media";
@@ -237,6 +238,19 @@ export async function sendCode(email: string): Promise<void> {
 export async function verifyCode(email: string, code: string): Promise<void> {
   if (!supabase) throw new Error("cloud is not configured");
   const { error } = await supabase.auth.verifyOtp({ email, token: code, type: "email" });
+  if (error) throw error;
+}
+
+/**
+ * Sign in with a sign-in link copied out of the email, without opening it.
+ * The link's token is a one-time hash that Supabase accepts directly, so this
+ * works inside the Android app even though the email link opens the website.
+ */
+export async function verifyLink(link: string): Promise<void> {
+  if (!supabase) throw new Error("cloud is not configured");
+  const { tokenHash, type } = parseSignInLink(link);
+  if (!tokenHash) throw new Error("invalid link: no token");
+  const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
   if (error) throw error;
 }
 

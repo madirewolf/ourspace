@@ -4,6 +4,7 @@ import { useApp } from "../store";
 import { withTransition } from "../navigation";
 import { cloudEnabled } from "../backend/client";
 import { EmailCodeForm } from "./EmailCodeForm";
+import { isNativeApp } from "../native/platform";
 
 interface AccountGatewayProps {
   profile: ProfileDoc | null;
@@ -75,6 +76,16 @@ export function AccountGateway({ profile, onCreate }: AccountGatewayProps) {
             <button className="btn ghost" type="button" onClick={openLogin}>
               Log in
             </button>
+            {isNativeApp && (
+              // In the app: walk around a sample space without an account.
+              <button
+                className="btn ghost"
+                type="button"
+                onClick={() => window.location.assign("/?demo=1")}
+              >
+                Look around first
+              </button>
+            )}
           </div>
           <div className="hero-proof">
             <span>✦ profile-first</span>
