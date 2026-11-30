@@ -192,7 +192,7 @@ export function Mobiles({
     for (let index = 0; index < count; index++) {
       const side = index % 2 === 0 ? -1 : 1;
       const x = side * (0.9 + rng() * 2.4);
-      const z = 1.2 - ((index + 0.5) / count) * (length + 0.4);
+      const z = 1.2 - ((index + 0.5) / count) * (length - 0.8);
       const y = 2.75 + rng() * 0.55;
       items.push({
         x,
