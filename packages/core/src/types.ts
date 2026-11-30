@@ -16,6 +16,21 @@ export interface AvatarDoc {
   /** Ids from the avatar catalog (packages/avatar). */
   hairStyle: string;
   accessory: string;
+  /**
+   * Everything below is optional so documents saved before it existed still
+   * load and render exactly as their owner left them. Ids come from the
+   * avatar catalog; an unknown or missing id falls back to the default.
+   */
+  /** Body shape. */
+  build?: string;
+  /** Hex color for accessories, hair ties and jumper patterns. */
+  accent?: string;
+  mouth?: string;
+  eyeStyle?: string;
+  cheeks?: string;
+  facialHair?: string;
+  /** Decoration on the jumper. */
+  pattern?: string;
 }
 
 export type ModuleKind = "photos" | "music" | "moodboard" | "text";

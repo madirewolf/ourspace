@@ -7,6 +7,13 @@ export {
   HAIR_STYLES,
   ACCESSORIES,
   DEFAULT_AVATAR,
+  BUILDS,
+  MOUTHS,
+  EYE_STYLES,
+  CHEEKS,
+  FACIAL_HAIR,
+  PATTERNS,
+  ACCENT_COLORS,
   randomAvatar,
   type CatalogEntry,
 } from "./catalog";
