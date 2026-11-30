@@ -47,6 +47,10 @@ let lastPluck = -10;
 let slowBass = 0;
 let lastKickAt = 0;
 let quietBeat = 0;
+let tapped = false;
+/** People who ask their device for less motion get a much gentler room. */
+const calm =
+  typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function ear(): { context: AudioContext; analyser: AnalyserNode } | null {
   if (context && analyser) return { context, analyser };
@@ -142,6 +146,7 @@ export function pluck(index: number) {
   tone.stop(now + 1.15);
   shimmer.stop(now + 1.15);
   lastPluck = performance.now() / 1000;
+  tapped = true;
 }
 
 function humTo(time: number) {
@@ -209,6 +214,16 @@ export function hear(time: number): boolean {
   const mayBeLive = playing.size > 0 || performance.now() / 1000 - lastPluck < 1.4;
   hearing.live = mayBeLive && listen(hearing.time);
   if (!hearing.live) humTo(hearing.time);
+  if (tapped) {
+    // A tap on the floor thumps the whole room once.
+    tapped = false;
+    hearing.beat++;
+    hearing.kick = Math.max(hearing.kick, 0.85);
+  }
+  if (calm) {
+    hearing.kick *= 0.2;
+    hearing.level *= 0.4;
+  }
   return true;
 }
 
