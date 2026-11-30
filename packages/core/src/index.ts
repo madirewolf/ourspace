@@ -70,3 +70,4 @@ export {
   type CircleRound,
 } from "./matching";
 export { sampleNeighbours, type SamplePerson } from "./matchingSamples";
+export { craftsFromInterests, interestsFromCrafts } from "./sharedInterests";
