@@ -8,8 +8,8 @@ import { sendCode, verifyCode, verifyLink } from "../backend/session";
  * emails get an account automatically; onboarding follows.
  */
 const LINK_HELP = isNativeApp
-  ? "Press and hold the link in the email, copy it, and paste it here."
-  : "Open it on this device, or copy it and paste it here.";
+  ? "Type the 6-digit code from it, or tap its link to come straight back here."
+  : "Type the 6-digit code from it, or open its link on this device.";
 
 /** A copied sign-in link (it carries a one-time token) rather than a typed code. */
 function isLink(value: string): boolean {
@@ -75,8 +75,8 @@ export function EmailCodeForm({ intent }: { intent: "login" | "create" }) {
         <p className="eyebrow">{intent === "create" ? "claim your space" : "welcome back"}</p>
         <h2 id="login-title">{intent === "create" ? "First, your email" : "Log in"}</h2>
         <p className="auth-copy">
-          We'll email you a sign-in link. No password to remember, and your space follows you to
-          every device.
+          We'll email you a sign-in code and link. No password to remember, and your space follows
+          you to every device.
         </p>
         <label className="field">
           <span>Email</span>
@@ -99,7 +99,7 @@ export function EmailCodeForm({ intent }: { intent: "login" | "create" }) {
           </p>
         )}
         <button type="submit" className="btn primary" disabled={busy}>
-          {busy ? "Sending…" : "Email me a sign-in link ↗"}
+          {busy ? "Sending…" : "Email me a code ↗"}
         </button>
       </form>
     );
@@ -109,9 +109,10 @@ export function EmailCodeForm({ intent }: { intent: "login" | "create" }) {
     <form onSubmit={(e) => void submitCode(e)}>
       <div className="auth-icon">✉</div>
       <p className="eyebrow">CHECK YOUR INBOX</p>
-      <h2 id="login-title">Paste your link</h2>
+      <h2 id="login-title">Enter your code</h2>
       <p className="auth-copy">
-        We emailed {email.trim()} a sign-in link. {LINK_HELP} It works for one hour.
+        We emailed {email.trim()}. {LINK_HELP} You can also paste the link here. It works for one
+        hour.
       </p>
       <label className="field">
         <span>Link or code</span>
@@ -125,7 +126,7 @@ export function EmailCodeForm({ intent }: { intent: "login" | "create" }) {
           autoCapitalize="off"
           autoCorrect="off"
           spellCheck={false}
-          placeholder="paste the link, or type a code"
+          placeholder="123456"
           autoFocus
         />
       </label>
@@ -150,7 +151,7 @@ export function EmailCodeForm({ intent }: { intent: "login" | "create" }) {
           setError("");
         }}
       >
-        Use a different email, or send a new link
+        Use a different email, or send a new code
       </button>
     </form>
   );
