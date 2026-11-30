@@ -290,6 +290,10 @@ export function SoftBackdrop() {
     let glitchUntil = 0;
     let nextGlitch = performance.now() + 2500 + Math.random() * 3000;
     let last = 0;
+    let lastDraw = performance.now();
+    // While the sheets slide to a new screen's arrangement the backdrop draws on
+    // every frame, so the slide is smooth; the paper itself still boils at FPS.
+    let gliding = false;
     let raf = 0;
     let colors = useBackdrop.getState().colors;
     // Eased toward the screen's arrangement, so sheets slide into place on navigation.
@@ -337,7 +341,12 @@ export function SoftBackdrop() {
       gl.uniform1f(uGlitch, glitching ? 1 : 0);
       gl.uniform1f(uSeed, seed);
       const wanted = useBackdrop.getState().layout;
-      layout = reduce.matches ? wanted : layout + (wanted - layout) * 0.3;
+      // Time based, so the slide keeps its pace whether we draw at 10 or 60 fps.
+      const ease = 1 - Math.exp(-Math.min(now - lastDraw, 100) * 0.0036);
+      lastDraw = now;
+      layout = reduce.matches ? wanted : layout + (wanted - layout) * Math.min(1, ease);
+      if (Math.abs(wanted - layout) < 0.002) layout = wanted;
+      gliding = layout !== wanted;
       gl.uniform1f(uLayout, layout);
       pointer.x += (pointer.tx - pointer.x) * 0.35;
       pointer.y += (pointer.ty - pointer.y) * 0.35;
@@ -366,7 +375,8 @@ export function SoftBackdrop() {
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
       if (useBackdrop.getState().hidden || document.hidden) return;
-      if (now - last < 1000 / FPS) return;
+      const moving = gliding || useBackdrop.getState().layout !== layout;
+      if (!moving && now - last < 1000 / FPS) return;
       last = now;
       draw(now);
     };

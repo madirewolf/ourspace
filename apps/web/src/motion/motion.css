@@ -1,9 +1,18 @@
 /*
  * Motion and touch: how the app moves between screens, waits, and answers a
- * press. Loaded after soft.css. Everything moves in stop-motion poses
- * (step-end) so it matches the backdrop, and everything stands still under
- * prefers-reduced-motion (navigation.ts skips transitions there entirely).
+ * press. Loaded after soft.css. Idle things (the backdrop, clay, presses) keep
+ * their stop-motion poses, but anything that carries you from one screen or
+ * state to the next moves on every frame, so it reads as one continuous
+ * motion. Everything stands still under prefers-reduced-motion
+ * (navigation.ts skips transitions there entirely).
  */
+
+/* The keyframes below already hold their own easing (each pose is placed
+   where an eased curve puts it), so they are played back linearly: an eased
+   timing function here would apply per segment and stutter at every pose. */
+:root {
+  --glide: linear;
+}
 
 /* ---- Screen changes (kinds are chosen in motion/kinds.ts) ---------------- */
 
@@ -26,7 +35,7 @@ html[data-transition="back"]::view-transition-new(root) {
 html[data-transition="crumple"]::view-transition-old(root) {
   z-index: 2;
   transform-origin: 50% 46%;
-  animation: paper-crumple 760ms step-end both;
+  animation: paper-crumple 760ms var(--glide) both;
 }
 html[data-transition="crumple"]::view-transition-new(root) {
   animation: motion-hold 760ms both;
@@ -38,7 +47,7 @@ html[data-transition="unfold"]::view-transition-old(root) {
 }
 html[data-transition="unfold"]::view-transition-new(root) {
   transform-origin: 50% 46%;
-  animation: paper-unfold 700ms step-end both;
+  animation: paper-unfold 700ms var(--glide) both;
 }
 
 /* Fold lines ride on the paper: same poses as the page, fading in as it balls
@@ -53,7 +62,7 @@ html[data-transition="unfold"]::view-transition-new(root) {
 /* The overlay also hides itself on its own clock, so it can never be seen
    lying on a finished page, however late its removal runs. */
 .paper-creases svg {
-  animation: crease-life 540ms step-end forwards;
+  animation: crease-life 540ms cubic-bezier(0.7, 0, 1, 1) forwards;
 }
 html[data-transition="crumple"] .paper-creases svg {
   animation-duration: 680ms;
@@ -71,15 +80,15 @@ html[data-transition="crumple"]::view-transition-new(paper-creases) {
   transform-origin: 50% 46%;
   mix-blend-mode: normal;
   animation:
-    paper-crumple 760ms step-end both,
-    crease-in 760ms step-end both;
+    paper-crumple 760ms var(--glide) both,
+    crease-in 760ms var(--glide) both;
 }
 html[data-transition="unfold"]::view-transition-new(paper-creases) {
   transform-origin: 50% 46%;
   mix-blend-mode: normal;
   animation:
-    paper-unfold 700ms step-end both,
-    crease-out 700ms step-end both;
+    paper-unfold 700ms var(--glide) both,
+    crease-out 700ms var(--glide) both;
 }
 @keyframes crease-in {
   0% {
@@ -126,7 +135,7 @@ html[data-transition="orbit"]::view-transition-old(root) {
   z-index: 2;
   mix-blend-mode: normal;
   transform-origin: 60% 50%;
-  animation: paper-plane 980ms step-end both;
+  animation: paper-plane 980ms var(--glide) both;
 }
 html[data-transition="orbit"]::view-transition-new(root) {
   mix-blend-mode: normal;
@@ -194,12 +203,12 @@ html[data-transition="flip"]::view-transition-old(root) {
   z-index: 2;
   mix-blend-mode: normal;
   transform-origin: 50% 50%;
-  animation: page-flip-out 600ms step-end both;
+  animation: page-flip-out 600ms var(--glide) both;
 }
 html[data-transition="flip"]::view-transition-new(root) {
   mix-blend-mode: normal;
   transform-origin: 50% 50%;
-  animation: page-flip-in 600ms step-end both;
+  animation: page-flip-in 600ms var(--glide) both;
 }
 /* The table the sheet is turned over on. */
 html[data-transition="flip"]::view-transition {
@@ -284,10 +293,10 @@ html[data-transition="flip"]::view-transition {
   }
 }
 html[data-transition="back"]::view-transition-old(root) {
-  animation: motion-slip 460ms steps(5) both;
+  animation: motion-slip 520ms cubic-bezier(0.3, 0, 0.6, 1) both;
 }
 html[data-transition="back"]::view-transition-new(root) {
-  animation: motion-tear-back 460ms steps(9) both;
+  animation: motion-tear-back 520ms cubic-bezier(0.3, 0.05, 0.2, 1) both;
   clip-path: polygon(
     100% 0,
     calc(100% - var(--tear-back) - 12%) 0%,
@@ -1119,7 +1128,7 @@ html .clay-stamp.clay-stamp {
   margin: 0 !important;
   pointer-events: none;
   transform-origin: 50% 50%;
-  animation: paper-crumple 760ms step-end both !important;
+  animation: paper-crumple 760ms var(--glide) both !important;
 }
 
 /* The sound switch says what it just did on a paper tag. */
@@ -1223,7 +1232,7 @@ html .clay-stamp.clay-stamp {
 @media (prefers-reduced-motion: no-preference) {
   input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):focus,
   textarea:focus {
-    animation: slip-settle 300ms step-end;
+    animation: slip-settle 300ms ease-out;
   }
 }
 @keyframes slip-settle {
@@ -1342,7 +1351,7 @@ html[data-scene="room"] .feel-toggle {
 @media (prefers-reduced-motion: no-preference) {
   .gallery.warm .room-canvas {
     transition: none;
-    animation: room-tear-open 720ms steps(9) both;
+    animation: room-tear-open 720ms cubic-bezier(0.55, 0, 0.25, 1) both;
     clip-path: polygon(
       calc(50% + var(--room-open) * 0.952) calc(50% + var(--room-open) * 0),
       calc(50% + var(--room-open) * 0.959) calc(50% + var(--room-open) * 0.257),
