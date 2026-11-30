@@ -1046,6 +1046,12 @@ html[data-transition="fade"]::view-transition-new(root) {
   align-items: center;
   border: 0;
 }
+.visitor-module-count {
+  align-items: center;
+  border: 0;
+}
+.visitor-module-count span,
+.visitor-module-count b,
 .module-stack-label span,
 .module-stack-label b {
   padding: 5px 14px;
@@ -1057,6 +1063,7 @@ html[data-transition="fade"]::view-transition-new(root) {
   clip-path: polygon(0 12%, 3% 0, 97% 6%, 100% 0, 98% 88%, 100% 100%, 4% 94%, 0 100%);
   rotate: -1.5deg;
 }
+.visitor-module-count b,
 .module-stack-label b {
   background: rgba(127, 214, 184, 0.85);
   rotate: 2deg;
@@ -1323,4 +1330,15 @@ html[data-transition="fade"]::view-transition-new(root) {
 }
 .prefixed-input b {
   font: 400 1.2rem var(--display);
+}
+.track-missing {
+  font: 400 0.95rem var(--hand);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.visitor-footer button,
+.visitor-footer span {
+  font: 400 1rem var(--hand);
+  text-transform: none;
+  letter-spacing: 0;
 }
