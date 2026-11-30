@@ -1,4 +1,3 @@
-import { next } from "@vercel/functions";
 import { personalizeHtml, usernameFromPath, type PreviewPerson } from "./apps/web/src/linkPreview";
 
 /**
@@ -10,12 +9,16 @@ import { personalizeHtml, usernameFromPath, type PreviewPerson } from "./apps/we
  */
 
 export const config = {
+  runtime: "edge",
   matcher: ["/@:username", "/@:username/:rest*"],
 };
 
 declare const process: { env: Record<string, string | undefined> };
 
 const LOOKUP_TIMEOUT_MS = 1200;
+
+/** Carry on to the normal page (the header Vercel reads as "continue"). */
+const next = () => new Response(null, { headers: { "x-middleware-next": "1" } });
 
 async function lookUp(username: string): Promise<PreviewPerson | null> {
   const url = process.env.VITE_SUPABASE_URL;
