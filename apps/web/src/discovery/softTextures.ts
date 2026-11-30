@@ -61,29 +61,45 @@ const SKY_SHEETS: Array<{ at: number; color: string; roll: number }> = [
   { at: 0.85, color: "#b79cf5", roll: 44 },
 ];
 
+/** Which sheets ride on which sky shell, back to front. */
+const SKY_LAYERS: Array<[number, number]> = [
+  [0, 4],
+  [4, 8],
+  [8, SKY_SHEETS.length],
+];
+
+const skyLayers: THREE.CanvasTexture[] = [];
+
 /**
  * The whole sky as a paper collage wrapped around the scene: sheets torn along
  * the horizon and laid over one another, each with a white deckle edge and the
- * shadow of the sheet above it.
+ * shadow of the sheet above it. It comes as three shells (far sky, near sky
+ * and hills) so the sheets can slide against each other.
  */
-export function paperSkyTexture(): THREE.CanvasTexture {
-  return once("sky", () => {
-    const width = 2048;
-    const height = 1024;
+export function paperSkyLayers(): THREE.CanvasTexture[] {
+  if (skyLayers.length) return skyLayers;
+  const width = 2048;
+  const height = 1024;
+  const rng = createRng("discovery-paper-sky");
+  for (const [from, to] of SKY_LAYERS) {
     const { canvas, context } = makeCanvas(width, height);
-    const rng = createRng("discovery-paper-sky");
-    context.fillStyle = SKY_SHEETS[0]!.color;
-    context.fillRect(0, 0, width, height);
-    for (const sheet of SKY_SHEETS.slice(1)) {
+    let cover: (() => void) | null = null;
+    for (const sheet of SKY_SHEETS.slice(from, to)) {
       const top = sheet.at * height;
       const edge = tornEdge(rng, width, sheet.roll, 5);
       const trace = (shift: number) => {
         context.beginPath();
         context.moveTo(0, height);
-        for (let x = 0; x <= width; x += 2) context.lineTo(x, top + edge[x]! + shift);
+        if (sheet.at === 0) {
+          context.lineTo(0, 0);
+          context.lineTo(width, 0);
+        } else {
+          for (let x = 0; x <= width; x += 2) context.lineTo(x, top + edge[x]! + shift);
+        }
         context.lineTo(width, height);
         context.closePath();
       };
+      cover ??= () => trace(-3);
       // The sheet behind catches a soft shadow just above this one's edge.
       context.save();
       context.shadowColor = "rgba(74, 31, 43, 0.3)";
@@ -118,11 +134,17 @@ export function paperSkyTexture(): THREE.CanvasTexture {
       }
       context.restore();
     }
+    // Grain only where there is paper: it must not fog the cut-away part.
+    context.save();
+    cover?.();
+    context.clip();
     grain(context, rng, 9);
+    context.restore();
     const texture = finish(canvas, false);
     texture.wrapS = THREE.RepeatWrapping;
-    return texture;
-  });
+    skyLayers.push(texture);
+  }
+  return skyLayers;
 }
 
 /** Creased white paper: flat facets between fold lines. Dye it with a colour. */
