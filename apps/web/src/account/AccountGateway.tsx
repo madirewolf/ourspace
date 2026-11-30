@@ -161,7 +161,7 @@ export function AccountGateway({ profile, onCreate }: AccountGatewayProps) {
             onMouseDown={(e) => e.stopPropagation()}
           >
             <div className="window-bar">
-              <span>secure_login.exe</span>
+              <span>the front door</span>
               <button type="button" onClick={() => setShowLogin(false)} aria-label="Close">
                 ×
               </button>
@@ -170,12 +170,12 @@ export function AccountGateway({ profile, onCreate }: AccountGatewayProps) {
               <EmailCodeForm key={intent} intent={intent} />
             ) : (
               <form onSubmit={submit}>
-                <div className="auth-icon">↳</div>
-                <p className="eyebrow">RETURN TO YOURSPACE</p>
-                <h2 id="login-title">Log in locally</h2>
+                <div className="auth-icon">♥</div>
+                <p className="eyebrow">welcome back</p>
+                <h2 id="login-title">Come back in</h2>
                 <p className="auth-copy">
-                  Real cloud accounts arrive with the backend. For now, your profile is saved only
-                  in this browser.
+                  For now your space is saved only in this browser. Accounts that follow you between
+                  devices are on the way.
                 </p>
                 <label className="field">
                   <span>Username</span>
