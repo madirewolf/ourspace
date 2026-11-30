@@ -317,7 +317,7 @@ export function ProfilePage() {
 
         <section className="circles-invite card">
           <div>
-            <span className="module-code">CIRCLES // MEET PEOPLE NEAR YOU</span>
+            <span className="module-code">people near you</span>
             <h2>{hasCircleAnswers ? "Your circle is waiting." : "Find a small circle nearby."}</h2>
             <p>
               Six quick questions, then a few people close to you who like the same things, a time

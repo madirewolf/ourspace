@@ -140,7 +140,7 @@ function MyCircle({
   if (!result) {
     return (
       <section className="circles-card card">
-        <span className="module-code">YOUR CIRCLE // WAITING</span>
+        <span className="module-code">your circle is forming</span>
         <h1>Not enough people near you yet</h1>
         <p>
           We only put people together when everyone is close by, free at the same time and into the
@@ -164,7 +164,7 @@ function MyCircle({
       </p>
       <section className="circles-card card">
         <span className="module-code">
-          YOUR CIRCLE // ROUND {round} // {result.memberIds.length} PEOPLE
+          your circle, round {round}, {result.memberIds.length} people
         </span>
         <h1>
           <span aria-hidden="true">{anchor?.emoji}</span> {anchor?.label ?? result.anchor} circle

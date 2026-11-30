@@ -1895,3 +1895,144 @@ html[data-transition="fade"]::view-transition-new(root) {
     display: none;
   }
 }
+
+/* ---- Circles: friend matching in soft things ------------------------------ */
+.circles-tile,
+.circles-choice {
+  min-height: 52px;
+  background: var(--paper);
+  border: 0;
+  border-radius: 16px 14px 18px 14px / 14px 18px 14px 16px;
+  box-shadow:
+    inset -3px -4px 0 rgba(74, 31, 43, 0.07),
+    0 4px 0 var(--clay-shadow);
+  color: var(--ink);
+  font-weight: 700;
+  transition:
+    translate 0.12s,
+    box-shadow 0.12s,
+    background 0.12s;
+}
+.circles-tile:hover,
+.circles-choice:hover {
+  translate: 0 -1px;
+}
+.circles-tile:active,
+.circles-choice:active {
+  translate: 0 3px;
+  box-shadow:
+    inset -3px -4px 0 rgba(74, 31, 43, 0.07),
+    0 1px 0 var(--clay-shadow);
+}
+.circles-tile.picked,
+.circles-choice.picked {
+  background: var(--mint);
+  rotate: -1deg;
+  box-shadow:
+    inset -3px -4px 0 rgba(74, 31, 43, 0.1),
+    0 4px 0 var(--clay-shadow),
+    0 0 0 3px var(--paper);
+}
+.circles-grid,
+.circles-choices {
+  gap: 12px;
+}
+/* Progress is a row of clay beads on a thread. */
+.circles-progress {
+  position: relative;
+  justify-content: space-between;
+  gap: 0;
+  padding: 4px 2px;
+}
+.circles-progress::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 50%;
+  border-top: 2px dashed var(--stitch);
+}
+.circles-progress i {
+  position: relative;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow:
+    inset -2px -3px 0 rgba(74, 31, 43, 0.12),
+    0 2px 0 var(--clay-shadow);
+}
+.circles-progress i.done {
+  background: var(--pink);
+}
+.circles-practice {
+  border: 2px dashed var(--stitch);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--paper), transparent 35%);
+  color: var(--ink);
+}
+.circles-member {
+  padding: 12px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--paper), transparent 30%);
+}
+.circles-member:nth-child(odd) {
+  rotate: -0.4deg;
+}
+.circles-member:nth-child(even) {
+  rotate: 0.4deg;
+}
+.circles-badge {
+  border-width: 0;
+  box-shadow:
+    inset -4px -5px 0 rgba(74, 31, 43, 0.16),
+    0 3px 0 var(--clay-shadow);
+}
+.circles-explorer {
+  background: var(--mint);
+  color: var(--ink);
+  font-weight: 700;
+}
+.circles-reasons {
+  color: var(--ink);
+  opacity: 0.8;
+}
+.circles-vote {
+  flex-wrap: nowrap;
+  color: var(--ink);
+}
+.circles-vote > :first-child {
+  flex: 1;
+}
+.circles-vote .btn {
+  white-space: nowrap;
+}
+.circles-field input,
+.circles-field select {
+  padding: 12px 14px;
+  border: 2px dashed var(--stitch);
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+.circles-invite {
+  position: relative;
+}
+
+/* Discovery: an empty orbit shows a small note, with no empty dock under it. */
+.planet-dock:empty {
+  display: none;
+}
+.discovery-preview.empty-signal {
+  min-height: 0;
+  padding: 18px 20px;
+  display: grid;
+  gap: 4px;
+  align-content: center;
+  text-align: center;
+}
+.discovery-preview.empty-signal p {
+  margin: 0;
+}
