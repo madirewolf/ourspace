@@ -2036,3 +2036,133 @@ html[data-transition="fade"]::view-transition-new(root) {
 .discovery-preview.empty-signal p {
   margin: 0;
 }
+
+/* ---- Circles: warm-up, photo wall, plan, crews --------------------------- */
+.circles-locked {
+  opacity: 0.6;
+}
+.circles-ground,
+.circles-crew,
+.circles-cards,
+.circles-roles,
+.circles-wall {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+}
+.circles-ground {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.circles-ground li {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--mint);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 0.82rem;
+}
+.circles-answer {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.circles-answer input,
+.circles-pin > input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 2px dashed var(--stitch);
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+.circles-mine,
+.circles-quote {
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--paper), transparent 30%);
+}
+.circles-cards {
+  display: grid;
+  gap: 10px;
+}
+.circles-quote p {
+  margin: 0 0 8px;
+  font-weight: 700;
+}
+.circles-quote:nth-child(odd) {
+  rotate: -0.5deg;
+}
+.circles-quote:nth-child(even) {
+  rotate: 0.5deg;
+}
+.circles-pin {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0;
+}
+.circles-wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 14px;
+}
+.circles-wall li {
+  display: grid;
+  gap: 6px;
+  padding: 8px 8px 10px;
+  background: var(--paper);
+  border-radius: 6px;
+  box-shadow: 0 4px 0 var(--clay-shadow);
+  font-size: 0.78rem;
+  color: var(--ink);
+}
+.circles-wall li:nth-child(3n + 1) {
+  rotate: -1.2deg;
+}
+.circles-wall li:nth-child(3n + 2) {
+  rotate: 0.8deg;
+}
+.circles-wall img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 3px;
+}
+.circles-choice small {
+  margin-left: auto;
+  font-weight: 700;
+}
+.circles-choice-text {
+  flex: 1;
+}
+.circles-roles {
+  display: grid;
+  gap: 8px;
+}
+.circles-roles li {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--paper), transparent 30%);
+}
+.circles-roles li.you {
+  background: var(--mint);
+}
+.circles-crew {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.circles-crew li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px 4px 14px;
+  border-radius: 999px;
+  background: var(--mint);
+  font-weight: 700;
+}

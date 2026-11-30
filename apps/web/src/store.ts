@@ -120,6 +120,30 @@ function stripSessionUrls(profile: ProfileDoc): ProfileDoc {
 
 /* ------------------------------------------------------------------ */
 
+export interface CirclePhoto {
+  id: string;
+  src: string;
+  promptId: string;
+  caption: string;
+}
+
+export interface CircleWarmup {
+  answer: string;
+  /** Guess-who picks: card slot to member id. */
+  guesses: Record<number, string>;
+  guessesShown: boolean;
+  photosDone: boolean;
+  planVote?: string;
+  mixer?: boolean;
+}
+
+const FRESH_WARMUP: CircleWarmup = {
+  answer: "",
+  guesses: {},
+  guessesShown: false,
+  photosDone: false,
+};
+
 interface AppState {
   /** null until onboarding finishes — App shows the account gateway while null. */
   profile: ProfileDoc | null;
@@ -145,6 +169,16 @@ interface AppState {
   circlePastVotes: Record<string, boolean>;
   /** Which matching round this person is on; a new round reshuffles circles. */
   circleRound: number;
+  /** Friends you're joining with (names, practice mode). You are never split from them. */
+  circleCrew: string[];
+  /** Photos you pinned to your circle's wall. Yours to keep across rounds. */
+  circlePhotos: CirclePhoto[];
+  /** This round's warm-up: your answer, guesses, plan vote and mixer answer. */
+  circleWarmup: CircleWarmup;
+  setCircleCrew: (names: string[]) => void;
+  addCirclePhoto: (photo: CirclePhoto) => void;
+  removeCirclePhoto: (id: string) => void;
+  updateCircleWarmup: (patch: Partial<CircleWarmup>) => void;
   setCircleAnswers: (answers: CircleAnswers | null) => void;
   voteMeetAgain: (memberId: string, again: boolean | null) => void;
   nextCircleRound: () => void;
@@ -191,11 +225,35 @@ export const useApp = create<AppState>()(
       circleVotes: {},
       circlePastVotes: {},
       circleRound: 1,
+      circleCrew: [],
+      circlePhotos: [],
+      circleWarmup: FRESH_WARMUP,
+      setCircleCrew: (names) =>
+        set({
+          circleCrew: names
+            .map((n) => n.trim().slice(0, 30))
+            .filter(Boolean)
+            .slice(0, 2),
+        }),
+      addCirclePhoto: (photo) =>
+        set((s) => ({ circlePhotos: [...s.circlePhotos, photo].slice(0, 3) })),
+      removeCirclePhoto: (id) =>
+        set((s) => ({ circlePhotos: s.circlePhotos.filter((p) => p.id !== id) })),
+      updateCircleWarmup: (patch) =>
+        set((s) => ({ circleWarmup: { ...s.circleWarmup, ...patch } })),
       setCircleAnswers: (circleAnswers) =>
         set(
           circleAnswers
             ? { circleAnswers }
-            : { circleAnswers, circleVotes: {}, circlePastVotes: {}, circleRound: 1 },
+            : {
+                circleAnswers,
+                circleVotes: {},
+                circlePastVotes: {},
+                circleRound: 1,
+                circleCrew: [],
+                circlePhotos: [],
+                circleWarmup: FRESH_WARMUP,
+              },
         ),
       voteMeetAgain: (memberId, again) =>
         set((s) => {
@@ -209,6 +267,7 @@ export const useApp = create<AppState>()(
           circleRound: s.circleRound + 1,
           circlePastVotes: { ...s.circlePastVotes, ...s.circleVotes },
           circleVotes: {},
+          circleWarmup: FRESH_WARMUP,
         })),
       setScreen: (screen) => set({ screen }),
       updateDiscovery: (patch) => set((state) => ({ discovery: { ...state.discovery, ...patch } })),
@@ -308,6 +367,9 @@ export const useApp = create<AppState>()(
         circleVotes: s.circleVotes,
         circlePastVotes: s.circlePastVotes,
         circleRound: s.circleRound,
+        circleCrew: s.circleCrew,
+        circlePhotos: s.circlePhotos,
+        circleWarmup: s.circleWarmup,
       }),
     },
   ),
