@@ -224,7 +224,7 @@
   pointer-events: auto;
 }
 
-/* Paper grain, a stitched felt frame and the odd glitch, over every world. */
+/* Paper grain and a stitched felt frame over every world. */
 .room-hero.immersive::before {
   content: "";
   position: absolute;
@@ -247,55 +247,6 @@
     0 0 0 8px var(--paper),
     inset 0 0 40px rgba(74, 31, 43, 0.18);
 }
-.world-glitch {
-  position: absolute;
-  left: 0;
-  right: 0;
-  z-index: 2;
-  height: 18px;
-  pointer-events: none;
-  background:
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.35) 0 3px, transparent 3px 7px),
-    color-mix(in srgb, var(--room-accent), transparent 82%);
-  mix-blend-mode: screen;
-  opacity: 0;
-  animation: world-glitch 9s steps(1) infinite;
-}
-.world-glitch.two {
-  height: 6px;
-  animation-duration: 13s;
-  animation-delay: -4s;
-}
-@keyframes world-glitch {
-  0%,
-  100% {
-    opacity: 0;
-    top: 20%;
-    transform: translateX(0);
-  }
-  41% {
-    opacity: 0.9;
-    top: 31%;
-    transform: translateX(-14px);
-  }
-  42% {
-    opacity: 0.7;
-    top: 63%;
-    transform: translateX(10px);
-  }
-  43% {
-    opacity: 0;
-  }
-  77% {
-    opacity: 0.8;
-    top: 72%;
-    transform: translateX(6px) scaleY(2);
-  }
-  78% {
-    opacity: 0;
-  }
-}
-
 /* Identity sits small in the corner; the full about is a place in the world. */
 .room-hero.immersive .room-identity {
   top: 92px;
@@ -427,10 +378,5 @@
     width: auto;
     max-height: 62%;
     transform: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .world-glitch {
-    display: none;
   }
 }

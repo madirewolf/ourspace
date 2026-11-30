@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { Avatar } from "@ourspace/avatar";
 import { Prewarm } from "../../components/Prewarm";
 import type { WorldSceneProps } from "./types";
 import type { WorldPlace } from "./places";
@@ -26,6 +27,8 @@ export interface TourStop {
   target: Vec3;
   /** Direction of travel here (radians about y), for riders. Defaults to the look direction. */
   heading?: number;
+  /** Where the owner stands at this stop, if they walk the world with you. */
+  host?: Vec3;
 }
 
 export interface TourState {
@@ -49,14 +52,22 @@ export interface TourWorldProps extends WorldSceneProps {
   /** Light set: day, dusk, night or under water. Fixed after warm-up. */
   light?: "day" | "dusk" | "night" | "under";
   fov?: number;
-  /** How quickly the camera glides between stops. */
+  /** How quickly the camera glides between stops (roughly units per second, halved). */
   pace?: number;
+  /** Longest a glide may take, in seconds. */
+  glide?: number;
+  /** How much the camera looks ahead along the way while gliding (0 to 1). */
+  cruise?: number;
   /** How long to linger at a stop before moving on (ms). */
   linger?: number;
   /** Words for the trip controls. */
   verbs?: { next: string; back: string; again: string; start: string; unit: string };
   /** Transparent canvas: the app's paper backdrop shows through. */
   clear?: boolean;
+  /** Size of the owner when they stand in the world (stops with `host`). */
+  hostScale?: number;
+  /** Step back on tall screens (off for enclosed worlds, where it would go through a wall). */
+  pullback?: boolean;
 }
 
 const DEFAULT_VERBS = {
@@ -148,12 +159,23 @@ export function TourWorld(props: TourWorldProps) {
       >
         <Lights mood={props.light ?? "day"} palette={props.palette} />
         {props.children(tour)}
+        {pose.host && (
+          <Host
+            profile={props.profile}
+            at={pose.host}
+            scale={props.hostScale ?? 1}
+            still={reducedMotion}
+          />
+        )}
         <Rig
           pose={pose}
           heading={heading}
           stop={stop}
           focused={focusIndex >= 0}
           pace={props.pace ?? 1.6}
+          glide={props.glide ?? 7}
+          cruise={props.cruise ?? 0.3}
+          pullback={props.pullback ?? true}
           reducedMotion={reducedMotion}
           onArrive={setArrived}
         >
@@ -257,8 +279,14 @@ const scratch = {
   look: new THREE.Vector3(),
   dir: new THREE.Vector3(),
   right: new THREE.Vector3(),
+  ahead: new THREE.Vector3(),
   up: new THREE.Vector3(0, 1, 0),
 };
+
+/** Slow out, slow in: no lurch at the start, no snap at the end. */
+function ease(t: number): number {
+  return 0.5 - Math.cos(Math.PI * Math.min(1, Math.max(0, t))) / 2;
+}
 
 function usePointer(reducedMotion: boolean) {
   const pointer = useRef({ x: 0, y: 0 });
@@ -280,15 +308,21 @@ function Rig({
   stop,
   focused,
   pace,
+  glide,
+  cruise,
+  pullback,
   reducedMotion,
   onArrive,
   children,
 }: {
+  pullback: boolean;
   pose: TourStop;
   heading: number;
   stop: number;
   focused: boolean;
   pace: number;
+  glide: number;
+  cruise: number;
   reducedMotion: boolean;
   onArrive: (stop: number) => void;
   children?: ReactNode;
@@ -302,6 +336,14 @@ function Rig({
   const reported = useRef(-1);
   const offset = useRef({ x: 0, y: 0 });
   const pointer = usePointer(reducedMotion);
+  // One glide per stop: where it set off from, when, and for how long.
+  const trip = useRef({
+    pose,
+    fromEye: new THREE.Vector3(...pose.eye),
+    fromLook: new THREE.Vector3(...pose.target),
+    start: -1,
+    length: 0,
+  });
 
   useEffect(() => {
     reported.current = -1;
@@ -309,19 +351,45 @@ function Rig({
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
+    const now = state.clock.elapsedTime;
     const aspect = size.width / Math.max(1, size.height);
     const { eye: goalEye, target: goalTarget } = scratch;
     goalEye.set(...pose.eye);
     goalTarget.set(...pose.target);
     // Tall screens: step back a little so more of the scene fits across.
-    if (aspect < 0.8) {
+    if (pullback && aspect < 0.8) {
       scratch.dir.copy(goalEye).sub(goalTarget);
       goalEye.copy(goalTarget).addScaledVector(scratch.dir, 1 + (0.8 - aspect) * 0.9);
     }
-    const k = reducedMotion ? 1 : 1 - Math.exp(-pace * dt);
-    eye.current.lerp(goalEye, k);
-    look.current.lerp(goalTarget, k);
-    if (eye.current.distanceTo(goalEye) < 0.06 && reported.current !== stop) {
+    const run = trip.current;
+    if (run.pose !== pose) {
+      run.pose = pose;
+      run.fromEye.copy(eye.current);
+      run.fromLook.copy(look.current);
+      run.start = now;
+      const distance = Math.max(
+        eye.current.distanceTo(goalEye),
+        look.current.distanceTo(goalTarget) * 0.5,
+      );
+      run.length = Math.min(glide, Math.max(1.6, 1.2 + distance / (pace * 1.6)));
+    }
+    const progress = reducedMotion || run.start < 0 ? 1 : (now - run.start) / run.length;
+    const e = ease(progress);
+    eye.current.copy(run.fromEye).lerp(goalEye, e);
+    look.current.copy(run.fromLook).lerp(goalTarget, e);
+    // Mid-glide, gaze drifts toward where you are heading, then settles on the stop.
+    const swing = Math.sin(Math.PI * Math.min(1, progress)) * cruise;
+    if (swing > 0.001) {
+      scratch.ahead.copy(goalEye).sub(run.fromEye);
+      scratch.ahead.y = 0;
+      if (scratch.ahead.lengthSq() > 0.01) {
+        scratch.ahead.normalize().multiplyScalar(10).add(eye.current);
+        scratch.ahead.y = eye.current.y - 0.4;
+        look.current.lerp(scratch.ahead, swing);
+      }
+    }
+    const k = reducedMotion ? 1 : 1 - Math.exp(-1.6 * dt);
+    if (progress >= 1 && reported.current !== stop) {
       reported.current = stop;
       onArrive(stop);
     }
@@ -371,4 +439,44 @@ function Rig({
   useEffect(() => () => camera.clearViewOffset(), [camera]);
 
   return <group ref={rider}>{children}</group>;
+}
+
+/** The owner, walking from stop to stop and turning to face you. */
+function Host({
+  profile,
+  at,
+  scale,
+  still,
+}: {
+  profile: WorldSceneProps["profile"];
+  at: Vec3;
+  scale: number;
+  still: boolean;
+}) {
+  const group = useRef<THREE.Group>(null);
+  const goal = useMemo(() => new THREE.Vector3(...at), [at]);
+  const first = useRef(true);
+  useFrame(({ camera }, delta) => {
+    const node = group.current;
+    if (!node) return;
+    if (first.current || still) {
+      node.position.copy(goal);
+      first.current = false;
+    } else {
+      node.position.lerp(goal, 1 - Math.exp(-2.4 * Math.min(delta, 0.05)));
+    }
+    const want = Math.atan2(
+      camera.position.x - node.position.x,
+      camera.position.z - node.position.z,
+    );
+    let diff = want - node.rotation.y;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    node.rotation.y += diff * (1 - Math.exp(-5 * Math.min(delta, 0.05)));
+  });
+  return (
+    <group ref={group} scale={scale}>
+      <Avatar doc={profile.avatar} />
+    </group>
+  );
 }

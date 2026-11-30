@@ -12,6 +12,13 @@ import { PaperSky } from "../PaperSky";
 import { TourWorld, type TourState, type TourStop } from "../TourWorld";
 import type { WorldSceneProps } from "../types";
 import { chartRiver, RIVER, type IslandStop, type RiverChart } from "./riverLayout";
+import { STRETCHES, stretchAt, stretchOf, tone, type Stretch } from "./stretches";
+
+interface Shade {
+  sky: THREE.Color;
+  fog: THREE.Color;
+  water: THREE.Color;
+}
 
 /**
  * The river world, from your seat in the boat. The profile's owner rows,
@@ -25,6 +32,12 @@ export default function RiverWorld(props: WorldSceneProps) {
   const palette = useMemo(() => clayRoom(props.palette), [props.palette]);
   const chart = useMemo(() => chartRiver(props.places), [props.places]);
   const stops = useMemo(() => riverStops(chart), [chart]);
+  const shade = useMemo(
+    () => ({
+      current: { sky: new THREE.Color(), fog: new THREE.Color(), water: new THREE.Color() },
+    }),
+    [],
+  );
   return (
     <TourWorld
       {...props}
@@ -32,7 +45,10 @@ export default function RiverWorld(props: WorldSceneProps) {
       className="river-scene"
       stops={stops}
       fov={58}
-      pace={1.1}
+      pace={0.55}
+      glide={8.5}
+      cruise={0.7}
+      linger={7500}
       verbs={{
         next: "row on →",
         back: "← back",
@@ -53,8 +69,15 @@ export default function RiverWorld(props: WorldSceneProps) {
     >
       {(tour) => (
         <>
-          <PaperSky palette={palette} mood="day" seed={props.profile.username} fog={[14, 52]} />
-          <Water chart={chart} palette={palette} still={props.reducedMotion} />
+          <Seasons palette={palette} shade={shade.current} />
+          <PaperSky
+            palette={palette}
+            mood="day"
+            seed={props.profile.username}
+            fog={[14, 58]}
+            tint={shade}
+          />
+          <Water chart={chart} shade={shade.current} still={props.reducedMotion} />
           <Banks chart={chart} palette={palette} />
           {chart.stops.map((entry, index) => (
             <Island
@@ -97,6 +120,26 @@ function riverStops(chart: RiverChart): TourStop[] {
     });
   }
   return stops;
+}
+
+/** Follows the boat downstream and blends the sky, fog and water between stretches. */
+function Seasons({ palette, shade }: { palette: RoomPalette; shade: Shade }) {
+  const colors = useMemo(
+    () =>
+      STRETCHES.map((stretch) => ({
+        sky: new THREE.Color(stretch.sky),
+        fog: tone(stretch.fog, palette, 0.08),
+        water: tone(stretch.water, palette, 0.1),
+      })),
+    [palette],
+  );
+  useFrame(({ camera }) => {
+    const { a, b, t } = stretchAt(camera.position.z);
+    shade.sky.copy(colors[a].sky).lerp(colors[b].sky, t);
+    shade.fog.copy(colors[a].fog).lerp(colors[b].fog, t);
+    shade.water.copy(colors[a].water).lerp(colors[b].water, t);
+  });
+  return null;
 }
 
 function mix(a: string, b: string, t: number): THREE.Color {
@@ -163,17 +206,11 @@ function rippleTexture(water: THREE.Color, lines: boolean): THREE.CanvasTexture 
   return texture;
 }
 
-function Water({
-  chart,
-  palette,
-  still,
-}: {
-  chart: RiverChart;
-  palette: RoomPalette;
-  still: boolean;
-}) {
+function Water({ chart, shade, still }: { chart: RiverChart; shade: Shade; still: boolean }) {
   const middle = -((chart.course.length - 1) * RIVER.spacing) / 2;
-  const water = useMemo(() => mix("#6fb0c4", palette.accent, 0.1), [palette.accent]);
+  // Pale paper, coloured live by the stretch you're in.
+  const water = useMemo(() => new THREE.Color("#f4f8f9"), []);
+  const surface = useRef<THREE.MeshStandardMaterial>(null);
   const base = useDisposable(() => {
     const made = rippleTexture(water, false);
     made.repeat.set(26, 26);
@@ -185,6 +222,7 @@ function Water({
     return made;
   }, [water]);
   useFrame((_, delta) => {
+    surface.current?.color.copy(shade.water);
     if (still) return;
     base.offset.y += delta * 0.004;
     lines.offset.y -= delta * 0.012;
@@ -194,7 +232,7 @@ function Water({
     <group position={[0, 0, middle]}>
       <mesh rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[400, 400]} />
-        <meshStandardMaterial map={base} roughness={0.6} />
+        <meshStandardMaterial ref={surface} map={base} roughness={0.6} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
         <planeGeometry args={[400, 400]} />
@@ -204,7 +242,7 @@ function Water({
   );
 }
 
-/** Felt-covered hills, trees and reeds along both banks, merged into one mesh. */
+/** Felt-covered hills, trees and reeds along both banks, in each stretch's own style. */
 function Banks({ chart, palette }: { chart: RiverChart; palette: RoomPalette }) {
   const felt = useDisposable(() => {
     const made = weaveTexture();
@@ -218,20 +256,38 @@ function Banks({ chart, palette }: { chart: RiverChart; palette: RoomPalette }) 
       chart.course.map((point) => new THREE.Vector3(...point)),
     );
     const rng = createRng(`ourspace:river:banks:${chart.course.length}`);
-    const grass = mix("#8fb46a", palette.floor, 0.2);
-    const deep = mix("#5f8a52", palette.floor, 0.15);
-    const blossom = mix("#f0b6c0", palette.accent, 0.3);
+    const colors = new Map<
+      Stretch,
+      { hills: THREE.Color[]; leaves: THREE.Color[]; trunk: THREE.Color }
+    >();
+    const paint = (stretch: Stretch) => {
+      let made = colors.get(stretch);
+      if (!made) {
+        made = {
+          hills: stretch.hills.map((color) => tone(color, palette, 0.1)),
+          leaves: stretch.leaves.map((color) => tone(color, palette, 0.08)),
+          trunk: new THREE.Color(stretch.trunk),
+        };
+        colors.set(stretch, made);
+      }
+      return made;
+    };
     const parts: THREE.BufferGeometry[] = [];
     const point = new THREE.Vector3();
     const tangent = new THREE.Vector3();
-    const steps = chart.course.length * 4 + 8;
+    const steps = chart.course.length * 5 + 8;
+    const reach = (chart.course.length - 1) * RIVER.spacing;
     for (let index = -10; index < steps + 10; index++) {
       const t = index / steps;
       curve.getPoint(Math.max(0, Math.min(1, t)), point);
       curve.getTangent(Math.max(0, Math.min(1, t)), tangent);
-      if (t < 0) point.z += -t * steps * 2.4;
-      if (t > 1) point.z -= (t - 1) * steps * 2.4;
+      if (t < 0) point.z += -t * reach;
+      if (t > 1) point.z -= (t - 1) * reach;
+      // Mix the two neighbouring stretches like scattered seeds at the seams.
+      const blend = stretchAt(point.z);
       for (const side of [-1, 1]) {
+        const stretch = STRETCHES[rng() < blend.t ? blend.b : blend.a];
+        const look = paint(stretch);
         const off = 11 + rng() * 3;
         const x = point.x + -tangent.z * side * off;
         const z = point.z + tangent.x * side * off;
@@ -241,49 +297,140 @@ function Banks({ chart, palette }: { chart: RiverChart; palette: RoomPalette }) 
           [x, size * 0.12, z],
           [0, rng() * 6, 0],
         );
-        hill.scale(1, 0.5, 1);
-        parts.push(tint(unindexed(hill), rng() > 0.5 ? grass : deep));
+        hill.scale(1, stretch.trees === "pine" ? 0.62 : 0.5, 1);
+        parts.push(tint(unindexed(hill), look.hills[rng() > 0.5 ? 0 : 1]));
         const inner = side * (off - size * 0.9);
-        // Reeds at the water's edge.
+        // Reeds, or snowy stones in the cold reach.
         for (let reed = 0; reed < 3; reed++) {
           const rx = point.x + -tangent.z * inner + (rng() - 0.5) * 1.5;
           const rz = point.z + tangent.x * inner + (rng() - 0.5) * 1.5;
-          const h = 0.6 + rng() * 0.7;
-          parts.push(
-            tint(unindexed(place(new THREE.ConeGeometry(0.05, h, 3), [rx, h / 2, rz])), deep),
-          );
+          if (stretch.trees === "pine") {
+            parts.push(
+              tint(
+                unindexed(
+                  place(new THREE.DodecahedronGeometry(0.2 + rng() * 0.2, 0), [rx, 0.1, rz]),
+                ),
+                look.hills[1],
+              ),
+            );
+          } else {
+            const h = 0.6 + rng() * 0.7;
+            parts.push(
+              tint(
+                unindexed(place(new THREE.ConeGeometry(0.05, h, 3), [rx, h / 2, rz])),
+                stretch.trees === "willow" || stretch.trees === "round"
+                  ? look.leaves[2]
+                  : look.leaves[0],
+              ),
+            );
+          }
         }
-        if (rng() > 0.45) {
+        // Lavender rows and meadow flowers along the hill tops.
+        if (stretch.trees === "poplar" || stretch.trees === "blossom") {
+          for (let tuft = 0; tuft < 4; tuft++) {
+            const fx = x + (rng() - 0.5) * size;
+            const fz = z + (rng() - 0.5) * size;
+            parts.push(
+              tint(
+                unindexed(
+                  place(new THREE.IcosahedronGeometry(0.16 + rng() * 0.12, 0), [
+                    fx,
+                    size * 0.32,
+                    fz,
+                  ]),
+                ),
+                look.leaves[1],
+              ),
+            );
+          }
+        }
+        if (rng() > 0.35) {
           const tx = x - -tangent.z * side * (size * 0.5);
           const tz = z - tangent.x * side * (size * 0.5);
-          const h = 1.4 + rng() * 1.4;
-          parts.push(
-            tint(
-              unindexed(
-                place(new THREE.CylinderGeometry(0.09, 0.13, h * 0.6, 5), [tx, h * 0.3 + 0.5, tz]),
-              ),
-              "#7a5236",
-            ),
-            rng() > 0.7
-              ? tint(
-                  unindexed(place(new THREE.IcosahedronGeometry(h * 0.45, 0), [tx, h + 0.6, tz])),
-                  blossom,
-                )
-              : tint(
-                  unindexed(place(new THREE.ConeGeometry(0.6, h, 6), [tx, h * 0.6 + 0.9, tz])),
-                  deep,
-                ),
-          );
+          parts.push(...tree(stretch.trees, tx, tz, rng, look));
         }
       }
     }
     return merge(parts);
-  }, [chart, palette.floor, palette.accent]);
+  }, [chart, palette]);
   return (
     <mesh geometry={geometry}>
       <meshStandardMaterial vertexColors map={felt} roughness={1} flatShading />
     </mesh>
   );
+}
+
+/** One tree in a stretch's style. */
+function tree(
+  style: Stretch["trees"],
+  x: number,
+  z: number,
+  rng: () => number,
+  look: { leaves: THREE.Color[]; trunk: THREE.Color },
+): THREE.BufferGeometry[] {
+  const h = 1.4 + rng() * 1.4;
+  const trunk = (height: number, width = 0.1) =>
+    tint(
+      unindexed(
+        place(new THREE.CylinderGeometry(width * 0.7, width, height, 5), [x, height / 2 + 0.5, z]),
+      ),
+      look.trunk,
+    );
+  const leaf = look.leaves[Math.floor(rng() * 2)];
+  switch (style) {
+    case "blossom":
+      return [
+        trunk(h * 0.6),
+        tint(
+          unindexed(place(new THREE.IcosahedronGeometry(h * 0.45, 0), [x, h + 0.6, z])),
+          rng() > 0.5 ? look.leaves[1] : look.leaves[2],
+        ),
+      ];
+    case "round":
+      return [
+        trunk(h * 0.6, 0.13),
+        tint(unindexed(place(new THREE.IcosahedronGeometry(h * 0.5, 1), [x, h + 0.5, z])), leaf),
+        tint(
+          unindexed(
+            place(new THREE.IcosahedronGeometry(h * 0.3, 0), [x + h * 0.3, h + 0.2, z + 0.1]),
+          ),
+          look.leaves[2],
+        ),
+      ];
+    case "poplar": {
+      const tall = h * 1.6;
+      const shape = new THREE.IcosahedronGeometry(1, 0);
+      shape.scale(0.45, tall * 0.5, 0.45);
+      return [trunk(0.6), tint(unindexed(place(shape, [x, tall * 0.55 + 0.6, z])), look.leaves[0])];
+    }
+    case "pine":
+      return [
+        trunk(0.5),
+        ...[0, 1, 2].map((tier) =>
+          tint(
+            unindexed(
+              place(new THREE.ConeGeometry(0.9 - tier * 0.25, h * 0.55, 7), [
+                x,
+                0.9 + tier * h * 0.32,
+                z,
+              ]),
+            ),
+            tier === 2 ? look.leaves[2] : leaf,
+          ),
+        ),
+      ];
+    case "willow": {
+      const crown = new THREE.SphereGeometry(h * 0.55, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.62);
+      return [
+        trunk(h * 0.9, 0.14),
+        tint(unindexed(place(crown, [x, h * 0.6 + 0.9, z])), leaf),
+        tint(
+          unindexed(place(new THREE.IcosahedronGeometry(0.12, 0), [x + 0.4, h * 0.5 + 0.5, z])),
+          look.leaves[2],
+        ),
+      ];
+    }
+  }
 }
 
 function Island({
@@ -310,8 +457,12 @@ function Island({
   const facing = Math.atan2(course[0] - x, course[2] - z);
   const r = entry.radius;
   const shadow = useMemo(() => glowTexture(), []);
-  const sand = useMemo(() => mix("#e7cf9b", palette.wall, 0.15), [palette.wall]);
-  const grass = useMemo(() => mix("#9cc174", palette.floor, 0.18), [palette.floor]);
+  const stretch = stretchOf(z);
+  const sand = useMemo(
+    () => mix(stretch.trees === "pine" ? "#dfe4ea" : "#e7cf9b", palette.wall, 0.15),
+    [palette.wall, stretch],
+  );
+  const grass = useMemo(() => tone(stretch.island, palette, 0.1), [palette, stretch]);
   return (
     <group position={[x, 0, z]}>
       <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>

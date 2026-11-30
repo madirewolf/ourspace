@@ -11,7 +11,7 @@ export type Vec3 = [number, number, number];
 
 export const RIVER = {
   /** Distance downstream between stops. */
-  spacing: 10,
+  spacing: 13,
   /** How far the course swings left and right. */
   swing: 2.6,
   /** Island centre distance from the course. */

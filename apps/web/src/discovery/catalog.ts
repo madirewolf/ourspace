@@ -247,7 +247,7 @@ function makeProfile(seed: CreatorSeed, world: WorldTemplateId): ProfileDoc {
 }
 
 // Sample people show off the different worlds a profile can be.
-const SAMPLE_WORLDS: WorldTemplateId[] = ["room", "river", "planet"];
+const SAMPLE_WORLDS: WorldTemplateId[] = ["room", "river", "planet", "market", "stars", "train"];
 
 export const DISCOVERY_CREATORS: DiscoveryCreator[] = SEEDS.map((seed, index) => ({
   id: seed.id,

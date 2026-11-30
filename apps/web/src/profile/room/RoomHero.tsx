@@ -215,12 +215,6 @@ export function RoomHero({
         </Suspense>
       </div>
 
-      {immersive && (
-        <>
-          <i className="world-glitch" aria-hidden="true" />
-          <i className="world-glitch two" aria-hidden="true" />
-        </>
-      )}
       <div className="room-identity">{children}</div>
 
       {palette.fromArt && (

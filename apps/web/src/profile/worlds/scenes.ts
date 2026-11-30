@@ -12,4 +12,11 @@ export const WORLD_SCENES: Record<
 > = {
   river: lazy(() => import("./river/RiverWorld")),
   planet: lazy(() => import("./planet/PlanetWorld")),
+  train: lazy(() => import("./train/TrainWorld")),
+  treehouse: lazy(() => import("./treehouse/TreehouseWorld")),
+  market: lazy(() => import("./market/MarketWorld")),
+  balloon: lazy(() => import("./balloon/BalloonWorld")),
+  dive: lazy(() => import("./dive/DiveWorld")),
+  book: lazy(() => import("./book/BookWorld")),
+  stars: lazy(() => import("./stars/StarsWorld")),
 };

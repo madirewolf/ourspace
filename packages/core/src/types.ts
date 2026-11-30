@@ -107,7 +107,17 @@ export interface ProfileDoc {
  * are that template's own knobs. A future hand-built page fits here as a
  * template whose settings hold the person's own layout.
  */
-export type WorldTemplateId = "room" | "river" | "planet";
+export type WorldTemplateId =
+  | "room"
+  | "river"
+  | "planet"
+  | "train"
+  | "treehouse"
+  | "market"
+  | "balloon"
+  | "dive"
+  | "book"
+  | "stars";
 
 export interface WorldDoc {
   template: WorldTemplateId;

@@ -19,6 +19,11 @@ export interface SkyColors {
   hills: THREE.Color[];
 }
 
+export interface SkyTint {
+  sky: THREE.Color;
+  fog: THREE.Color;
+}
+
 export function skyColors(palette: RoomPalette, mood: SkyMood): SkyColors {
   const mix = (a: string, b: string, t: number) => new THREE.Color(a).lerp(new THREE.Color(b), t);
   switch (mood) {
@@ -173,6 +178,7 @@ export function PaperSky({
   seed,
   fog = [16, 48],
   drift = true,
+  tint,
 }: {
   palette: RoomPalette;
   mood: SkyMood;
@@ -180,11 +186,14 @@ export function PaperSky({
   /** Fog near and far, in world units. */
   fog?: [number, number];
   drift?: boolean;
+  /** Live colours that shift the sky and fog as you travel (the river's stretches). */
+  tint?: { current: SkyTint | null };
 }) {
   const scene = useThree((state) => state.scene);
   const colors = useMemo(() => skyColors(palette, mood), [palette, mood]);
   const texture = useDisposable(() => panoramaTexture(colors, mood, seed), [colors, mood, seed]);
   const shell = useRef<THREE.Mesh>(null);
+  const material = useRef<THREE.MeshBasicMaterial>(null);
   const geometry = useDisposable(() => {
     const made = new THREE.CylinderGeometry(70, 70, 70, 48, 1, true);
     made.scale(-1, 1, 1);
@@ -205,11 +214,23 @@ export function PaperSky({
     if (!node) return;
     node.position.set(camera.position.x, camera.position.y + 11, camera.position.z);
     if (drift) texture.offset.x += delta * 0.002;
+    const shade = tint?.current;
+    if (shade) {
+      material.current?.color.copy(shade.sky);
+      if (scene.fog instanceof THREE.Fog) scene.fog.color.copy(shade.fog);
+      if (scene.background instanceof THREE.Color) scene.background.copy(shade.fog);
+    }
   });
 
   return (
     <mesh ref={shell} geometry={geometry} renderOrder={-10}>
-      <meshBasicMaterial map={texture} fog={false} depthWrite={false} toneMapped={false} />
+      <meshBasicMaterial
+        ref={material}
+        map={texture}
+        fog={false}
+        depthWrite={false}
+        toneMapped={false}
+      />
     </mesh>
   );
 }
