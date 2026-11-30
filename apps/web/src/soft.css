@@ -1456,10 +1456,30 @@ html[data-transition="fade"]::view-transition-new(root) {
   height: 0;
   border-top: 3px solid var(--pink);
 }
+.rave-play.idle {
+  color: rgba(74, 31, 43, 0.45) !important;
+  font-size: 0.95rem;
+  padding: 0;
+}
+.rave-box small {
+  text-align: right;
+}
 @media (max-width: 900px) {
   .rave-now {
+    top: 14px !important;
+    left: auto !important;
+    right: 12px;
+    transform: none !important;
     min-width: 0;
-    width: calc(100% - 40px);
+    width: calc(100% - 152px);
+    padding: 6px 10px !important;
+  }
+  .rave-now strong {
+    font-size: 1.05rem;
+  }
+  .rave-now small {
+    font-size: 0.78rem !important;
+    line-height: 1.1;
   }
   .rave-track {
     grid-template-columns: 34px 1fr auto !important;
@@ -1701,4 +1721,114 @@ html[data-transition="fade"]::view-transition-new(root) {
 }
 .profile-avatar {
   position: relative;
+}
+.craft-emoji {
+  width: 50px;
+  height: 50px;
+  background: none;
+  box-shadow: none;
+  filter: drop-shadow(0 3px 0 rgba(122, 46, 52, 0.18));
+  rotate: 6deg;
+}
+.craft:nth-child(even) .craft-emoji {
+  rotate: -5deg;
+}
+.craft.selected .craft-emoji {
+  animation: jiggle 0.3s steps(2) 3;
+}
+.craft-emoji svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Landing: a pinned handwritten promise, then one last invitation. */
+.gateway-promise {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: clamp(28px, 6vw, 90px);
+  align-items: center;
+  width: min(1180px, calc(100% - 40px));
+  margin: clamp(60px, 9vw, 120px) auto clamp(70px, 9vw, 130px);
+}
+.promise-note {
+  position: relative;
+  padding: 46px 44px 34px 64px;
+  color: var(--ink);
+  background:
+    linear-gradient(90deg, transparent 43px, rgba(255, 92, 138, 0.45) 43px 45px, transparent 45px),
+    repeating-linear-gradient(#fffaf2 0 33px, rgba(143, 108, 240, 0.28) 33px 34px);
+  box-shadow:
+    0 10px 0 -3px rgba(122, 46, 52, 0.16),
+    0 26px 34px -20px rgba(122, 46, 52, 0.5);
+  clip-path: var(--torn-a);
+  rotate: -1.6deg;
+  translate: calc(var(--px, 0) * 6px) calc(var(--py, 0) * 4px);
+}
+.promise-note h2 {
+  margin: 0 0 34px;
+  font: 400 clamp(1.8rem, 3.4vw, 2.6rem) / 34px var(--display);
+}
+.promise-note ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.promise-note li {
+  font: 400 1.32rem/34px var(--hand);
+}
+.promise-note li::before {
+  content: "♥";
+  margin-right: 10px;
+  color: var(--pink);
+}
+.promise-sign {
+  margin: 34px 0 0;
+  text-align: right;
+  color: var(--muted);
+  font: 400 1.05rem/34px var(--hand);
+}
+.promise-pin {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--pink);
+  box-shadow:
+    inset -4px -5px 0 rgba(74, 31, 43, 0.22),
+    inset 4px 4px 0 rgba(255, 255, 255, 0.4),
+    0 7px 5px -2px rgba(74, 31, 43, 0.4);
+}
+.promise-cta h2 {
+  margin: 0 0 10px;
+  color: var(--ink);
+  font: 400 clamp(2.2rem, 4.6vw, 3.8rem) / 1 var(--display);
+  text-shadow: 4px 4px 0 rgba(255, 92, 138, 0.3);
+}
+.promise-cta p {
+  margin: 0 0 22px;
+  max-width: 26rem;
+  color: var(--ink);
+  font-size: 1.05rem;
+}
+@media (max-width: 760px) {
+  .gateway-promise {
+    grid-template-columns: 1fr;
+  }
+  .promise-note {
+    padding: 44px 22px 28px 56px;
+  }
+  .promise-note li {
+    font-size: 1.15rem;
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .promise-note {
+      animation: lay-down linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+  }
 }

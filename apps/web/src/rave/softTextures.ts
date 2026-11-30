@@ -24,6 +24,15 @@ export function feltTone(color: string, lightness = 0.64): string {
   return `#${value.getHexString(THREE.SRGBColorSpace)}`;
 }
 
+/** A deep, clear version of a color: for letters that must read on pale cloth. */
+export function inkTone(color: string): string {
+  const hsl = { h: 0, s: 0, l: 0 };
+  const value = new THREE.Color(color);
+  value.getHSL(hsl, THREE.SRGBColorSpace);
+  value.setHSL(hsl.h, Math.max(0.55, hsl.s), 0.4, THREE.SRGBColorSpace);
+  return `#${value.getHexString(THREE.SRGBColorSpace)}`;
+}
+
 export function mix(a: string, b: string, t: number): string {
   const value = new THREE.Color(a).lerp(new THREE.Color(b), t);
   return `#${value.getHexString(THREE.SRGBColorSpace)}`;

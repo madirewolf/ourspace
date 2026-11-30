@@ -1,3 +1,4 @@
+import { CraftIcon } from "./CraftIcon";
 import { useState } from "react";
 import {
   CRAFTS,
@@ -40,7 +41,7 @@ export function assembleProfile(
       module.items = [1, 2, 3].map((n) => ({
         id: makeId(),
         src: sampleArt(`${username}:${module.title}:${n}`),
-        caption: `Sample piece ${n} — replace me`,
+        caption: `Sample piece ${n}`,
       }));
     }
     if (module.kind === "moodboard") {
@@ -282,7 +283,9 @@ export function Onboarding({
                   onClick={() => toggleCraft(craft.id)}
                 >
                   <span className="craft-index">0{index + 1}</span>
-                  <span className="craft-emoji">{craft.emoji}</span>
+                  <span className="craft-emoji">
+                    <CraftIcon id={craft.id} />
+                  </span>
                   <span className="craft-label">{craft.label}</span>
                   <span className="craft-blurb">{craft.blurb}</span>
                 </button>

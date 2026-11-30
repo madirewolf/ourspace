@@ -66,6 +66,12 @@ export type AvatarProps = ThreeElements["group"] & {
    * while the character speeds up or slows down.
    */
   gait?: RefObject<AvatarGait>;
+  /**
+   * Where the head should turn, in radians away from straight ahead: `x` to
+   * the avatar's left, `y` downward. Lets a stage make the figure look at the
+   * visitor's pointer. Replaces the idle glances while set.
+   */
+  gaze?: RefObject<{ x: number; y: number }>;
 };
 
 export type AvatarMotion = "idle" | "walk" | "run" | "jump" | "fall" | "land" | "perform" | "wave";
@@ -84,6 +90,7 @@ export function Avatar({
   motion,
   dissolve = false,
   gait,
+  gaze,
   ...groupProps
 }: AvatarProps) {
   const materials = useMemo(() => makeClay(doc, dissolve), [doc, dissolve]);
@@ -256,6 +263,12 @@ export function Avatar({
       armRZ = 0.18;
       bodyY = Math.max(0, beat) * 0.035;
       headZ = beat * 0.055;
+    }
+
+    const looking = gaze?.current;
+    if (looking && (activeMotion === "idle" || activeMotion === "wave")) {
+      headY = looking.x;
+      headX += looking.y;
     }
 
     if (armL.current) {

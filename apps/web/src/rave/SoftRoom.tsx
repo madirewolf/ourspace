@@ -25,6 +25,7 @@ import {
   coneTexture,
   feltTexture,
   feltTone,
+  inkTone,
   linenTexture,
   mix,
   patchworkTexture,
@@ -43,6 +44,7 @@ export const HALF_W = 7.5;
 export const BACK_Z = -4.2;
 export const FRONT_Z = 7.6;
 export const CEIL = 5.6;
+const SHELL_FRONT = 13.5;
 const DEPTH = FRONT_Z - BACK_Z;
 const MID_Z = (FRONT_Z + BACK_Z) / 2;
 const STAGE_H = 0.45;
@@ -157,6 +159,10 @@ function Shell({
   const surfaces = useMemo(
     () => ({
       quilt: patchworkTexture(look.patches, CREAM),
+      canopy: patchworkTexture(
+        look.patches.map((color) => mix(color, "#fbf0e4", 0.6)),
+        "#e8cfc0",
+      ),
       floor: feltTexture(look.floor, "floor"),
       posters: posterAtlas(title, handle),
       skirt: skirtTexture(look.stage, CREAM),
@@ -167,17 +173,17 @@ function Shell({
   useEffect(() => () => disposeAll(surfaces), [surfaces]);
 
   const geometry = useMemo(() => {
+    // The shell runs on past the dance floor, so a camera standing well back
+    // (a phone's) still has walls, floor and ceiling around it.
+    const depth = SHELL_FRONT - BACK_Z;
+    const mid = (SHELL_FRONT + BACK_Z) / 2;
     const walls = merge([
       tiledPlane(HALF_W * 2, CEIL, 1.6, 1.6, [0, CEIL / 2, BACK_Z]),
-      tiledPlane(DEPTH, CEIL, 1.6, 1.6, [-HALF_W, CEIL / 2, MID_Z], [0, Math.PI / 2, 0]),
-      tiledPlane(DEPTH, CEIL, 1.6, 1.6, [HALF_W, CEIL / 2, MID_Z], [0, -Math.PI / 2, 0]),
+      tiledPlane(depth, CEIL, 1.6, 1.6, [-HALF_W, CEIL / 2, mid], [0, Math.PI / 2, 0]),
+      tiledPlane(depth, CEIL, 1.6, 1.6, [HALF_W, CEIL / 2, mid], [0, -Math.PI / 2, 0]),
     ]);
-    const floor = tiledPlane(HALF_W * 2, DEPTH, 2, 2, [0, 0, MID_Z], [-Math.PI / 2, 0, 0]);
-    const ceiling = place(
-      new THREE.PlaneGeometry(HALF_W * 2, DEPTH),
-      [0, CEIL, MID_Z],
-      [Math.PI / 2, 0, 0],
-    );
+    const floor = tiledPlane(HALF_W * 2, depth, 2, 2, [0, 0, mid], [-Math.PI / 2, 0, 0]);
+    const ceiling = tiledPlane(HALF_W * 2, depth, 3.2, 3.2, [0, CEIL, mid], [Math.PI / 2, 0, 0]);
 
     // Clay: skirting, the dowel rail the lamps hang from, curtain rods, mat edge.
     const clay: THREE.BufferGeometry[] = [
@@ -263,7 +269,7 @@ function Shell({
         <meshLambertMaterial map={surfaces.floor} />
       </mesh>
       <mesh geometry={geometry.ceiling}>
-        <meshBasicMaterial color={mix("#f6e6d8", look.felt[0] ?? CREAM, 0.12)} toneMapped={false} />
+        <meshBasicMaterial map={surfaces.canopy} toneMapped={false} />
       </mesh>
       <mesh geometry={geometry.clay}>
         <meshStandardMaterial color={look.clay} roughness={0.9} />
@@ -406,7 +412,7 @@ function Loom({ look, title, fonts }: { look: Look; title: string; fonts: number
       linen: linenTexture("#f6ead9"),
       banner: bannerTexture(
         title,
-        look.felt.map((color) => mix(feltTone(color, 0.52), INK, 0.12)),
+        look.felt.map((color) => inkTone(color)),
         INK,
       ),
       felt: feltTexture(),
@@ -665,8 +671,6 @@ const CONES: Array<{ y: number; x: number; z: number; r: number; tone: number }>
   { y: 1.72, x: 0.23, z: 0.485, r: 0.2, tone: 1 },
 ];
 
-const RINGS = 3;
-
 /** Clay speaker stacks; their felt cones push out on every thump. */
 function Speakers({ look }: { look: Look }) {
   const texture = useMemo(() => coneTexture(), []);
@@ -685,7 +689,6 @@ function Speakers({ look }: { look: Look }) {
     return {
       cabinets: merge(cabinets),
       cone: new THREE.CircleGeometry(1, 24),
-      ring: new THREE.RingGeometry(0.9, 1, 14),
       rim: new THREE.TorusGeometry(1, 0.08, 6, 24),
       cap: new THREE.SphereGeometry(0.3, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(
         Math.PI / 2,
@@ -694,27 +697,7 @@ function Speakers({ look }: { look: Look }) {
   }, []);
   useEffect(() => () => disposeAll(geometry), [geometry]);
   const cones = useRef<Array<THREE.Group | null>>([]);
-  // Paper rings leave the big cones on each thump and drift out into the room.
-  const rings = useRef<Array<THREE.Mesh | null>>([]);
-  const ringAge = useRef<number[]>(Array.from({ length: RINGS * 2 }, () => 99));
-  const lastBeat = useRef(0);
-  const nextRing = useRef(0);
   useStep(() => {
-    if (hearing.beat !== lastBeat.current && hearing.kick > 0.5) {
-      lastBeat.current = hearing.beat;
-      for (const side of [0, 1]) ringAge.current[side * RINGS + nextRing.current] = 0;
-      nextRing.current = (nextRing.current + 1) % RINGS;
-    }
-    rings.current.forEach((ring, index) => {
-      if (!ring) return;
-      const age = ringAge.current[index] ?? 99;
-      ringAge.current[index] = age + 1;
-      ring.visible = age < 7;
-      if (!ring.visible) return;
-      ring.scale.setScalar(0.42 + age * 0.045);
-      ring.position.z = 0.62 + age * 0.22;
-      ring.rotation.z = age * 0.35 + index;
-    });
     cones.current.forEach((cone, index) => {
       if (!cone) return;
       const spec = CONES[index % CONES.length];
@@ -732,19 +715,6 @@ function Speakers({ look }: { look: Look }) {
       </mesh>
       {[-1, 1].map((side) => (
         <group key={side} position={[side * 5.25, 0, -3.2]} rotation={[0, -side * 0.22, 0]}>
-          {Array.from({ length: RINGS }, (_, index) => (
-            <mesh
-              key={`ring-${index}`}
-              geometry={geometry.ring}
-              position={[0, 0.6, 0.62]}
-              visible={false}
-              ref={(node) => {
-                rings.current[(side < 0 ? 0 : RINGS) + index] = node;
-              }}
-            >
-              <meshLambertMaterial color={CREAM} side={THREE.DoubleSide} />
-            </mesh>
-          ))}
           {CONES.map((spec, index) => (
             <group
               key={index}
@@ -1059,7 +1029,7 @@ function PaperBall({ look }: { look: Look }) {
     const mesh = scrapMesh.current;
     if (!mesh) return;
     // More music, more paper in the air.
-    const want = Math.min(1, 0.12 + level * 1.7 + kick * 0.3);
+    const want = hearing.live ? Math.min(1, 0.1 + level * 1.7 + kick * 0.3) : 0.04;
     shown.current += (want - shown.current) * 0.08;
     const count = Math.round(shown.current * CONFETTI);
     for (let index = 0; index < CONFETTI; index++) {
@@ -1128,6 +1098,8 @@ function Valances({ look }: { look: Look }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [feltKey]);
   useEffect(() => () => layers.forEach((layer) => layer.geometry.dispose()), [layers]);
+  // A phone stands further back, where the nearer sheets would hang across the view.
+  const tall = useThree((state) => state.size.width < state.size.height);
   const groups = useRef<Array<THREE.Mesh | null>>([]);
   useStep(() => {
     groups.current.forEach((mesh, index) => {
@@ -1143,6 +1115,7 @@ function Valances({ look }: { look: Look }) {
     <>
       {layers.map((layer, index) => (
         <mesh
+          visible={!tall || layer.z < 2}
           key={index}
           geometry={layer.geometry}
           position={[0, CEIL - 0.02, layer.z]}
@@ -1162,15 +1135,15 @@ function Lanterns({ look }: { look: Look }) {
   const built = useMemo(() => {
     const bulbs: THREE.Vector3[] = [];
     const wire: number[] = [];
-    for (const z of [0.25, 2.2]) {
+    for (const z of [-2.7, 0.5]) {
       const sag = (x: number) => 5.2 - 0.66 * (1 - (x / HALF_W) ** 2);
       for (let step = 0; step < 48; step++) {
         const x0 = -HALF_W + (step / 48) * HALF_W * 2;
         const x1 = -HALF_W + ((step + 1) / 48) * HALF_W * 2;
         wire.push(x0, sag(x0), z, x1, sag(x1), z);
       }
-      for (let bulb = 0; bulb < 15; bulb++) {
-        const x = -HALF_W + 0.9 + bulb * 0.94;
+      for (let bulb = 0; bulb < 13; bulb++) {
+        const x = -5.64 + bulb * 0.94;
         bulbs.push(new THREE.Vector3(x, sag(x) - 0.12, z));
       }
     }
@@ -1193,6 +1166,8 @@ function Lanterns({ look }: { look: Look }) {
   const matrix = useMemo(() => new THREE.Matrix4(), []);
   const color = useMemo(() => new THREE.Color(), []);
   const paper = useMemo(() => new THREE.Color("#fff6e2"), []);
+  const hidden = useMemo(() => new THREE.Matrix4().makeScale(0, 0, 0), []);
+  const camera = useThree((state) => state.camera);
   const scale = useMemo(() => new THREE.Vector3(), []);
   useStep(() => {
     const mesh = bulbMesh.current;
@@ -1205,7 +1180,8 @@ function Lanterns({ look }: { look: Look }) {
       matrix.makeRotationY(index * 1.3 + hearing.step * 0.05);
       matrix.scale(scale.set(swell, 1.3 * swell, swell));
       matrix.setPosition(position.x, position.y, position.z);
-      mesh.setMatrixAt(index, matrix);
+      // Never let a lantern fill the lens.
+      mesh.setMatrixAt(index, position.distanceToSquared(camera.position) < 9 ? hidden : matrix);
       mesh.setColorAt(
         index,
         color.set(look.felt[index % look.felt.length] ?? CREAM).lerp(paper, 0.62 + band * 0.3),
@@ -1230,6 +1206,10 @@ function Lanterns({ look }: { look: Look }) {
 /** You, in someone else's sound room: your own avatar on the floor, bouncing to their music. */
 function Guest({ profile }: { profile: ProfileDoc }) {
   const group = useRef<THREE.Group>(null);
+  // On a tall phone screen the view is narrow, so stand nearer the middle.
+  const tall = useThree((state) => state.size.width < state.size.height);
+  const x = tall ? -1.0 : -1.9;
+  const z = tall ? 2.5 : 1.5;
   useStep(() => {
     if (!group.current) return;
     group.current.position.y = 0.1 + hearing.kick * 0.09;
@@ -1237,10 +1217,10 @@ function Guest({ profile }: { profile: ProfileDoc }) {
   });
   return (
     <>
-      <group ref={group} position={[-1.9, 0.1, 1.5]} rotation={[0, Math.PI + 0.25, 0]}>
+      <group ref={group} position={[x, 0.1, z]} rotation={[0, Math.PI + 0.25, 0]}>
         <Avatar doc={profile.avatar} performing />
       </group>
-      <mesh position={[-1.9, 0.115, 1.5]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh position={[x, 0.115, z]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[1.1, 1.1]} />
         <meshBasicMaterial
           map={glowTexture()}

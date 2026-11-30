@@ -544,3 +544,110 @@ export function cloudTexture(variant: number): THREE.CanvasTexture {
     return finish(canvas, false);
   });
 }
+
+const CHARM_COLORS: Record<string, string> = {
+  music: "#ff5c8a",
+  photography: "#8fb8f0",
+  visual: "#ffd36e",
+  writing: "#7fd6b8",
+  film: "#b79cf5",
+  maker: "#ff8a5c",
+};
+
+/**
+ * A felt charm for one craft (a note for music, a camera for photography and
+ * so on), so a world says what its person makes before you read a word.
+ * Unknown crafts get a plain felt heart.
+ */
+export function charmTexture(craft: string): THREE.CanvasTexture {
+  return once(`charm:${craft}`, () => {
+    const size = 128;
+    // Twice as tall as the charm: the top half is the thread it hangs by.
+    const { canvas, context } = makeCanvas(size, size * 2);
+    context.strokeStyle = CREAM;
+    context.lineWidth = 4;
+    context.beginPath();
+    context.moveTo(size / 2, 0);
+    context.lineTo(size / 2, size + 30);
+    context.stroke();
+    context.translate(0, size);
+    const felt = CHARM_COLORS[craft] ?? "#f58fa8";
+    const shape = new Path2D();
+    const detail = new Path2D();
+    if (craft === "music") {
+      shape.ellipse(44, 94, 22, 16, -0.35, 0, Math.PI * 2);
+      shape.rect(56, 24, 11, 72);
+      shape.moveTo(60, 20);
+      shape.quadraticCurveTo(104, 30, 100, 70);
+      shape.quadraticCurveTo(92, 50, 60, 46);
+      shape.closePath();
+    } else if (craft === "photography") {
+      shape.roundRect(14, 42, 100, 64, 12);
+      shape.roundRect(44, 26, 34, 22, 6);
+      detail.arc(64, 74, 20, 0, Math.PI * 2);
+      detail.moveTo(102, 56);
+      detail.arc(98, 56, 4, 0, Math.PI * 2);
+    } else if (craft === "visual") {
+      shape.ellipse(64, 68, 50, 40, -0.2, 0, Math.PI * 2);
+      for (const [x, y] of [
+        [40, 52],
+        [64, 42],
+        [88, 54],
+        [94, 80],
+      ] as const) {
+        detail.moveTo(x + 8, y);
+        detail.arc(x, y, 8, 0, Math.PI * 2);
+      }
+    } else if (craft === "writing") {
+      shape.moveTo(86, 12);
+      shape.lineTo(114, 40);
+      shape.lineTo(46, 108);
+      shape.lineTo(12, 116);
+      shape.lineTo(20, 82);
+      shape.closePath();
+      detail.moveTo(22, 84);
+      detail.lineTo(44, 106);
+      detail.moveTo(74, 24);
+      detail.lineTo(102, 52);
+    } else if (craft === "film") {
+      shape.roundRect(16, 54, 96, 56, 8);
+      shape.moveTo(14, 34);
+      shape.lineTo(108, 16);
+      shape.lineTo(112, 36);
+      shape.lineTo(18, 54);
+      shape.closePath();
+      for (let stripe = 0; stripe < 4; stripe++) {
+        const x = 30 + stripe * 22;
+        detail.moveTo(x, 34 - stripe * 4.2);
+        detail.lineTo(x + 8, 48 - stripe * 4.2);
+      }
+    } else if (craft === "maker") {
+      shape.roundRect(28, 16, 72, 18, 6);
+      shape.roundRect(28, 94, 72, 18, 6);
+      shape.rect(40, 32, 48, 64);
+      for (let line = 0; line < 5; line++) {
+        detail.moveTo(42, 42 + line * 11);
+        detail.lineTo(86, 46 + line * 11);
+      }
+    } else {
+      shape.moveTo(64, 108);
+      shape.bezierCurveTo(8, 70, 22, 22, 64, 46);
+      shape.bezierCurveTo(106, 22, 120, 70, 64, 108);
+    }
+    context.fillStyle = felt;
+    context.fill(shape);
+    context.save();
+    context.clip(shape);
+    const rng = createRng(`discovery-charm:${craft}`);
+    for (let fibre = 0; fibre < 260; fibre++) {
+      context.fillStyle = rng() < 0.5 ? "rgba(255,255,255,0.28)" : "rgba(74,31,43,0.1)";
+      context.fillRect(rng() * size, rng() * size, range(rng, 2, 7), 1);
+    }
+    context.restore();
+    context.strokeStyle = CREAM;
+    context.lineWidth = 5;
+    context.lineCap = "round";
+    context.stroke(detail);
+    return finish(canvas, false);
+  });
+}
