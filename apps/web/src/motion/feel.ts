@@ -64,7 +64,14 @@ function soundToggle(): HTMLButtonElement {
   };
   paint(soundOn());
   onSoundChange(paint);
-  button.addEventListener("click", () => setSound(!soundOn()));
+  let fold = 0;
+  button.addEventListener("click", () => {
+    setSound(!soundOn());
+    // Say what just happened on a little paper tag, then fold it away.
+    button.dataset.say = soundOn() ? "sounds on" : "sounds off";
+    window.clearTimeout(fold);
+    fold = window.setTimeout(() => delete button.dataset.say, 1600);
+  });
   return button;
 }
 
@@ -82,6 +89,35 @@ function stampIfTicked(el: HTMLElement, wasTicked: boolean, reduced: boolean) {
     el.classList.add("clay-stamp");
     window.setTimeout(() => el.classList.remove("clay-stamp"), 520);
   }, 160);
+}
+
+/**
+ * Throwing something away: when a press on a remove button really does take
+ * its card off the page, a copy of the card is crumpled and tossed from where
+ * it stood. The copy is made on press, so nothing has to wait for the animation.
+ */
+const REMOVER = "[aria-label^='Remove']";
+const REMOVABLE = ".module, .photo, .mood, li";
+
+function ghostOf(target: EventTarget | null): (() => void) | null {
+  if (!(target instanceof Element)) return null;
+  const card = target.closest(REMOVER)?.closest<HTMLElement>(REMOVABLE);
+  if (!card) return null;
+  const box = card.getBoundingClientRect();
+  return () => {
+    if (card.isConnected || box.width === 0) return;
+    const ghost = card.cloneNode(true) as HTMLElement;
+    ghost.setAttribute("aria-hidden", "true");
+    ghost.inert = true;
+    ghost.classList.add("crumple-ghost");
+    ghost.style.left = `${box.left}px`;
+    ghost.style.top = `${box.top}px`;
+    ghost.style.width = `${box.width}px`;
+    ghost.style.height = `${box.height}px`;
+    document.body.appendChild(ghost);
+    play("crumple");
+    window.setTimeout(() => ghost.remove(), 800);
+  };
 }
 
 /** A thread sewn down the edge of the page as you scroll: one stitch at a time. */
@@ -122,6 +158,11 @@ export function installFeel(): () => void {
     window.setTimeout(() => el.classList.remove("clay-rebound"), 420);
   };
   const onClick = (event: MouseEvent) => {
+    if (!reduce.matches) {
+      const toss = ghostOf(event.target);
+      // Two frames: enough for the click handler and React to take the card away.
+      if (toss) requestAnimationFrame(() => requestAnimationFrame(toss));
+    }
     const el = pressable(event.target);
     if (el) stampIfTicked(el, checked(el), reduce.matches);
   };
