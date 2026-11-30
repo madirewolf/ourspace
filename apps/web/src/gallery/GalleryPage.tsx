@@ -40,7 +40,7 @@ const ART_Y = 1.92;
 const PIECE_W = 1.86;
 const PIECE_H = 1.46;
 /** How far from the wall a visitor stands to look at a work. */
-const STAND_OFF = 1.3;
+const STAND_OFF = 1.05;
 const ROOM_W = 7.4;
 const WALL_H = 4.2;
 const ROOM_FRONT = 3.4;
@@ -515,8 +515,9 @@ function viewSpot(index: number): { x: number; z: number; face: number } {
   const side = Math.sign(slot.x);
   return {
     x: slot.x - side * STAND_OFF,
-    z: slot.z + 1.8,
-    face: side * (Math.PI / 2) - side * 0.75,
+    z: slot.z + 1.6,
+    // Turned to look straight at the work from where they stand.
+    face: Math.atan2(side * STAND_OFF, -1.6),
   };
 }
 
@@ -962,9 +963,12 @@ function Scene({
         (PIECE_H + 1.1) / 2 / half,
         (PIECE_W + (tall ? 0.5 : 1.7)) / 2 / (half * aspect),
       );
-      const back = Math.min(fit, ROOM_W - 0.6);
-      desired.set(slot.x - side * back, ART_Y + 0.05, slot.z + (tall ? 0 : 0.25));
-      lookWanted.set(slot.x, ART_Y - 0.08, slot.z + (tall ? 0 : 0.25));
+      // On a wide screen the camera stands back a little further and a step to
+      // the side, so the visitor is in the picture too, looking at the work.
+      const wide = aspect > 1.3;
+      const back = Math.min(fit * (wide ? 1.32 : 1), ROOM_W - 0.6);
+      desired.set(slot.x - side * back, ART_Y + 0.05, slot.z + (wide ? 0.6 : 0));
+      lookWanted.set(slot.x, ART_Y - 0.08, slot.z + (wide ? 0.4 : 0));
     } else {
       desired.set(
         group.position.x * 0.72,
@@ -977,6 +981,10 @@ function Scene({
     cam.position.lerp(desired, ease);
     look.lerp(lookWanted, ease);
     cam.lookAt(look);
+    // Never look out from inside the visitor: step them out of shot if the
+    // camera has ended up on top of them.
+    group.visible =
+      Math.hypot(cam.position.x - group.position.x, cam.position.z - group.position.z) > 1.0;
   });
 
   return (
@@ -1219,6 +1227,8 @@ export function GalleryPage({
     >
       <Canvas
         className="room-canvas"
+        role="img"
+        aria-label={`${module.title}: a walk-in room with ${items.length} ${items.length === 1 ? "work" : "works"} by ${profile.name}. Use the tour buttons to move between works.`}
         frameloop={warm ? "always" : "never"}
         camera={{ fov: 48, position: [0, 2.75, START_Z + 5.0] }}
         dpr={[1, 1.75]}
