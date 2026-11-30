@@ -1841,3 +1841,50 @@ html[data-transition="fade"]::view-transition-new(root) {
     padding-left: 38px !important;
   }
 }
+
+/* Discovery: a way out of the opening flight, and lighter panels on phones. */
+.flight-skip {
+  position: absolute;
+  right: 16px;
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  z-index: 8;
+  pointer-events: auto;
+}
+@media (max-width: 620px) {
+  .discovery .cockpit-panel-head {
+    display: none;
+  }
+  .discovery .filter-grid {
+    display: flex;
+    overflow-x: auto;
+    gap: 6px;
+    padding: 6px 7px 7px;
+    scrollbar-width: none;
+  }
+  .discovery .filter-grid button {
+    flex: 0 0 auto;
+    min-height: 30px;
+    padding: 4px 12px;
+  }
+  .discovery .preview-about,
+  .discovery .preview-why,
+  .discovery .preview-crafts {
+    display: none;
+  }
+}
+/* Phones: the sound switch is a small tab at the top, clear of buttons and cards. */
+@media (max-width: 680px) {
+  body .feel-toggle {
+    left: calc(50% - 16px);
+    top: calc(8px + env(safe-area-inset-top, 0px));
+    bottom: auto;
+    width: 32px;
+    height: 32px;
+    opacity: 0.85;
+  }
+  body .feel-toggle[data-say]::after {
+    left: 50%;
+    top: calc(100% + 8px);
+    translate: -50% 0;
+  }
+}

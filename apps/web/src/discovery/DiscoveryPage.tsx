@@ -605,7 +605,9 @@ export function DiscoveryPage({ resume = false }: { resume?: boolean }) {
   const [reducedMotion] = useState(
     () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
   );
-  const skipSequence = resume || reducedMotion;
+  // Tapping "skip" remounts the scene already settled among the worlds.
+  const [skipped, setSkipped] = useState(false);
+  const skipSequence = resume || reducedMotion || skipped;
   const [phase, setPhase] = useState<FlightPhase>(skipSequence ? "arrived" : "depart");
   // The flight clock starts on the first rendered frame, which waits until every
   // shader is compiled, so the sequence never stalls mid-flight.
@@ -711,6 +713,7 @@ export function DiscoveryPage({ resume = false }: { resume?: boolean }) {
         }}
       >
         <FlightScene
+          key={skipped ? "settled" : "flight"}
           profile={profile}
           skipIntro={skipSequence}
           avatarMotion={avatarMotion}
@@ -724,6 +727,18 @@ export function DiscoveryPage({ resume = false }: { resume?: boolean }) {
       </Canvas>
 
       <div className="discovery-ui">
+        {!arrived && (
+          <button
+            type="button"
+            className="btn small ghost flight-skip"
+            onClick={() => {
+              setSkipped(true);
+              setPhase("arrived");
+            }}
+          >
+            Skip the flight →
+          </button>
+        )}
         <div className="flight-cinematic-frame" aria-hidden="true">
           <i />
           <i />
