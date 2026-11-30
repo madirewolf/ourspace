@@ -68,6 +68,32 @@ function soundToggle(): HTMLButtonElement {
   return button;
 }
 
+function checked(el: HTMLElement): boolean {
+  return (el.textContent ?? "").trimStart().startsWith("✓");
+}
+
+/** A button that turns into a tick (followed, link copied) lands like a rubber stamp. */
+function stampIfTicked(el: HTMLElement, wasTicked: boolean, reduced: boolean) {
+  window.setTimeout(() => {
+    if (!el.isConnected || wasTicked || !checked(el)) return;
+    play("stamp");
+    if (reduced) return;
+    el.classList.remove("clay-rebound");
+    el.classList.add("clay-stamp");
+    window.setTimeout(() => el.classList.remove("clay-stamp"), 520);
+  }, 160);
+}
+
+/** A thread sewn down the edge of the page as you scroll: one stitch at a time. */
+function scrollThread(): HTMLElement {
+  const thread = document.createElement("div");
+  thread.className = "scroll-thread";
+  thread.setAttribute("aria-hidden", "true");
+  thread.appendChild(document.createElement("i"));
+  thread.appendChild(document.createElement("b"));
+  return thread;
+}
+
 export function installFeel(): () => void {
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
   const root = document.documentElement;
@@ -95,9 +121,30 @@ export function installFeel(): () => void {
     el.classList.add("clay-rebound");
     window.setTimeout(() => el.classList.remove("clay-rebound"), 420);
   };
+  const onClick = (event: MouseEvent) => {
+    const el = pressable(event.target);
+    if (el) stampIfTicked(el, checked(el), reduce.matches);
+  };
   const onKey = (event: KeyboardEvent) => {
     if (event.repeat || event.metaKey || event.ctrlKey) return;
-    if (event.target instanceof Element && event.target.matches(TYPABLE)) play("tick");
+    if (!(event.target instanceof Element)) return;
+    if (event.target.matches(TYPABLE)) {
+      play("tick");
+      return;
+    }
+    // The keyboard gets the same answer as a finger: a print in the middle.
+    if (event.key !== "Enter" && event.key !== " ") return;
+    const el = pressable(event.target);
+    if (!el) return;
+    held = el;
+    play("press");
+    if (!reduce.matches && !el.classList.contains("feel-toggle")) {
+      const box = el.getBoundingClientRect();
+      thumbprint(el, box.left + box.width / 2, box.top + box.height / 2);
+    }
+  };
+  const onKeyUp = (event: KeyboardEvent) => {
+    if (event.key === "Enter" || event.key === " ") onUp();
   };
 
   // Rooms have their own controls along the edges, so the button waits outside.
@@ -109,12 +156,19 @@ export function installFeel(): () => void {
 
   const toggle = soundToggle();
   document.body.appendChild(toggle);
+  const thread = scrollThread();
+  document.body.appendChild(thread);
 
   window.addEventListener("pointerdown", onDown, { passive: true });
   window.addEventListener("pointerup", onUp, { passive: true });
   window.addEventListener("pointercancel", onUp, { passive: true });
   window.addEventListener("keydown", onKey, { passive: true });
+  window.addEventListener("keyup", onKeyUp, { passive: true });
+  window.addEventListener("click", onClick, { passive: true, capture: true });
   return () => {
+    window.removeEventListener("keyup", onKeyUp);
+    window.removeEventListener("click", onClick, { capture: true });
+    thread.remove();
     window.removeEventListener("pointerdown", onDown);
     window.removeEventListener("pointerup", onUp);
     window.removeEventListener("pointercancel", onUp);

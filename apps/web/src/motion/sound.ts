@@ -118,7 +118,7 @@ function thump(
 }
 
 export type Sound =
-  "press" | "release" | "tick" | "tear" | "crumple" | "unfold" | "whoosh" | "hello";
+  "press" | "release" | "tick" | "tear" | "crumple" | "unfold" | "whoosh" | "stamp" | "hello";
 
 export function play(sound: Sound) {
   const a = audio();
@@ -159,6 +159,10 @@ export function play(sound: Sound) {
       for (let i = 0; i < 12; i++) {
         grain(a, now + i * 0.07, 0.09, 400 + i * 190, 0.035);
       }
+      break;
+    case "stamp":
+      thump(a, now, 150, 60, 0.12, 0.2);
+      grain(a, now, 0.05, 1200, 0.06, "lowpass");
       break;
     case "hello":
       thump(a, now, 392, 392, 0.16, 0.08);

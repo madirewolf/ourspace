@@ -717,12 +717,12 @@ html[data-transition] .thumbprint {
     repeating-radial-gradient(
       ellipse at 50% 62%,
       transparent 0 3px,
-      rgba(74, 31, 43, 0.13) 3px 4.5px
+      rgba(74, 31, 43, 0.3) 3px 4.5px
     ),
-    radial-gradient(ellipse at 50% 55%, rgba(74, 31, 43, 0.2), rgba(74, 31, 43, 0.06));
+    radial-gradient(ellipse at 50% 55%, rgba(74, 31, 43, 0.34), rgba(74, 31, 43, 0.12));
   box-shadow:
-    inset 0 4px 0 rgba(74, 31, 43, 0.16),
-    0 2px 0 rgba(255, 255, 255, 0.4);
+    inset 0 4px 0 rgba(74, 31, 43, 0.22),
+    0 2px 0 rgba(255, 255, 255, 0.55);
   animation: print-fill 950ms step-end both;
 }
 @keyframes print-fill {
@@ -768,6 +768,125 @@ html .clay-rebound.clay-rebound {
   }
   88% {
     scale: 1 1;
+  }
+}
+
+/* A button that turns into a tick lands like a rubber stamp. */
+html .clay-stamp.clay-stamp {
+  animation: clay-stamp 500ms step-end;
+}
+@keyframes clay-stamp {
+  0% {
+    scale: 1.28;
+    rotate: -7deg;
+  }
+  18% {
+    scale: 0.9;
+    rotate: 2deg;
+  }
+  36% {
+    scale: 1.06;
+    rotate: -1deg;
+  }
+  60% {
+    scale: 0.98;
+    rotate: 0deg;
+  }
+  80% {
+    scale: 1;
+  }
+}
+
+/* A mistake shakes its paper slip, once, then holds still. */
+@media (prefers-reduced-motion: no-preference) {
+  .auth-error {
+    animation: slip-no 420ms step-end;
+  }
+}
+@keyframes slip-no {
+  0% {
+    translate: -7px 0;
+    rotate: -1.2deg;
+  }
+  20% {
+    translate: 6px 0;
+    rotate: 1deg;
+  }
+  40% {
+    translate: -4px 0;
+    rotate: -0.6deg;
+  }
+  60% {
+    translate: 3px 0;
+  }
+  80% {
+    translate: 0 0;
+  }
+}
+
+/* ---- Scrolling -----------------------------------------------------------
+   A thread is sewn down the edge of the page as you scroll, one stitch at a
+   time, with the needle at your place. Shown only where the page scrolls. */
+
+.scroll-thread {
+  display: none;
+}
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    html[data-scene="page"] .scroll-thread {
+      position: fixed;
+      left: calc(5px + env(safe-area-inset-left, 0px));
+      top: 10px;
+      bottom: 64px;
+      z-index: 55;
+      display: block;
+      width: 12px;
+      pointer-events: none;
+    }
+    .scroll-thread i {
+      position: absolute;
+      left: 4px;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      border-radius: 2px;
+      background: repeating-linear-gradient(180deg, var(--pink) 0 11px, transparent 11px 19px);
+      clip-path: inset(0 0 100% 0);
+      animation: thread-sew steps(28) both;
+      animation-timeline: scroll(root);
+    }
+    .scroll-thread b {
+      position: absolute;
+      left: 2px;
+      top: 0;
+      width: 7px;
+      height: 22px;
+      opacity: 0;
+      background: linear-gradient(#fff8ef, #cdb9b3);
+      border-radius: 50% 50% 50% 50% / 12% 12% 88% 88%;
+      box-shadow: 0 1px 0 var(--clay-shadow);
+      rotate: 14deg;
+      animation: needle-run steps(28) both;
+      animation-timeline: scroll(root);
+    }
+  }
+}
+@keyframes thread-sew {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes needle-run {
+  from {
+    top: 0;
+    opacity: 1;
+  }
+  to {
+    top: calc(100% - 22px);
+    opacity: 1;
   }
 }
 
@@ -832,6 +951,137 @@ html .clay-rebound.clay-rebound {
 html[data-scene="room"] .feel-toggle {
   display: none;
 }
+@media (max-width: 680px) {
+  .feel-toggle {
+    left: calc(8px + env(safe-area-inset-left, 0px));
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    width: 34px;
+    height: 34px;
+    opacity: 0.7;
+  }
+}
+
+/* ---- Rooms ---------------------------------------------------------------
+   While a room builds, the same clay is kneaded. When its first frame is
+   ready the room opens like a hole torn in paper, instead of fading in. */
+
+.room-loading {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  color: var(--ink);
+  font: 400 1.2rem var(--hand);
+  letter-spacing: 0;
+  text-align: center;
+  animation: none;
+}
+.rave .room-loading {
+  color: var(--ink);
+}
+.room-loading::before {
+  content: "";
+  width: 64px;
+  height: 64px;
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.8) 0 8%, transparent 9%), var(--pink);
+  border-radius: 52% 48% 50% 50% / 50% 52% 48% 50%;
+  box-shadow:
+    inset -9px -10px 0 rgba(74, 31, 43, 0.13),
+    inset 6px 6px 0 rgba(255, 255, 255, 0.35),
+    0 10px 0 var(--clay-shadow);
+  animation:
+    clay-knead 1.9s step-end infinite,
+    clay-recolor 5.7s step-end infinite;
+}
+.warm > .room-loading::before {
+  animation: none;
+}
+@property --room-open {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 130%;
+}
+@keyframes room-tear-open {
+  from {
+    --room-open: 0%;
+  }
+  to {
+    --room-open: 130%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gallery.warm .room-canvas,
+  .rave.warm .room-canvas {
+    transition: none;
+    animation: room-tear-open 720ms steps(9) both;
+    clip-path: polygon(
+      calc(50% + var(--room-open) * 0.891) calc(50% + var(--room-open) * 0),
+      calc(50% + var(--room-open) * 0.886) calc(50% + var(--room-open) * 0.427),
+      calc(50% + var(--room-open) * 0.58) calc(50% + var(--room-open) * 0.728),
+      calc(50% + var(--room-open) * 0.223) calc(50% + var(--room-open) * 0.976),
+      calc(50% + var(--room-open) * -0.224) calc(50% + var(--room-open) * 0.982),
+      calc(50% + var(--room-open) * -0.524) calc(50% + var(--room-open) * 0.656),
+      calc(50% + var(--room-open) * -0.742) calc(50% + var(--room-open) * 0.357),
+      calc(50% + var(--room-open) * -1.071) calc(50% + var(--room-open) * 0),
+      calc(50% + var(--room-open) * -0.809) calc(50% + var(--room-open) * -0.39),
+      calc(50% + var(--room-open) * -0.555) calc(50% + var(--room-open) * -0.696),
+      calc(50% + var(--room-open) * -0.249) calc(50% + var(--room-open) * -1.091),
+      calc(50% + var(--room-open) * 0.214) calc(50% + var(--room-open) * -0.937),
+      calc(50% + var(--room-open) * 0.668) calc(50% + var(--room-open) * -0.837),
+      calc(50% + var(--room-open) * 0.868) calc(50% + var(--room-open) * -0.418)
+    );
+  }
+}
+
+/* ---- Empty places --------------------------------------------------------
+   An empty module is a stitched outline waiting for something, with a loose
+   scrap of paper that shifts now and then. An invitation, never a nag. */
+
+.empty-hint {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 10px;
+  min-height: 136px;
+  margin: 6px 0;
+  padding: 18px;
+  border: 3px dashed var(--stitch);
+  border-radius: 22px;
+  font: 400 1.2rem var(--hand) !important;
+  text-align: center;
+  rotate: -0.5deg;
+}
+.empty-hint::before {
+  content: "";
+  width: 46px;
+  height: 40px;
+  background:
+    linear-gradient(transparent 11px, rgba(74, 31, 43, 0.16) 11px 13px, transparent 13px) 0 0 / 100%
+      12px,
+    var(--butter);
+  clip-path: polygon(6% 4%, 96% 0, 100% 78%, 88% 100%, 3% 94%, 0 40%);
+  box-shadow: inset -4px -4px 0 rgba(74, 31, 43, 0.08);
+  rotate: 7deg;
+  animation: scrap-shift 4.8s step-end infinite;
+}
+@keyframes scrap-shift {
+  0% {
+    rotate: 7deg;
+    translate: 0 0;
+  }
+  40% {
+    rotate: -5deg;
+    translate: -3px 1px;
+  }
+  46% {
+    rotate: -8deg;
+    translate: -4px 0;
+  }
+  80% {
+    rotate: 3deg;
+    translate: 2px -1px;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .screen-loading::before,
@@ -844,5 +1094,9 @@ html[data-scene="room"] .feel-toggle {
   }
   .thumbprint {
     display: none;
+  }
+  .room-loading::before,
+  .empty-hint::before {
+    animation: none;
   }
 }
