@@ -5,10 +5,10 @@ import { Avatar, type AvatarGait, type AvatarMotion } from "@ourspace/avatar";
 import { CRAFTS, createRng, lerp, smoothstep, type ProfileDoc } from "@ourspace/core";
 import { AvatarStage } from "../components/AvatarStage";
 import { Prewarm } from "../components/Prewarm";
-import { glowTexture } from "../components/glowTexture";
 import { useApp, type DiscoveryMode } from "../store";
 import { DISCOVERY_CREATORS, sharedCraftCount, type DiscoveryCreator } from "./catalog";
 import { Spaceship } from "./Spaceship";
+import { Confetti, CrossStitches, NetVeil, PaperClouds, PaperSky, SoftWorld } from "./SoftWorlds";
 import { useNavigate } from "../navigation";
 import {
   ARRIVE,
@@ -53,165 +53,7 @@ function seededOrder(value: string): number {
   return hash >>> 0;
 }
 
-// A crumpled-paper sky: warm peach paper with pastel washes.
-const SKY_DEEP = new THREE.Color("#f7d3c4");
-const SKY_LOBES: Array<{ direction: THREE.Vector3; color: THREE.Color; power: number }> = [
-  {
-    direction: new THREE.Vector3(-0.72, 0.38, -1).normalize(),
-    color: new THREE.Color("#ffb3c7"),
-    power: 6,
-  },
-  {
-    direction: new THREE.Vector3(0.85, -0.22, -0.9).normalize(),
-    color: new THREE.Color("#a9e3d2"),
-    power: 5,
-  },
-  {
-    direction: new THREE.Vector3(0.1, 0.9, -0.5).normalize(),
-    color: new THREE.Color("#cdbdff"),
-    power: 4,
-  },
-  {
-    direction: new THREE.Vector3(-0.2, -1, -0.15).normalize(),
-    color: new THREE.Color("#ffe1a3"),
-    power: 4,
-  },
-];
-
-/**
- * Faceted nebula dome: one draw call, per-face colours, so deep space reads as
- * a painted PS2 skybox instead of a flat black void. Follows the camera so it
- * always sits at infinity.
- */
-function NebulaSky() {
-  const sky = useRef<THREE.Mesh>(null);
-  const geometry = useMemo(() => {
-    const value = new THREE.IcosahedronGeometry(60, 5);
-    const position = value.getAttribute("position");
-    const colors = new Float32Array(position.count * 3);
-    const a = new THREE.Vector3();
-    const b = new THREE.Vector3();
-    const c = new THREE.Vector3();
-    const color = new THREE.Color();
-    for (let index = 0; index < position.count; index += 3) {
-      a.fromBufferAttribute(position, index);
-      b.fromBufferAttribute(position, index + 1);
-      c.fromBufferAttribute(position, index + 2);
-      const normal = a.add(b).add(c).normalize();
-      color.copy(SKY_DEEP);
-      for (const lobe of SKY_LOBES) {
-        const weight = Math.max(0, normal.dot(lobe.direction)) ** lobe.power;
-        color.lerp(lobe.color, Math.min(1, weight));
-      }
-      const grain = Math.sin(index * 12.9898) * 43758.5453;
-      color.multiplyScalar(0.93 + (grain - Math.floor(grain)) * 0.09);
-      for (let vertex = 0; vertex < 3; vertex++) {
-        colors[(index + vertex) * 3] = color.r;
-        colors[(index + vertex) * 3 + 1] = color.g;
-        colors[(index + vertex) * 3 + 2] = color.b;
-      }
-    }
-    value.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-    return value;
-  }, []);
-
-  useFrame((state) => {
-    sky.current?.position.copy(state.camera.position);
-  });
-
-  return (
-    <mesh ref={sky} geometry={geometry} renderOrder={-1} frustumCulled={false}>
-      <meshBasicMaterial
-        vertexColors
-        side={THREE.BackSide}
-        fog={false}
-        depthWrite={false}
-        toneMapped={false}
-      />
-    </mesh>
-  );
-}
-
 const COCKPIT_EYE_POINT = new THREE.Vector3(...COCKPIT_EYE);
-
-/**
- * Distant stars. The flight moves them at a tenth of the camera's speed, so
- * they read as far away while the camera drops fifteen metres.
- */
-function StarField({ fieldRef }: { fieldRef: React.RefObject<THREE.Points | null> }) {
-  const points = useMemo(() => {
-    const values = new Float32Array(300 * 3);
-    for (let index = 0; index < 300; index++) {
-      const a = Math.sin(index * 12.9898) * 43758.5453;
-      const b = Math.sin(index * 78.233 + 4.1) * 24634.6345;
-      const c = Math.sin(index * 39.425 + 9.7) * 13579.2468;
-      values[index * 3] = (a - Math.floor(a) - 0.5) * 34;
-      values[index * 3 + 1] = (b - Math.floor(b) - 0.5) * 20;
-      values[index * 3 + 2] = -4 - (c - Math.floor(c)) * 28;
-    }
-    return values;
-  }, []);
-
-  useFrame((state, delta) => {
-    if (!fieldRef.current) return;
-    fieldRef.current.rotation.z += delta * 0.003;
-    fieldRef.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.07) * 0.018;
-  });
-
-  return (
-    <points ref={fieldRef} frustumCulled={false}>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[points, 3]} />
-      </bufferGeometry>
-      <pointsMaterial color="#c0607a" size={0.07} sizeAttenuation transparent opacity={0.7} />
-    </points>
-  );
-}
-
-const DUST_COUNT = 520;
-
-/**
- * Motes fixed in the world around the fall. They are the only thing near the
- * camera between the ledge and the ship, so they carry the sense of speed.
- */
-function SpaceDust() {
-  const positions = useMemo(() => {
-    const rng = createRng("orbit-space-dust");
-    const values = new Float32Array(DUST_COUNT * 3);
-    let filled = 0;
-    while (filled < DUST_COUNT) {
-      const x = -20 + rng() * 34;
-      const y = -6 + rng() * 28;
-      const z = -16 + rng() * 28;
-      // Keep the cockpit view clear; dust belongs to the journey.
-      if (x * x + y * y + z * z < 36) continue;
-      values[filled * 3] = x;
-      values[filled * 3 + 1] = y;
-      values[filled * 3 + 2] = z;
-      filled++;
-    }
-    return values;
-  }, []);
-  const map = useMemo(() => glowTexture(), []);
-
-  return (
-    <points frustumCulled={false}>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
-      </bufferGeometry>
-      <pointsMaterial
-        map={map}
-        color="#ffffff"
-        size={0.14}
-        sizeAttenuation
-        transparent
-        opacity={0.8}
-        depthWrite={false}
-        toneMapped={false}
-      />
-    </points>
-  );
-}
 
 const STREAK_COUNT = 64;
 const STREAK_NEAR = -1;
@@ -381,78 +223,6 @@ function MoodboardLedge() {
       </mesh>
       {/* Lifted clear of the running line: a rim of cyan on the leap, not a white-out. */}
       <pointLight position={[4.4, 2.6, 1.9]} color="#fff1e0" intensity={2} distance={7} />
-    </group>
-  );
-}
-
-function Planet({
-  creator,
-  position,
-  selected,
-  onSelect,
-}: {
-  creator: DiscoveryCreator;
-  position: [number, number, number];
-  selected: boolean;
-  onSelect: () => void;
-}) {
-  const group = useRef<THREE.Group>(null);
-  const planet = useRef<THREE.Mesh>(null);
-  useFrame((state, delta) => {
-    if (planet.current) {
-      planet.current.rotation.y += delta * 0.18;
-      planet.current.rotation.z += delta * 0.035;
-    }
-    if (group.current) {
-      const targetScale = selected ? 1.28 : 1;
-      const scale = THREE.MathUtils.lerp(
-        group.current.scale.x,
-        targetScale,
-        1 - Math.exp(-8 * delta),
-      );
-      group.current.scale.setScalar(scale);
-      group.current.position.y =
-        position[1] + Math.sin(state.clock.elapsedTime * 0.8 + position[0]) * 0.13;
-    }
-  });
-
-  return (
-    <group
-      ref={group}
-      position={position}
-      onClick={(event) => {
-        event.stopPropagation();
-        onSelect();
-      }}
-    >
-      <mesh ref={planet}>
-        <icosahedronGeometry args={[0.9, 2]} />
-        <meshStandardMaterial
-          color={creator.planetColor}
-          emissive={creator.planetAccent}
-          emissiveIntensity={selected ? 0.7 : 0.22}
-          roughness={0.72}
-          flatShading
-        />
-      </mesh>
-      <mesh rotation={[Math.PI / 2.35, 0.25, 0]}>
-        <torusGeometry args={[1.22, 0.035, 5, 32]} />
-        <meshBasicMaterial
-          color={creator.planetAccent}
-          transparent
-          opacity={selected ? 1 : 0.48}
-          toneMapped={false}
-        />
-      </mesh>
-      <mesh position={[1.28, 0.35, 0]}>
-        <dodecahedronGeometry args={[0.16, 0]} />
-        <meshStandardMaterial
-          color="#e7e4ff"
-          emissive={creator.planetAccent}
-          emissiveIntensity={0.4}
-          flatShading
-        />
-      </mesh>
     </group>
   );
 }
@@ -669,16 +439,17 @@ function FlightScene({
 
   return (
     <>
-      <color attach="background" args={["#f7d3c4"]} />
-      <fog attach="fog" args={["#f7d3c4", 15, 40]} />
-      <NebulaSky />
-      <ambientLight intensity={0.9} color="#fff1e0" />
-      <hemisphereLight args={["#fff6ec", "#f0a59a", 1.1]} />
-      <directionalLight position={[4, 7, 6]} color="#fff1e0" intensity={1.6} />
-      <pointLight position={[-5, 2, -8]} color="#ff9fbe" intensity={5} distance={13} />
-      <pointLight position={[5, -1, -10]} color="#7fd1b9" intensity={5} distance={13} />
-      <StarField fieldRef={stars} />
-      <SpaceDust />
+      <color attach="background" args={["#ffe2cf"]} />
+      <fog attach="fog" args={["#ffe2cf", 16, 46]} />
+      <PaperSky />
+      {/* Flat craft-table light: one lamp, soft fill, no coloured spots. */}
+      <ambientLight intensity={1.25} color="#fff6ec" />
+      <hemisphereLight args={["#fffaf2", "#f3b4b0", 1.15]} />
+      <directionalLight position={[4, 7, 6]} color="#fff4e6" intensity={1.7} />
+      <CrossStitches fieldRef={stars} />
+      <Confetti />
+      <PaperClouds />
+      <NetVeil />
       <primitive object={speedLines.object} />
 
       <MoodboardLedge />
@@ -690,7 +461,7 @@ function FlightScene({
 
       <group ref={planetField} visible={skipIntro} scale={skipIntro ? 1 : 0.55}>
         {creators.map((creator, index) => (
-          <Planet
+          <SoftWorld
             key={creator.id}
             creator={creator}
             position={PLANET_POSITIONS[index % PLANET_POSITIONS.length] as [number, number, number]}
@@ -825,8 +596,8 @@ export function DiscoveryPage({ resume = false }: { resume?: boolean }) {
         dpr={[1, 1.5]}
         gl={{ antialias: true, powerPreference: "high-performance" }}
         onCreated={({ gl }) => {
-          gl.toneMapping = THREE.ACESFilmicToneMapping;
-          gl.toneMappingExposure = 1.06;
+          // Paper and clay are flat colour; filmic tone mapping greys them out.
+          gl.toneMapping = THREE.NoToneMapping;
         }}
       >
         <FlightScene
