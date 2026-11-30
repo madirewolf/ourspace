@@ -49,7 +49,7 @@ export function AccountGateway({ profile, onCreate }: AccountGatewayProps) {
           <i>★</i>
         </a>
         <div className="nav-status">
-          <span /> {cloudEnabled ? "signal online" : "local signal online"}
+          <span /> {cloudEnabled ? "doors open" : "saved on this device"}
         </div>
       </nav>
 
@@ -64,7 +64,7 @@ export function AccountGateway({ profile, onCreate }: AccountGatewayProps) {
             <em>Your space.</em>
           </h1>
           <p>
-            Build a tiny digital home for everything you make. No feed to please—just your avatar,
+            Build a tiny digital home for everything you make. No feed to please. Just your avatar,
             your rooms, and the people who came to see your work.
           </p>
           <div className="hero-actions">
@@ -99,6 +99,8 @@ export function AccountGateway({ profile, onCreate }: AccountGatewayProps) {
               <div className="pixel-person" aria-hidden="true">
                 <span className="pixel-hair" />
                 <span className="pixel-head" />
+                <span className="pixel-arm left" />
+                <span className="pixel-arm right" />
                 <span className="pixel-body" />
                 <span className="pixel-leg left" />
                 <span className="pixel-leg right" />
@@ -161,8 +163,10 @@ export function AccountGateway({ profile, onCreate }: AccountGatewayProps) {
             />
           </svg>
           <span>02</span>
-          <h2>Become low-poly.</h2>
-          <p>Build a PS1-era you, then walk through image galleries and late-night sound rooms.</p>
+          <h2>Sculpt a little you.</h2>
+          <p>
+            Make a clay you, then walk through galleries of your work and late-night sound rooms.
+          </p>
         </article>
         <article>
           <svg className="value-art" viewBox="0 0 96 80" aria-hidden="true">
