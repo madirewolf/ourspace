@@ -331,6 +331,7 @@ export function Avatar({
           </group>
           <group ref={armR} position={[-build.shoulder, 1.24, 0]}>
             <Part bone="arm" {...limbs} />
+            <Part bone="held" {...limbs} />
           </group>
 
           <group ref={head} position={[0, 1.43, 0]}>

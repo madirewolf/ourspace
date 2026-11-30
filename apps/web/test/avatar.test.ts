@@ -7,6 +7,7 @@ import {
   EYE_STYLES,
   FACIAL_HAIR,
   HAIR_STYLES,
+  HELD,
   MOUTHS,
   OUTFITS,
   PATTERNS,
@@ -32,7 +33,10 @@ function drawCalls(doc: AvatarDoc): number {
   const per = (bone: keyof typeof sculpture) => Object.keys(sculpture[bone]).length;
   // Arms, thighs, shins and feet are drawn twice; the blink lids only for a frame.
   const calls =
-    per("head") + per("torso") + 2 * (per("arm") + per("thigh") + per("shin") + per("foot"));
+    per("head") +
+    per("torso") +
+    per("held") +
+    2 * (per("arm") + per("thigh") + per("shin") + per("foot"));
   disposeSculpture(sculpture);
   return calls;
 }
@@ -85,6 +89,7 @@ describe("clay avatar", () => {
       facialHair: FACIAL_HAIR,
       pattern: PATTERNS,
       outfit: OUTFITS,
+      held: HELD,
     } as const;
     for (const [field, entries] of Object.entries(fields)) {
       for (const entry of entries) {

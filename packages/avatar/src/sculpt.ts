@@ -22,9 +22,10 @@ export type Clay =
   | "accent"
   | "mouth"
   | "blush"
-  | "gold";
+  | "gold"
+  | "leaf";
 
-export type Bone = "head" | "lids" | "torso" | "arm" | "thigh" | "shin" | "foot";
+export type Bone = "head" | "lids" | "torso" | "arm" | "held" | "thigh" | "shin" | "foot";
 
 export type Sculpture = Record<Bone, Partial<Record<Clay, THREE.BufferGeometry>>>;
 
@@ -409,6 +410,96 @@ function sculptArm(doc: AvatarDoc, build: Build) {
     .add("skin", ball(0.086), { at: [0, -0.5, 0], scale: [0.95, 1.06, 1], lump: 0.004 })
     .add("skin", ball(0.035), { at: [0, -0.49, 0.078] })
     .finish();
+}
+
+/**
+ * Something to carry, in the right hand. Pieces are placed in the arm's own
+ * space, where the hand is half a metre below the shoulder, thumb forward.
+ */
+function sculptHeld(id: string) {
+  const s = new Sculptor();
+  const grip: V3 = [0, -0.5, 0.02];
+  /** A point `along` metres up a stick held tilted forward by `tilt`. */
+  const stick = (tilt: number, along: number): Placement => ({
+    at: [grip[0], grip[1] + Math.cos(tilt) * along, grip[2] + Math.sin(tilt) * along],
+    rot: [tilt, 0, 0],
+  });
+  switch (id) {
+    case "brush":
+      s.add("sole", sausage(0.014, 0.26), stick(1.0, 0.1));
+      s.add("gold", puck(0.021, 0.045), stick(1.0, 0.255));
+      s.add("accent", teardrop(0.034, 0.11), stick(1.0, 0.33));
+      break;
+    case "pencil":
+      s.add("gold", sausage(0.017, 0.24), stick(1.0, 0.09));
+      s.add("blush", ball(0.02), stick(1.0, -0.05));
+      s.add("sole", cone(0.019, 0.05), stick(1.0, 0.25));
+      s.add("dark", cone(0.008, 0.022), stick(1.0, 0.268));
+      break;
+    case "mic":
+      s.add("dark", sausage(0.02, 0.13), stick(0.5, 0.04));
+      s.add("sole", ball(0.05), { ...stick(0.5, 0.17), lump: 0.004 });
+      s.add("accent", coil(0.03, 0.01), { ...stick(0.5, 0.125), rot: [0.5 + HALF, 0, 0] });
+      break;
+    case "camera":
+      s.add("dark", new THREE.BoxGeometry(0.2, 0.13, 0.1, 2, 2, 2), { at: [0, -0.5, 0.12] });
+      s.add("sole", coil(0.042, 0.014), { at: [0, -0.5, 0.175] });
+      s.add("iris", ball(0.032), { at: [0, -0.5, 0.172], scale: [1, 1, 0.5] });
+      s.add("accent", puck(0.02, 0.025), { at: [0.06, -0.428, 0.12] });
+      break;
+    case "book":
+      s.add("accent", new THREE.BoxGeometry(0.17, 0.23, 0.05), {
+        at: [0, -0.47, 0.085],
+        rot: [0.18, 0, 0.1],
+      });
+      s.add("sole", new THREE.BoxGeometry(0.178, 0.205, 0.034), {
+        at: [0, -0.47, 0.085],
+        rot: [0.18, 0, 0.1],
+      });
+      break;
+    case "mug":
+      s.add("sole", puck(0.052, 0.095), { at: [0, -0.51, 0.115] });
+      s.add("dark", puck(0.043, 0.01), { at: [0, -0.461, 0.115] });
+      s.add("accent", coil(0.032, 0.013), { at: [0, -0.51, 0.175], rot: [0, HALF, 0] });
+      break;
+    case "flower": {
+      s.add("leaf", sausage(0.009, 0.26), stick(0.45, 0.1));
+      s.add("leaf", ball(0.03), { ...stick(0.45, 0.12), scale: [1.6, 0.5, 1] });
+      const top = stick(0.45, 0.27).at ?? [0, 0, 0];
+      for (let i = 0; i < 6; i++) {
+        const angle = (i / 6) * Math.PI * 2;
+        s.add("accent", ball(0.036), {
+          at: [top[0] + Math.cos(angle) * 0.045, top[1] + Math.sin(angle) * 0.045, top[2]],
+          scale: [1, 1, 0.6],
+        });
+      }
+      s.add("gold", ball(0.03), { at: [top[0], top[1], top[2] + 0.012] });
+      break;
+    }
+    case "balloon":
+      s.add("sole", sausage(0.005, 0.94), { at: [-0.14, -0.04, 0.02], rot: [0, 0, 0.296] });
+      s.add("accent", ball(0.17, 1.4), {
+        at: [-0.3, 0.58, 0.02],
+        rot: [0, 0, 0.296],
+        scale: [1, 1.16, 1],
+        lump: 0.004,
+      });
+      s.add("accent", cone(0.03, 0.04), { at: [-0.245, 0.39, 0.02], rot: [0, 0, 0.296] });
+      break;
+    default:
+      break;
+  }
+  const held = s.finish();
+  if (id !== "balloon") {
+    // Props are sculpted life-size, then enlarged about the grip so they read
+    // from across a room, the way a clay animator would cheat them.
+    for (const geometry of Object.values(held)) {
+      geometry.translate(-grip[0], -grip[1], -grip[2]);
+      geometry.scale(1.5, 1.5, 1.5);
+      geometry.translate(grip[0], grip[1], grip[2] + 0.03);
+    }
+  }
+  return held;
 }
 
 function sculptThigh(build: Build) {
@@ -972,6 +1063,7 @@ export function sculpt(doc: AvatarDoc): Sculpture {
     lids,
     torso: sculptTorso(doc, build),
     arm: sculptArm(doc, build),
+    held: sculptHeld(doc.held ?? "none"),
     thigh: sculptThigh(build),
     shin: sculptShin(build),
     foot: sculptFoot(),

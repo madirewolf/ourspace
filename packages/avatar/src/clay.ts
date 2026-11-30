@@ -122,6 +122,7 @@ export function makeClay(doc: AvatarDoc, dissolve: boolean): ClayMaterials {
     accent: clay(doc.accent ?? DEFAULT_ACCENT),
     mouth: clay(mix(doc.skin, "#6d1f33", 0.78)),
     blush: clay(mix(doc.skin, "#ff5578", 0.45)),
+    leaf: clay("#57a773"),
     gold: new THREE.MeshStandardMaterial({
       color: "#f2b84b",
       roughness: 0.38,
