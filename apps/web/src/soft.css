@@ -1066,3 +1066,128 @@ html[data-transition="fade"]::view-transition-new(root) {
   text-transform: none;
   letter-spacing: 0;
 }
+
+/* Sign-up: progress is clay beads on a thread; steps and crafts are paper swatches. */
+.progress {
+  gap: 10px;
+  background: transparent;
+  border-bottom: 2px dashed var(--stitch);
+}
+.progress .dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #eadbd3;
+  box-shadow: inset 0 -3px 0 rgba(74, 31, 43, 0.12);
+  transition: scale 200ms steps(3);
+}
+.progress .dot.filled {
+  background: var(--pink);
+  box-shadow:
+    inset 0 -3px 0 rgba(74, 31, 43, 0.22),
+    inset 3px 3px 0 rgba(255, 255, 255, 0.35);
+  scale: 1.15;
+}
+.progress .dot.filled:nth-child(3n + 2) {
+  background: var(--butter);
+}
+.progress .dot.filled:nth-child(3n) {
+  background: var(--mint);
+}
+.setup-preview-row {
+  gap: 14px;
+  border: 0;
+}
+.setup-preview-row span {
+  padding: 14px 14px 16px;
+  border: 0 !important;
+  color: var(--ink);
+  background: var(--butter);
+  font: 400 1.1rem var(--hand);
+  text-transform: none;
+  clip-path: var(--torn-a);
+  rotate: -1.5deg;
+}
+.setup-preview-row span:nth-child(2) {
+  background: #ffc2d4;
+  rotate: 1.2deg;
+  clip-path: var(--torn-b);
+}
+.setup-preview-row span:nth-child(3) {
+  background: var(--mint);
+  rotate: -0.6deg;
+}
+.setup-preview-row span:nth-child(4) {
+  background: #cdbdff;
+  rotate: 1.8deg;
+  clip-path: var(--torn-b);
+}
+.setup-preview-row b {
+  color: var(--ink);
+  font: 400 1.5rem var(--display);
+  margin-bottom: 2px;
+}
+.craft {
+  border: 0;
+  background-color: #fffaf2;
+  background-image: var(--paper-tex);
+  box-shadow:
+    0 6px 0 -2px rgba(122, 46, 52, 0.16),
+    0 12px 18px -12px rgba(122, 46, 52, 0.4);
+  transition:
+    rotate 160ms steps(3),
+    translate 160ms steps(3);
+}
+.craft:nth-child(odd) {
+  rotate: -0.8deg;
+}
+.craft:nth-child(even) {
+  rotate: 0.7deg;
+}
+.craft:hover {
+  translate: 0 -4px;
+}
+.craft.selected {
+  background-color: var(--butter);
+  background-image: var(--paper-tex);
+  rotate: -2deg;
+  translate: 0 -6px;
+}
+.craft.selected:nth-child(3n + 2) {
+  background-color: #ffc2d4;
+  rotate: 2deg;
+}
+.craft.selected:nth-child(3n) {
+  background-color: var(--mint);
+}
+/* A clay pin holds a chosen swatch. */
+.craft.selected::after {
+  content: "";
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--pink);
+  box-shadow:
+    inset -3px -4px 0 rgba(74, 31, 43, 0.22),
+    inset 3px 3px 0 rgba(255, 255, 255, 0.4),
+    0 5px 4px -2px rgba(74, 31, 43, 0.4);
+}
+.craft-emoji {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  top: 12px;
+  right: 12px;
+  border-radius: 46% 54% 50% 50% / 52% 48% 52% 48%;
+  background: #fff8ef;
+  box-shadow: inset 0 -4px 0 rgba(74, 31, 43, 0.1);
+  filter: none;
+}
+.craft-label {
+  font: 400 1.25rem var(--display);
+  text-transform: none;
+}
