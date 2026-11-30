@@ -178,8 +178,29 @@ export function AccountGateway({ profile, onCreate }: AccountGatewayProps) {
           </svg>
           <span>03</span>
           <h2>Press play.</h2>
-          <p>Pin a favorite song to your profile or take a whole playlist into the rave.</p>
+          <p>Pin a favorite song to your profile or take a whole playlist into your sound room.</p>
         </article>
+      </section>
+
+      <section className="gateway-promise" aria-labelledby="promise-title">
+        <div className="promise-note">
+          <span className="promise-pin" aria-hidden="true" />
+          <h2 id="promise-title">What we promise</h2>
+          <ul>
+            <li>You choose what you see. Nothing is pushed at you.</li>
+            <li>No endless feed and no tricks to keep you scrolling.</li>
+            <li>We do not sell or mine what you make or who you are.</li>
+            <li>The goal is real friends, the kind you meet in person.</li>
+          </ul>
+          <p className="promise-sign">made by hand, for people who make things</p>
+        </div>
+        <div className="promise-cta">
+          <h2>Your corner is waiting.</h2>
+          <p>It takes about two minutes, and every part can be changed later.</p>
+          <button className="btn primary gateway-cta" type="button" onClick={create}>
+            Create your space <span>↗</span>
+          </button>
+        </div>
       </section>
 
       {showLogin && (
