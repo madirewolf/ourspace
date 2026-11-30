@@ -8,7 +8,7 @@ import type { AvatarDoc } from "@ourspace/core";
  * One hidden renderer is shared by every thumbnail and made on first use.
  */
 
-export type ThumbFrame = "head" | "chest" | "figure";
+export type ThumbFrame = "head" | "chest" | "outfit" | "figure";
 
 const SIZE = 132;
 
@@ -58,6 +58,9 @@ export function renderThumb(doc: AvatarDoc, frame: ThumbFrame): string | null {
   } else if (frame === "chest") {
     s.camera.position.set(0, 1.12, 2.2);
     s.camera.lookAt(0, 1.04, 0);
+  } else if (frame === "outfit") {
+    s.camera.position.set(0, 0.98, 3.5);
+    s.camera.lookAt(0, 0.9, 0);
   } else {
     s.camera.position.set(0, 1.2, 4.9);
     s.camera.lookAt(0, 1.06, 0);

@@ -29,6 +29,8 @@ export interface AvatarDoc {
   eyeStyle?: string;
   cheeks?: string;
   facialHair?: string;
+  /** What is worn on top: jumper, tee, hoodie, overalls, dress. */
+  outfit?: string;
   /** Decoration on the jumper. */
   pattern?: string;
 }

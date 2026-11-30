@@ -12,6 +12,7 @@ import {
   HAIR_COLORS,
   HAIR_STYLES,
   MOUTHS,
+  OUTFITS,
   OUTFIT_COLORS,
   PATTERNS,
   randomAvatar,
@@ -40,6 +41,7 @@ const DEFAULTS = {
   cheeks: "blush",
   facialHair: "none",
   pattern: "buttons",
+  outfit: "jumper",
   hairStyle: "none",
   accessory: "none",
 } as const;
@@ -264,7 +266,8 @@ export function AvatarBuilder({ value, onChange }: AvatarBuilderProps) {
           )}
           {tab === "outfit" && (
             <>
-              {swatches("Jumper", "top", OUTFIT_COLORS)}
+              {choices("Top", "outfit", OUTFITS, "outfit")}
+              {swatches("Top color", "top", OUTFIT_COLORS)}
               {choices("Decoration", "pattern", PATTERNS, "chest")}
               {swatches("Decoration color", "accent", ACCENT_COLORS)}
               {swatches("Trousers", "bottom", OUTFIT_COLORS)}

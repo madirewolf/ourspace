@@ -15,6 +15,7 @@ export {
   CHEEKS,
   FACIAL_HAIR,
   PATTERNS,
+  OUTFITS,
   ACCENT_COLORS,
   randomAvatar,
   type CatalogEntry,

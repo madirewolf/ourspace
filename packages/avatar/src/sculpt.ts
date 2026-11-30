@@ -103,6 +103,19 @@ const coil = (r: number, tube: number, arc = Math.PI * 2) =>
 const dome = (r: number, theta: number) =>
   new THREE.SphereGeometry(r, 26, 14, 0, Math.PI * 2, 0, theta);
 const cone = (r: number, height: number) => new THREE.ConeGeometry(r, height, 12, 3);
+/** A pinched point of clay: fat at the base, drawn up to a soft tip. */
+const teardrop = (r: number, height: number) =>
+  new THREE.LatheGeometry(
+    new THREE.SplineCurve([
+      new THREE.Vector2(0.001, -height / 2),
+      new THREE.Vector2(r * 0.86, -height / 2 + r * 0.3),
+      new THREE.Vector2(r, -height / 2 + r),
+      new THREE.Vector2(r * 0.6, height * 0.1),
+      new THREE.Vector2(r * 0.24, height * 0.4),
+      new THREE.Vector2(0.001, height / 2),
+    ]).getPoints(14),
+    14,
+  );
 const puck = (r: number, height: number) => new THREE.CylinderGeometry(r, r, height, 18);
 
 class Sculptor {
@@ -187,6 +200,9 @@ export function buildOf(doc: AvatarDoc): Build {
 
 const TORSO_DEPTH = 0.8;
 
+/** Outfits whose sleeves stop above the elbow. */
+const SHORT_SLEEVES = new Set(["tee", "dress", "overalls"]);
+
 /** Torso radius at a height, before depth squash: a soft pear. */
 function torsoProfile(build: Build): THREE.Vector2[] {
   const b = build.belly;
@@ -224,9 +240,16 @@ function sculptTorso(doc: AvatarDoc, build: Build) {
     at: [0, 0.725, 0],
     scale: [0.236 * build.belly, 0.135, 0.236 * build.belly * TORSO_DEPTH],
   });
+  const outfit = doc.outfit ?? "jumper";
   // Rolled hem and collar: the jumper is a sheet of clay with its edges rolled.
   const hem = radiusAt(profile, 0.8);
-  s.add("top", coil(hem, 0.03), { at: [0, 0.8, 0], rot: [HALF, 0, 0], scale: [1, TORSO_DEPTH, 1] });
+  if (outfit !== "dress" && outfit !== "overalls") {
+    s.add("top", coil(hem, 0.03), {
+      at: [0, 0.8, 0],
+      rot: [HALF, 0, 0],
+      scale: [1, TORSO_DEPTH, 1],
+    });
+  }
   s.add("top", coil(0.1, 0.034), { at: [0, 1.372, 0], rot: [HALF, 0, 0] });
   s.add("skin", puck(0.076, 0.14), { at: [0, 1.41, 0] });
 
@@ -308,6 +331,56 @@ function sculptTorso(doc: AvatarDoc, build: Build) {
       break;
   }
 
+  if (outfit === "dress") {
+    // A skirt flared from the waist, its hem rolled.
+    const waist = radiusAt(profile, 0.92) + 0.006;
+    const flare = 0.33 * (0.6 + build.belly * 0.4);
+    const skirt = new THREE.SplineCurve([
+      new THREE.Vector2(flare, 0.47),
+      new THREE.Vector2(flare * 0.86, 0.62),
+      new THREE.Vector2(waist + 0.03, 0.82),
+      new THREE.Vector2(waist, 0.94),
+    ]).getPoints(12);
+    s.add("top", new THREE.LatheGeometry(skirt, 28), { scale: [1, 1, 0.9], lump: 0.008 });
+    s.add("top", coil(flare, 0.026), { at: [0, 0.47, 0], rot: [HALF, 0, 0], scale: [1, 0.9, 1] });
+  } else if (outfit === "overalls") {
+    // Dungarees in the trouser colour: a bib, two straps and two buttons.
+    const bib = new THREE.SplineCurve([
+      new THREE.Vector2(0.001, 0.65),
+      new THREE.Vector2(0.16 * build.belly, 0.665),
+      new THREE.Vector2(radiusAt(profile, 0.76) + 0.014, 0.76),
+      new THREE.Vector2(radiusAt(profile, 0.9) + 0.014, 0.9),
+      new THREE.Vector2(radiusAt(profile, 0.98) + 0.012, 0.98),
+    ]).getPoints(12);
+    s.add("bottom", new THREE.LatheGeometry(bib, 28), { scale: [1, 1, TORSO_DEPTH] });
+    s.add("bottom", coil(radiusAt(profile, 0.98) + 0.012, 0.022), {
+      at: [0, 0.98, 0],
+      rot: [HALF, 0, 0],
+      scale: [1, TORSO_DEPTH, 1],
+    });
+    s.add("bottom", ball(0.12), { ...onChest(0, 1.06, -0.035), scale: [1.2, 1.1, 0.5] });
+    for (const side of [1, -1]) {
+      const depth = radiusAt(profile, 1.16) * TORSO_DEPTH + 0.012;
+      s.add("bottom", coil(1, 0.024 / 0.19), {
+        at: [side * 0.105, 1.17, 0],
+        rot: [0, HALF, 0],
+        scale: [depth, 0.2, 0.42],
+      });
+      s.add("gold", ball(0.024), { ...onChest(side * 0.5, 1.13, 0.012), scale: [1, 1, 0.5] });
+    }
+  } else if (outfit === "hoodie") {
+    s.add("top", ball(0.19), {
+      at: [0, 1.35, -0.14],
+      scale: [1.2, 0.8, 0.75],
+      lump: 0.012,
+    });
+    s.add("top", ball(0.09), { ...onChest(0, 0.9, -0.03), scale: [1.6, 0.9, 0.5] });
+    for (const side of [1, -1]) {
+      s.add("sole", sausage(0.009, 0.1), { at: [side * 0.05, 1.27, 0.165], rot: [0.16, 0, 0] });
+      s.add("sole", ball(0.016), { at: [side * 0.05, 1.205, 0.176] });
+    }
+  }
+
   if (doc.accessory === "scarf") {
     s.add("accent", coil(0.125, 0.062), { at: [0, 1.4, 0.005], rot: [HALF, 0, 0], lump: 0.006 });
     s.add("accent", sausage(0.055, 0.2), { at: [0.1, 1.24, 0.19], rot: [0.12, 0, -0.14] });
@@ -318,12 +391,21 @@ function sculptTorso(doc: AvatarDoc, build: Build) {
   return s.finish();
 }
 
-function sculptArm(build: Build) {
+function sculptArm(doc: AvatarDoc, build: Build) {
   const r = 0.078 * build.limb;
-  return new Sculptor()
-    .add("top", ball(r * 1.08), { at: [0, -0.03, 0] })
-    .add("top", sausage(r, 0.27), { at: [0, -0.2, 0], lump: 0.004 })
-    .add("top", coil(r * 0.9, 0.027), { at: [0, -0.395, 0], rot: [HALF, 0, 0] })
+  const s = new Sculptor().add("top", ball(r * 1.08), { at: [0, -0.03, 0] });
+  if (SHORT_SLEEVES.has(doc.outfit ?? "jumper")) {
+    s.add("top", sausage(r, 0.07), { at: [0, -0.1, 0] })
+      .add("top", coil(r * 0.9, 0.025), { at: [0, -0.175, 0], rot: [HALF, 0, 0] })
+      .add("skin", sausage(r * 0.84, 0.24), { at: [0, -0.3, 0], lump: 0.004 });
+  } else {
+    s.add("top", sausage(r, 0.27), { at: [0, -0.2, 0], lump: 0.004 }).add(
+      "top",
+      coil(r * 0.9, 0.027),
+      { at: [0, -0.395, 0], rot: [HALF, 0, 0] },
+    );
+  }
+  return s
     .add("skin", ball(0.086), { at: [0, -0.5, 0], scale: [0.95, 1.06, 1], lump: 0.004 })
     .add("skin", ball(0.035), { at: [0, -0.49, 0.078] })
     .finish();
@@ -412,8 +494,8 @@ function sculptHair(s: Sculptor, style: string) {
         [3.14, 0.25, 0.22],
       ];
       for (const [yaw, pitch, height] of spikes) {
-        s.add("hair", cone(0.095, height), {
-          on: [yaw, pitch, R + height * 0.36],
+        s.add("hair", teardrop(0.1, height * 1.25), {
+          on: [yaw, pitch, R + height * 0.42],
           rot: [HALF, 0, 0],
           lump: 0.006,
         });
@@ -889,7 +971,7 @@ export function sculpt(doc: AvatarDoc): Sculpture {
     head,
     lids,
     torso: sculptTorso(doc, build),
-    arm: sculptArm(build),
+    arm: sculptArm(doc, build),
     thigh: sculptThigh(build),
     shin: sculptShin(build),
     foot: sculptFoot(),

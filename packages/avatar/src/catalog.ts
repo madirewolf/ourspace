@@ -142,6 +142,14 @@ export const FACIAL_HAIR: readonly CatalogEntry[] = [
   { id: "beard", label: "Beard" },
 ];
 
+export const OUTFITS: readonly CatalogEntry[] = [
+  { id: "jumper", label: "Jumper" },
+  { id: "tee", label: "Tee" },
+  { id: "hoodie", label: "Hoodie" },
+  { id: "overalls", label: "Overalls" },
+  { id: "dress", label: "Dress" },
+];
+
 export const PATTERNS: readonly CatalogEntry[] = [
   { id: "buttons", label: "Buttons" },
   { id: "plain", label: "Plain" },
@@ -195,5 +203,6 @@ export function randomAvatar(rng: Rng): AvatarDoc {
     // Most faces are bare, so facial hair is the rarer roll.
     facialHair: rng() < 0.25 ? pick(rng, FACIAL_HAIR).id : "none",
     pattern: pick(rng, PATTERNS).id,
+    outfit: pick(rng, OUTFITS).id,
   };
 }
