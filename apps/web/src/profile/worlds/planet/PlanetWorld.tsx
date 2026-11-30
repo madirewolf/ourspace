@@ -7,6 +7,7 @@ import { createRng } from "@ourspace/core";
 import { clayRoom, type RoomPalette } from "../../../art/palette";
 import { glowTexture } from "../../../components/glowTexture";
 import { Prewarm } from "../../../components/Prewarm";
+import { Boil } from "../TourWorld";
 import { PlaceSpot, useDisposable } from "../Landmarks";
 import type { WorldSceneProps } from "../types";
 import { chartPlanet, landAt, PLANET, type Continent, type Vec3 } from "./planetLayout";
@@ -90,6 +91,7 @@ export default function PlanetWorld(props: WorldSceneProps) {
         <Keeper profile={profile} speech={speech} />
         <Moon palette={palette} still={reducedMotion} />
         <Framing focused={Boolean(focusedContinent)} />
+        <Boil still={props.reducedMotion} />
         <Prewarm onReady={handleWarm} onShown={props.onShown} />
       </Canvas>
       <p className="world-hint" aria-hidden="true">

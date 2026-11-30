@@ -32,7 +32,7 @@ export default function TrainWorld(props: WorldSceneProps) {
         eye: [x + 0.3, 1.45, 1.0],
         target: [x, 1.1, -2.2],
         heading: Math.PI,
-        host: k === 0 ? [x + 0.2, 0.05, -0.6] : [x + 1.7, 0.05, -0.4],
+        host: [x - 2.1, 0.05, -0.5],
       });
     }
     return list;

@@ -45,8 +45,8 @@ export default function RiverWorld(props: WorldSceneProps) {
       className="river-scene"
       stops={stops}
       fov={58}
-      pace={0.55}
-      glide={8.5}
+      pace={0.7}
+      glide={6.5}
       cruise={0.7}
       linger={7500}
       verbs={{
@@ -457,6 +457,11 @@ function Island({
   const facing = Math.atan2(course[0] - x, course[2] - z);
   const r = entry.radius;
   const shadow = useMemo(() => glowTexture(), []);
+  const felt = useDisposable(() => {
+    const made = weaveTexture();
+    made.repeat.set(2, 1);
+    return made;
+  }, []);
   const stretch = stretchOf(z);
   const sand = useMemo(
     () => mix(stretch.trees === "pine" ? "#dfe4ea" : "#e7cf9b", palette.wall, 0.15),
@@ -477,11 +482,11 @@ function Island({
       </mesh>
       <mesh position={[0, 0.12, 0]}>
         <cylinderGeometry args={[r, r * 1.12, 0.5, 9]} />
-        <meshStandardMaterial color={sand} roughness={1} flatShading />
+        <meshStandardMaterial color={sand} map={felt} roughness={1} flatShading />
       </mesh>
       <mesh position={[0.1, 0.42, -0.05]}>
         <cylinderGeometry args={[r * 0.8, r * 0.92, 0.22, 8]} />
-        <meshStandardMaterial color={grass} roughness={1} flatShading />
+        <meshStandardMaterial color={grass} map={felt} roughness={1} flatShading />
       </mesh>
       <mesh position={[r * 0.75, 0.35, r * 0.4]} rotation={[0.3, 1, 0.2]}>
         <dodecahedronGeometry args={[0.32, 0]} />

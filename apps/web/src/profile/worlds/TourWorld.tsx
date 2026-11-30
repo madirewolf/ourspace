@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { Avatar } from "@ourspace/avatar";
+import { boilingTextures } from "../room/roomArt";
 import { Prewarm } from "../../components/Prewarm";
 import type { WorldSceneProps } from "./types";
 import type { WorldPlace } from "./places";
@@ -173,7 +174,7 @@ export function TourWorld(props: TourWorldProps) {
           stop={stop}
           focused={focusIndex >= 0}
           pace={props.pace ?? 1.6}
-          glide={props.glide ?? 7}
+          glide={props.glide ?? 5.5}
           cruise={props.cruise ?? 0.3}
           pullback={props.pullback ?? true}
           reducedMotion={reducedMotion}
@@ -181,6 +182,7 @@ export function TourWorld(props: TourWorldProps) {
         >
           {props.rider?.(tour)}
         </Rig>
+        <Boil still={reducedMotion} />
         <Prewarm onReady={handleWarm} onShown={handleShown} />
       </Canvas>
 
@@ -283,9 +285,29 @@ const scratch = {
   up: new THREE.Vector3(0, 1, 0),
 };
 
-/** Slow out, slow in: no lurch at the start, no snap at the end. */
+/**
+ * Stop-motion boil: about eight times a second every cloth texture in the
+ * scene shifts by a hair, the way felt and yarn twitch between frames of a
+ * hand-animated film. Off for reduced motion.
+ */
+export function Boil({ still }: { still: boolean }) {
+  const clock = useRef(0);
+  useFrame((_, delta) => {
+    if (still) return;
+    clock.current += delta;
+    if (clock.current < 0.125) return;
+    clock.current = 0;
+    boilingTextures.forEach((texture) => {
+      texture.rotation = (Math.random() - 0.5) * 0.005;
+    });
+  });
+  return null;
+}
+
+/** Slow out, slow in (quintic): no lurch at the start, no snap at the end. */
 function ease(t: number): number {
-  return 0.5 - Math.cos(Math.PI * Math.min(1, Math.max(0, t))) / 2;
+  const x = Math.min(1, Math.max(0, t));
+  return x * x * x * (x * (x * 6 - 15) + 10);
 }
 
 function usePointer(reducedMotion: boolean) {
@@ -336,6 +358,14 @@ function Rig({
   const reported = useRef(-1);
   const offset = useRef({ x: 0, y: 0 });
   const pointer = usePointer(reducedMotion);
+  // A soft follower on top of the planned path, like a camera on a fluid head:
+  // a change of plan mid-glide bends the move instead of jerking it.
+  const shot = useRef({
+    eye: new THREE.Vector3(...pose.eye),
+    look: new THREE.Vector3(...pose.target),
+    lean: { x: 0, y: 0 },
+    lift: 0,
+  });
   // One glide per stop: where it set off from, when, and for how long.
   const trip = useRef({
     pose,
@@ -371,11 +401,14 @@ function Rig({
         eye.current.distanceTo(goalEye),
         look.current.distanceTo(goalTarget) * 0.5,
       );
-      run.length = Math.min(glide, Math.max(1.6, 1.2 + distance / (pace * 1.6)));
+      run.length = Math.min(glide, Math.max(1.4, 1 + distance / (pace * 1.8)));
+      // Open worlds crane up a touch over longer moves; enclosed ones stay level.
+      shot.current.lift = pullback ? Math.min(0.9, distance * 0.045) : 0;
     }
     const progress = reducedMotion || run.start < 0 ? 1 : (now - run.start) / run.length;
     const e = ease(progress);
     eye.current.copy(run.fromEye).lerp(goalEye, e);
+    eye.current.y += Math.sin(Math.PI * Math.min(1, progress)) * shot.current.lift;
     look.current.copy(run.fromLook).lerp(goalTarget, e);
     // Mid-glide, gaze drifts toward where you are heading, then settles on the stop.
     const swing = Math.sin(Math.PI * Math.min(1, progress)) * cruise;
@@ -394,17 +427,27 @@ function Rig({
       onArrive(stop);
     }
 
-    camera.position.copy(eye.current);
-    // Gentle bob, and a lean toward the pointer.
+    const view = shot.current;
+    const follow = reducedMotion ? 1 : 1 - Math.exp(-7 * dt);
+    view.eye.lerp(eye.current, follow);
+    view.look.lerp(look.current, follow);
+    camera.position.copy(view.eye);
+    // A slow breath, and an unhurried lean toward the pointer.
     const t = state.clock.elapsedTime;
-    if (!reducedMotion) camera.position.y += Math.sin(t * 1.3) * 0.03;
-    scratch.look.copy(look.current);
+    if (!reducedMotion) {
+      camera.position.y += Math.sin(t * 0.7) * 0.025;
+      camera.position.x += Math.sin(t * 0.43) * 0.015;
+    }
+    const lean = 1 - Math.exp(-2.2 * dt);
+    view.lean.x += (pointer.current.x - view.lean.x) * lean;
+    view.lean.y += (pointer.current.y - view.lean.y) * lean;
+    scratch.look.copy(view.look);
     scratch.dir.copy(scratch.look).sub(camera.position);
     const distance = scratch.dir.length();
     scratch.right.crossVectors(scratch.dir.normalize(), scratch.up).normalize();
     scratch.look
-      .addScaledVector(scratch.right, pointer.current.x * distance * 0.12)
-      .addScaledVector(scratch.up, -pointer.current.y * distance * 0.06);
+      .addScaledVector(scratch.right, view.lean.x * distance * 0.08)
+      .addScaledVector(scratch.up, -view.lean.y * distance * 0.04);
     camera.lookAt(scratch.look);
 
     // Slide the subject clear of the detail sheet: left on wide screens, up on tall ones.
@@ -431,7 +474,7 @@ function Rig({
     while (turn < -Math.PI) turn += Math.PI * 2;
     yaw.current += turn * k;
     if (rider.current) {
-      rider.current.position.copy(eye.current);
+      rider.current.position.copy(view.eye);
       rider.current.rotation.set(0, yaw.current, 0);
     }
   });
