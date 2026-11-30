@@ -375,3 +375,66 @@ export function Scraps({
     </instancedMesh>
   );
 }
+
+const MOTES = 46;
+
+/**
+ * Flecks of paper adrift in the room's air, so the space between the walls
+ * has layers too. They drift and tumble in stop-motion steps (8 a second).
+ */
+export function Motes({ length, colors }: { length: number; colors: string[] }) {
+  const mesh = useRef<THREE.InstancedMesh>(null);
+  const geometry = useMemo(() => new THREE.PlaneGeometry(0.06, 0.045), []);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  const motes = useMemo(() => {
+    const rng = createRng("ourspace:gallery:motes");
+    return Array.from({ length: MOTES }, () => ({
+      x: (rng() - 0.5) * 6.4,
+      y: 0.5 + rng() * 2.6,
+      z: 0.6 - rng() * length,
+      phase: rng() * 20,
+      speed: 0.4 + rng() * 0.7,
+      size: 0.5 + rng() * 0.8,
+    }));
+  }, [length]);
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+  const tick = useRef(-1);
+  useEffect(() => {
+    const target = mesh.current;
+    if (!target) return;
+    const color = new THREE.Color();
+    for (let index = 0; index < MOTES; index++) {
+      color.set(index % 3 === 0 ? "#fffdf6" : (colors[index % colors.length] ?? "#ffffff"));
+      target.setColorAt(index, color);
+    }
+    if (target.instanceColor) target.instanceColor.needsUpdate = true;
+  }, [colors]);
+  useFrame(({ clock }) => {
+    const now = Math.floor(clock.elapsedTime * 8);
+    if (now === tick.current) return;
+    tick.current = now;
+    const target = mesh.current;
+    if (!target) return;
+    const t = now / 8;
+    motes.forEach((mote, index) => {
+      const drift = t * mote.speed + mote.phase;
+      // Slowly sinking, wrapping back to the top like dust in a sunbeam.
+      const fall = (((mote.y - t * 0.035 * mote.speed) % 2.8) + 2.8) % 2.8;
+      dummy.position.set(
+        mote.x + 0.22 * Math.sin(drift * 0.6),
+        0.4 + fall,
+        mote.z + 0.18 * Math.cos(drift * 0.45),
+      );
+      dummy.rotation.set(drift * 0.8, drift * 0.5, drift * 0.3);
+      dummy.scale.setScalar(mote.size);
+      dummy.updateMatrix();
+      target.setMatrixAt(index, dummy.matrix);
+    });
+    target.instanceMatrix.needsUpdate = true;
+  });
+  return (
+    <instancedMesh ref={mesh} args={[geometry, undefined, MOTES]} frustumCulled={false}>
+      <meshStandardMaterial roughness={1} side={THREE.DoubleSide} />
+    </instancedMesh>
+  );
+}
