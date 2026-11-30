@@ -1213,3 +1213,62 @@ html[data-transition="fade"]::view-transition-new(root) {
     animation: none;
   }
 }
+
+/* Profile editor: adding a thing is picking a paper tab; the avatar stands in a cut-out window. */
+.add-module-button {
+  padding: 10px 14px 12px;
+  border: 0;
+  color: var(--ink);
+  background-color: var(--butter);
+  background-image: var(--paper-tex);
+  clip-path: polygon(0 8%, 6% 0, 94% 4%, 100% 0, 98% 92%, 100% 100%, 5% 96%, 0 100%);
+  rotate: -1.5deg;
+  transition:
+    translate 160ms steps(3),
+    rotate 160ms steps(3);
+}
+.add-module-button:nth-child(2n) {
+  background-color: #ffc2d4;
+  rotate: 1.5deg;
+}
+.add-module-button:nth-child(3n) {
+  background-color: var(--mint);
+}
+.add-module-button:nth-child(5n) {
+  background-color: #cdbdff;
+}
+.add-module-button:hover {
+  translate: 0 -5px;
+  rotate: 0deg;
+}
+.add-module-button b {
+  color: var(--ink);
+  background: rgba(255, 248, 239, 0.7);
+  border-radius: 999px;
+  padding: 4px 7px;
+}
+.add-module-button span {
+  font: 400 1.05rem var(--hand);
+}
+.add-module .builder-label {
+  font: 400 1.5rem var(--display);
+  color: var(--ink);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.profile-avatar {
+  border: 0;
+  border-radius: 46% 54% 50% 50% / 8% 8% 6% 6%;
+  background:
+    radial-gradient(circle at 50% 38%, rgba(255, 255, 255, 0.75), transparent 46%),
+    var(--mint);
+  box-shadow:
+    inset 0 6px 0 rgba(74, 31, 43, 0.12),
+    inset 0 -8px 0 rgba(255, 255, 255, 0.35);
+}
+.profile-avatar::after {
+  content: "that's you";
+  color: var(--ink);
+  font: 400 1rem var(--hand);
+  rotate: -3deg;
+}
