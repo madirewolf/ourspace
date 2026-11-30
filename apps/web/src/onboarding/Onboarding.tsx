@@ -156,7 +156,9 @@ export function Onboarding({
           our<span>space</span>
           <i>★</i>
         </button>
-        <span>moving in, step {String(stepIndex + 1).padStart(2, "0")}</span>
+        <span>
+          {stepIndex === 0 ? "moving in" : `moving in, step ${stepIndex} of ${STEPS.length - 1}`}
+        </span>
       </nav>
       <div className="onboarding-card">
         <div className="progress" aria-label={`Step ${stepIndex + 1} of ${STEPS.length}`}>
@@ -314,7 +316,7 @@ export function Onboarding({
                 </label>
                 <label className="field">
                   <span>
-                    Direct audio URL <small>(optional)</small>
+                    Link to the song file <small>(optional)</small>
                   </span>
                   <input
                     type="url"
@@ -324,8 +326,8 @@ export function Onboarding({
                   />
                 </label>
                 <p className="field-note">
-                  This becomes your profile song and the first track in your rave room. Browser
-                  autoplay rules may ask visitors to press play.
+                  This becomes your profile song and the first track in your sound room. No link
+                  yet? Skip it and upload a song later.
                 </p>
               </div>
             </div>

@@ -1,0 +1,335 @@
+/*
+ * The avatar workshop: a clay figure on a paper card, and a bench of choices
+ * beside it. Every choice shows a picture of this very person wearing it.
+ * Uses the soft things tokens (paper, lump, hand and display type).
+ */
+
+.clay-builder {
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+  gap: 34px;
+  align-items: start;
+}
+
+/* The card the figure stands on */
+.cb-stage {
+  position: sticky;
+  top: 18px;
+  padding: 18px 16px 16px;
+  background:
+    radial-gradient(ellipse 62% 40% at 50% 46%, rgba(255, 255, 255, 0.85), transparent 70%),
+    var(--paper-tex), linear-gradient(170deg, #fff3e2, #ffe3d3 70%, #ffd6cc);
+  border-radius: 26px 22px 28px 23px / 23px 28px 22px 26px;
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.6),
+    0 10px 0 var(--clay-shadow),
+    0 22px 30px -18px rgba(74, 31, 43, 0.35);
+  transform: rotate(-0.8deg) translate(calc(var(--px, 0) * 3px), calc(var(--py, 0) * 3px));
+  animation: wobble 1.5s steps(1, end) infinite;
+}
+.cb-stage::after {
+  /* stitched edge */
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border: 2px dashed var(--stitch);
+  border-radius: 20px 17px 22px 18px / 18px 22px 17px 20px;
+  pointer-events: none;
+}
+.cb-tape {
+  position: absolute;
+  z-index: 2;
+  top: -13px;
+  left: 50%;
+  padding: 4px 22px 5px;
+  transform: translateX(-50%) rotate(-3deg);
+  background:
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.35) 0 6px, transparent 6px 12px),
+    var(--butter);
+  color: var(--ink);
+  font: 1.02rem/1 var(--hand);
+  white-space: nowrap;
+  clip-path: polygon(0 12%, 4% 0, 8% 14%, 100% 0, 97% 52%, 100% 100%, 5% 92%, 2% 100%, 0 60%);
+  box-shadow: 0 2px 0 rgba(74, 31, 43, 0.18);
+}
+.cb-canvas {
+  position: relative;
+  z-index: 1;
+  height: 390px;
+}
+.cb-canvas canvas {
+  display: block;
+}
+.cb-canvas:active {
+  cursor: grabbing;
+}
+.cb-hint {
+  position: relative;
+  z-index: 1;
+  margin: 2px 0 10px;
+  text-align: center;
+  color: var(--muted);
+  font: 0.95rem/1 var(--hand);
+}
+.cb-stage-actions {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.cb-stage-actions .btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* The bench of choices */
+.cb-bench {
+  min-width: 0;
+}
+.cb-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+.cb-tab {
+  padding: 9px 18px 10px;
+  border: 0;
+  border-radius: 20px 17px 21px 16px / 17px 21px 16px 20px;
+  background: var(--panel-2);
+  color: var(--muted);
+  font: 1.02rem/1 var(--display);
+  cursor: pointer;
+  box-shadow:
+    inset -3px -4px 0 rgba(74, 31, 43, 0.07),
+    inset 3px 3px 0 rgba(255, 255, 255, 0.6),
+    0 4px 0 var(--clay-shadow);
+  transition: transform 120ms steps(2, end);
+}
+.cb-tab:hover {
+  transform: translateY(-2px) rotate(-1.5deg);
+  color: var(--ink);
+}
+.cb-tab.selected {
+  background: var(--pink);
+  color: #fff8ef;
+  transform: translateY(3px) rotate(1deg);
+  box-shadow:
+    inset -3px -4px 0 rgba(74, 31, 43, 0.14),
+    inset 3px 3px 0 rgba(255, 255, 255, 0.35),
+    0 1px 0 var(--clay-shadow);
+}
+.cb-tab:focus-visible,
+.cb-choice:focus-visible,
+.cb-swatch:focus-visible,
+.cb-mix:focus-within {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.cb-panel {
+  animation: cb-arrive 260ms steps(4, end);
+}
+@keyframes cb-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.cb-row {
+  margin-bottom: 22px;
+}
+.cb-label {
+  display: block;
+  margin-bottom: 10px;
+  color: var(--ink);
+  font: 1.12rem/1 var(--hand);
+}
+
+/* Picture choices */
+.cb-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 10px;
+}
+.cb-choice {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 6px 4px 8px;
+  border: 0;
+  border-radius: 18px 15px 19px 14px / 15px 19px 14px 18px;
+  background: var(--paper) var(--paper-tex);
+  color: var(--muted);
+  cursor: pointer;
+  box-shadow:
+    inset 0 0 0 1.5px rgba(74, 31, 43, 0.08),
+    0 4px 0 var(--clay-shadow);
+  transition: transform 140ms steps(2, end);
+}
+.cb-choice:nth-child(3n + 1) {
+  rotate: -0.8deg;
+}
+.cb-choice:nth-child(3n) {
+  rotate: 0.9deg;
+}
+.cb-choice:hover {
+  transform: translateY(-3px);
+  color: var(--ink);
+}
+.cb-choice.selected {
+  background: var(--butter) var(--paper-tex);
+  color: var(--ink);
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 0 0 3px #fff8ef,
+    0 0 0 3px var(--pink),
+    0 3px 0 3px var(--clay-shadow);
+}
+.cb-thumb {
+  display: block;
+  width: 100%;
+  max-width: 88px;
+  aspect-ratio: 1;
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% 60%, rgba(255, 255, 255, 0.9), transparent 68%);
+}
+.cb-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: cb-arrive 200ms steps(3, end);
+}
+.cb-choice-label {
+  font: 700 0.74rem/1.1 var(--label);
+  text-align: center;
+}
+
+/* Lumps of colored clay */
+.cb-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 11px;
+}
+.cb-swatch {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 52% 48% 55% 45% / 47% 54% 46% 53%;
+  cursor: pointer;
+  box-shadow:
+    inset -5px -6px 0 rgba(74, 31, 43, 0.13),
+    inset 4px 4px 0 rgba(255, 255, 255, 0.4),
+    0 4px 0 var(--clay-shadow);
+  transition: transform 120ms steps(2, end);
+}
+.cb-swatch:nth-child(3n) {
+  border-radius: 46% 54% 48% 52% / 55% 45% 53% 47%;
+}
+.cb-swatch:nth-child(4n + 1) {
+  border-radius: 55% 45% 50% 50% / 50% 52% 48% 50%;
+}
+.cb-swatch:hover {
+  transform: translateY(-3px) scale(1.06);
+}
+.cb-swatch.selected {
+  transform: translateY(1px) scale(1.12);
+  box-shadow:
+    inset -5px -6px 0 rgba(74, 31, 43, 0.13),
+    inset 4px 4px 0 rgba(255, 255, 255, 0.4),
+    0 0 0 3px #fff8ef,
+    0 0 0 6px var(--pink);
+}
+.cb-mix {
+  display: grid;
+  place-items: center;
+  background: conic-gradient(from 40deg, #ff5c8a, #ffd36e, #7fd6b8, #5a7fd6, #b79cf5, #ff5c8a);
+  color: #fff8ef;
+  font: 1.3rem/1 var(--display);
+  text-shadow: 0 1px 0 rgba(74, 31, 43, 0.4);
+}
+.cb-mix input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+@media (max-width: 900px) {
+  .clay-builder {
+    grid-template-columns: minmax(230px, 290px) minmax(0, 1fr);
+    gap: 22px;
+  }
+  .cb-canvas {
+    height: 340px;
+  }
+}
+
+@media (max-width: 640px) {
+  /* A plain block, so the figure can stay pinned while the choices scroll. */
+  .clay-builder {
+    display: block;
+  }
+  .cb-stage {
+    top: 8px;
+    z-index: 5;
+    margin-bottom: 18px;
+    padding: 12px 10px 10px;
+  }
+  .cb-canvas {
+    height: 230px;
+  }
+  .cb-hint {
+    display: none;
+  }
+  .cb-stage-actions {
+    position: absolute;
+    right: 14px;
+    bottom: 14px;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .cb-tabs {
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin: 0 -4px 16px;
+    padding: 4px 4px 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .cb-tab {
+    flex: none;
+    padding: 9px 14px 10px;
+  }
+  .cb-choices {
+    grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+    gap: 8px;
+  }
+  .cb-swatch {
+    width: 42px;
+    height: 42px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cb-stage,
+  .cb-panel,
+  .cb-thumb img {
+    animation: none;
+  }
+}
+
+/*
+ * The sign-up card hides its overflow, which would stop the figure staying
+ * pinned. Clipping looks the same and lets it stick.
+ */
+.onboarding-card:has(.clay-builder) {
+  overflow: clip;
+}

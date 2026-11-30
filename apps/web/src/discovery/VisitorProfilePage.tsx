@@ -12,6 +12,7 @@ import { useNavigate } from "../navigation";
 import { ShareLinkButton } from "../components/ShareLinkButton";
 import { useDocumentTitle } from "../components/useDocumentTitle";
 import { useApp } from "../store";
+import { readableOn } from "../art/palette";
 import { useArtPalette } from "../art/useArtPalette";
 import { useBackdropPalette } from "../components/SoftBackdrop";
 import { RoomHero, useProfileView } from "../profile/room/RoomHero";
@@ -94,7 +95,10 @@ export function VisitorProfilePage({ username }: { username: string }) {
   );
 
   return (
-    <div className="visitor-shell" style={{ ["--accent" as string]: accent }}>
+    <div
+      className="visitor-shell"
+      style={{ ["--accent" as string]: accent, ["--on-accent" as string]: readableOn(accent) }}
+    >
       <nav className="visitor-nav">
         <button type="button" className="visitor-back" onClick={leave}>
           {hasOwnSpace ? "← Back to orbit" : "← ourspace"}
@@ -118,7 +122,9 @@ export function VisitorProfilePage({ username }: { username: string }) {
           onEnter={enterModule}
           onRead={(module) => scrollToModule(module.id)}
         >
-          <div className="profile-kicker">the world of {/^[aeiou]/i.test(creator.vibe) ? "an" : "a"} {creator.vibe.toLowerCase()}</div>
+          <div className="profile-kicker">
+            the world of {/^[aeiou]/i.test(creator.vibe) ? "an" : "a"} {creator.vibe.toLowerCase()}
+          </div>
           <h1 className="display">{profile.name}</h1>
           <div className="preview-crafts craft-tags">
             {profile.crafts.map((craft) => (
@@ -153,7 +159,10 @@ export function VisitorProfilePage({ username }: { username: string }) {
               <AvatarStage doc={profile.avatar} turntable />
             </div>
             <div className="visitor-identity">
-              <div className="profile-kicker">the world of {/^[aeiou]/i.test(creator.vibe) ? "an" : "a"} {creator.vibe.toLowerCase()}</div>
+              <div className="profile-kicker">
+                the world of {/^[aeiou]/i.test(creator.vibe) ? "an" : "a"}{" "}
+                {creator.vibe.toLowerCase()}
+              </div>
               <h1 className="display">{profile.name}</h1>
               <div className="username">@{profile.username}</div>
               <p>{profile.about}</p>
@@ -189,7 +198,7 @@ export function VisitorProfilePage({ username }: { username: string }) {
               <small>playing in this world</small>
               <strong>{favorite.track.title}</strong>
             </div>
-            <span className="track-missing">signal preview · audio not attached</span>
+            <span className="track-missing">a preview, no sound attached yet</span>
             <button
               type="button"
               className="btn tiny"
@@ -203,8 +212,10 @@ export function VisitorProfilePage({ username }: { username: string }) {
         )}
 
         <div className="visitor-module-count">
-          <span>INSIDE @{profile.username}</span>
-          <b>{String(profile.modules.length).padStart(2, "0")} ROOMS</b>
+          <span>inside @{profile.username}</span>
+          <b>
+            {profile.modules.length} {profile.modules.length === 1 ? "thing" : "things"}
+          </b>
         </div>
         {profile.modules.map((module, index) => (
           <section
@@ -256,7 +267,7 @@ export function VisitorProfilePage({ username }: { username: string }) {
                         {track.title}
                         {track.id === module.favoriteTrackId && <small>PROFILE SONG</small>}
                       </span>
-                      <span className="track-missing">remote signal</span>
+                      <span className="track-missing">theirs to play</span>
                     </li>
                   ))}
                 </ul>
@@ -268,7 +279,7 @@ export function VisitorProfilePage({ username }: { username: string }) {
                       setScreen({ name: "visitorRave", username, moduleId: module.id })
                     }
                   >
-                    Enter their rave ↗
+                    Enter their sound room ↗
                   </button>
                 </div>
               </>
@@ -302,7 +313,7 @@ export function VisitorProfilePage({ username }: { username: string }) {
 
         <footer className="visitor-footer">
           <button type="button" onClick={leave}>
-            {hasOwnSpace ? "← keep exploring the constellation" : "← make a space of your own"}
+            {hasOwnSpace ? "← keep wandering" : "← make a space of your own"}
           </button>
           <span>you visited @{profile.username} without changing a thing</span>
         </footer>

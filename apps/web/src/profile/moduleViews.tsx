@@ -241,7 +241,7 @@ export function MusicView({ module, editing }: { module: MusicModule; editing: b
           className="btn primary"
           onClick={() => setScreen({ name: "rave", moduleId: module.id })}
         >
-          Enter the rave ↗
+          Enter the sound room ↗
         </button>
         {editing && (
           <button type="button" className="btn small" onClick={open}>
@@ -279,7 +279,7 @@ export function MusicView({ module, editing }: { module: MusicModule; editing: b
           <p className="module-notice quiet">
             {cloudEnabled
               ? "Uploaded songs are saved to your account."
-              : "Uploaded files stay for this session until real accounts arrive."}{" "}
+              : "Uploaded songs play until you close this tab. Saving them comes with accounts."}{" "}
             ★ marks the song that plays on your profile.
           </p>
         </div>
