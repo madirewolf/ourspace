@@ -181,7 +181,11 @@ export function ProfilePage() {
           )}
           {profile.about && <p className="about">{profile.about}</p>}
           <div className="room-tools">
-            <button type="button" className="btn small primary" onClick={() => setEditing(true)}>
+            <button
+              type="button"
+              className="btn small primary"
+              onClick={() => withTransition(() => setEditing(true))}
+            >
               ✎ Edit space
             </button>
             {cloudEnabled && (
@@ -245,7 +249,9 @@ export function ProfilePage() {
               <button
                 type="button"
                 className="btn small primary"
-                onClick={() => setEditing(!editing)}
+                onClick={() =>
+                  withTransition(() => setEditing(!editing), editing ? "back" : "fade")
+                }
               >
                 {editing ? "✓ Publish changes" : "✎ Edit space"}
               </button>

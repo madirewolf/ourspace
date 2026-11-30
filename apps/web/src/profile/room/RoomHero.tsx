@@ -11,6 +11,7 @@ import {
 import type { ModuleDoc, ProfileDoc } from "@ourspace/core";
 import type { RoomPalette } from "../../art/palette";
 import { furnish } from "./roomLayout";
+import { withTransition } from "../../navigation";
 
 const ProfileRoom = lazy(() => import("./ProfileRoom").then((m) => ({ default: m.ProfileRoom })));
 
@@ -38,7 +39,8 @@ export function useProfileView(): [ProfileView, (view: ProfileView) => void, boo
     }
   });
   const choose = useCallback((next: ProfileView) => {
-    setView(next);
+    // The page is turned over like a sheet (motion/kinds.ts).
+    withTransition(() => setView(next), "flip");
     try {
       window.localStorage.setItem(VIEW_KEY, next);
     } catch {
