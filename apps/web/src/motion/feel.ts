@@ -120,6 +120,37 @@ function ghostOf(target: EventTarget | null): (() => void) | null {
   };
 }
 
+/**
+ * Reordering: the cards slide past each other to their new places, like
+ * sheets being re-dealt, instead of jumping. Measured on press, played after.
+ */
+const MOVER = "[aria-label^='Move']";
+
+function reshuffle(target: EventTarget | null): (() => void) | null {
+  if (!(target instanceof Element)) return null;
+  const list = target.closest(MOVER)?.closest(".module")?.parentElement;
+  if (!list) return null;
+  const before = new Map<Element, number>();
+  for (const card of list.querySelectorAll(":scope > .module")) {
+    before.set(card, card.getBoundingClientRect().top);
+  }
+  return () => {
+    for (const [card, top] of before) {
+      if (!card.isConnected) continue;
+      const moved = top - card.getBoundingClientRect().top;
+      if (Math.abs(moved) < 2) continue;
+      card.animate(
+        [
+          { translate: `0 ${moved}px`, rotate: `${moved > 0 ? -1.6 : 1.6}deg`, zIndex: 3 },
+          { translate: "0 0", rotate: "0deg", zIndex: 3 },
+        ],
+        { duration: 440, easing: "steps(7, end)" },
+      );
+    }
+    play("tear");
+  };
+}
+
 /** A thread sewn down the edge of the page as you scroll: one stitch at a time. */
 function scrollThread(): HTMLElement {
   const thread = document.createElement("div");
@@ -162,6 +193,8 @@ export function installFeel(): () => void {
       const toss = ghostOf(event.target);
       // Two frames: enough for the click handler and React to take the card away.
       if (toss) requestAnimationFrame(() => requestAnimationFrame(toss));
+      const deal = reshuffle(event.target);
+      if (deal) requestAnimationFrame(() => requestAnimationFrame(deal));
     }
     const el = pressable(event.target);
     if (el) stampIfTicked(el, checked(el), reduce.matches);

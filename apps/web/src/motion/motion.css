@@ -1119,6 +1119,51 @@ html[data-scene="room"] .feel-toggle {
   }
 }
 
+/* ---- Small things --------------------------------------------------------
+   Selecting text is a highlighter, the caret is a pink pencil, the scrollbar
+   is a strip of clay, and pictures develop like instant photos as they land. */
+
+::selection {
+  color: var(--ink);
+  background: var(--butter);
+}
+input,
+textarea {
+  caret-color: var(--pink);
+}
+html {
+  scrollbar-color: color-mix(in srgb, var(--pink), var(--paper) 45%) transparent;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .photo img,
+  .mood img {
+    animation: photo-develop 1200ms step-end both;
+  }
+}
+@keyframes photo-develop {
+  0% {
+    filter: sepia(1) brightness(1.9) contrast(0.35) blur(3px);
+  }
+  16% {
+    filter: sepia(0.9) brightness(1.7) contrast(0.45) blur(2.5px);
+  }
+  32% {
+    filter: sepia(0.8) brightness(1.5) contrast(0.6) blur(2px);
+  }
+  48% {
+    filter: sepia(0.6) brightness(1.3) contrast(0.75) blur(1px);
+  }
+  64% {
+    filter: sepia(0.4) brightness(1.15) contrast(0.9);
+  }
+  80% {
+    filter: sepia(0.15) brightness(1.05);
+  }
+  100% {
+    filter: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .screen-loading::before,
   .route-loading::before,
