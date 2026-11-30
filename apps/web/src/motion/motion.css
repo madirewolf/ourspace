@@ -201,6 +201,10 @@ html[data-transition="flip"]::view-transition-new(root) {
   transform-origin: 50% 50%;
   animation: page-flip-in 600ms step-end both;
 }
+/* The table the sheet is turned over on. */
+html[data-transition="flip"]::view-transition {
+  background: #efe1d3;
+}
 @keyframes page-flip-out {
   0% {
     transform: perspective(1800px) rotateY(0deg);
@@ -1288,7 +1292,8 @@ html[data-scene="room"] .feel-toggle {
 
 /* ---- Rooms ---------------------------------------------------------------
    While a room builds, the same clay is kneaded. When its first frame is
-   ready the room opens like a hole torn in paper, instead of fading in. */
+   ready the gallery opens like a hole torn in paper, instead of fading in.
+   The sound room keeps its own paper tag and curtain. */
 
 .room-loading {
   display: grid;
@@ -1300,8 +1305,8 @@ html[data-scene="room"] .feel-toggle {
   text-align: center;
   animation: none;
 }
-.rave .room-loading {
-  color: var(--ink);
+.rave .room-loading::before {
+  display: none;
 }
 .room-loading::before {
   content: "";
@@ -1335,8 +1340,7 @@ html[data-scene="room"] .feel-toggle {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .gallery.warm .room-canvas,
-  .rave.warm .room-canvas {
+  .gallery.warm .room-canvas {
     transition: none;
     animation: room-tear-open 720ms steps(9) both;
     clip-path: polygon(

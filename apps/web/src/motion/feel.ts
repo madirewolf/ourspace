@@ -50,7 +50,8 @@ function thumbprint(el: HTMLElement, x: number, y: number) {
     }
     if (!holder.isConnected) window.clearInterval(watch);
   }, 90);
-  window.setTimeout(() => holder.remove(), 1000);
+  dent.addEventListener("animationend", () => holder.remove());
+  window.setTimeout(() => holder.remove(), 2500);
 }
 
 function soundToggle(): HTMLButtonElement {
@@ -210,6 +211,14 @@ export function paperConfetti() {
  */
 const NOT_BARE = "a, button, input, textarea, select, label, canvas, audio, video, img, summary";
 
+/** Words are for reading and selecting, so a press on them is left alone. */
+function hasOwnText(el: Element): boolean {
+  for (const node of el.childNodes) {
+    if (node.nodeType === Node.TEXT_NODE && node.textContent?.trim()) return true;
+  }
+  return false;
+}
+
 function poke(x: number, y: number) {
   const mark = document.createElement("span");
   mark.className = "paper-poke";
@@ -243,7 +252,7 @@ export function installFeel(): () => void {
         root.dataset.scene === "page" &&
         event.target instanceof Element &&
         !event.target.closest(NOT_BARE) &&
-        !window.getSelection()?.toString();
+        !hasOwnText(event.target);
       if (bare && !reduce.matches) {
         poke(event.clientX, event.clientY);
         play("poke");
