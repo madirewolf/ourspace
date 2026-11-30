@@ -14,6 +14,7 @@ import { AvatarBuilder } from "../onboarding/AvatarBuilder";
 import { MoodboardView, MusicView, PhotosView, TextView } from "./moduleViews";
 import { goTo, useNavigate, withTransition } from "../navigation";
 import { cloudEnabled } from "../backend/client";
+import { readableOn } from "../art/palette";
 import { useArtPalette } from "../art/useArtPalette";
 import { useBackdropPalette } from "../components/SoftBackdrop";
 import { RoomHero, useProfileView } from "./room/RoomHero";
@@ -143,7 +144,10 @@ export function ProfilePage() {
   const launchIntoOrbit = () => goTo({ name: "discovery" }, "orbit");
 
   return (
-    <div className="profile-shell" style={{ ["--accent" as string]: accent }}>
+    <div
+      className="profile-shell"
+      style={{ ["--accent" as string]: accent, ["--on-accent" as string]: readableOn(accent) }}
+    >
       <nav className="site-nav profile-nav">
         <button
           className="wordmark wordmark-button"
@@ -311,13 +315,13 @@ export function ProfilePage() {
         </section>
 
         {favorite && (
-          <section className="profile-soundtrack card">
+          <section className={`profile-soundtrack card${favorite.track.src ? " has-sound" : ""}`}>
             <div className="soundtrack-disc">
               <i />
               <span>♪</span>
             </div>
             <div className="soundtrack-copy">
-              <span>their song</span>
+              <span>your song</span>
               <strong>{favorite.track.title}</strong>
               <small>selected by @{profile.username}</small>
             </div>
@@ -342,13 +346,16 @@ export function ProfilePage() {
               className="btn tiny"
               onClick={() => setScreen({ name: "rave", moduleId: favorite.module.id })}
             >
-              Enter rave ↗
+              Enter sound room ↗
             </button>
           </section>
         )}
 
         {editing && editingAvatar && (
-          <section className="card builder-card">
+          <section
+            className="card builder-card"
+            ref={(node) => node?.scrollIntoView({ behavior: "smooth", block: "start" })}
+          >
             <div className="module-code">avatar workshop</div>
             <AvatarBuilder value={profile.avatar} onChange={updateAvatar} />
           </section>

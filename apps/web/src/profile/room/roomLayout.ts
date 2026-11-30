@@ -129,9 +129,9 @@ export function overviewCamera(aspect: number): { eye: Vec3; target: Vec3; fov: 
   // sits in the lower part of the screen under the name.
   const t = Math.min(1, Math.max(0, (1.25 - aspect) / 0.75));
   const fov = 32 + t * 16;
-  const distance = 14.3 + t * 7;
+  const distance = 14.3 + t * 10;
   const direction: Vec3 = [0.53, 0.44, 0.72];
-  const target: Vec3 = [-0.25, 1.2 + t * 2.2, -0.6];
+  const target: Vec3 = [-0.25 + t * 0.8, 1.2 + t * 2.2, -0.6 - t * 0.6];
   return {
     eye: [
       target[0] + direction[0] * distance,

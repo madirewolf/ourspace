@@ -289,3 +289,35 @@ export function tulleTexture(): THREE.CanvasTexture {
   texture.wrapT = THREE.ClampToEdgeWrapping;
   return texture;
 }
+
+/** The stage front: a felt skirt with a zigzag of yarn and a line of running stitch. */
+export function skirtTexture(color: string, thread: string): THREE.CanvasTexture {
+  const width = 2048;
+  const height = 112;
+  const { canvas, context } = makeCanvas(width, height);
+  const rng = createRng(`sound-skirt-${color}`);
+  context.fillStyle = color;
+  context.fillRect(0, 0, width, height);
+  fibres(context, rng, 2200);
+  context.strokeStyle = thread;
+  context.lineCap = "round";
+  context.lineJoin = "round";
+  context.lineWidth = 5;
+  context.globalAlpha = 0.9;
+  context.beginPath();
+  for (let x = 0, up = true; x <= width; x += 32, up = !up) {
+    const y = up ? 34 : 78;
+    if (x === 0) context.moveTo(x, y);
+    else context.lineTo(x, y + randRange(rng, -3, 3));
+  }
+  context.stroke();
+  context.lineWidth = 4;
+  context.setLineDash([14, 13]);
+  context.beginPath();
+  context.moveTo(0, 98);
+  context.lineTo(width, 98);
+  context.stroke();
+  context.setLineDash([]);
+  context.globalAlpha = 1;
+  return finish(canvas, false);
+}
