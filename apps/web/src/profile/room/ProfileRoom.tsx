@@ -553,7 +553,7 @@ function RecordPlayer({ module, palette }: { module: MusicModule; palette: RoomP
       ))}
       <mesh position={[-0.3, 0.68, 0]}>
         <boxGeometry args={[0.66, 0.08, 0.5]} />
-        <meshStandardMaterial color="#6a2c3a" roughness={0.5} />
+        <meshStandardMaterial color="#e9c08a" roughness={0.5} />
       </mesh>
       <group ref={record} position={[-0.36, 0.73, 0]}>
         <mesh>
@@ -577,7 +577,7 @@ function RecordPlayer({ module, palette }: { module: MusicModule; palette: RoomP
         <group key={side} position={[side * 1.02, 0, 0]}>
           <mesh position={[0, 0.55, 0]}>
             <boxGeometry args={[0.44, 1.1, 0.4]} />
-            <meshStandardMaterial color="#5a2433" roughness={0.6} flatShading />
+            <meshStandardMaterial color="#d8a467" roughness={0.6} flatShading />
           </mesh>
           {[
             [0.34, 0.15],
@@ -592,7 +592,7 @@ function RecordPlayer({ module, palette }: { module: MusicModule; palette: RoomP
             >
               <mesh>
                 <circleGeometry args={[r, 12]} />
-                <meshStandardMaterial color="#8a4a5a" roughness={0.9} />
+                <meshStandardMaterial color="#fff3e8" roughness={0.9} />
               </mesh>
               <mesh position={[0, 0, 0.002]}>
                 <ringGeometry args={[r * 0.86, r, 12]} />
@@ -625,14 +625,14 @@ function Boombox({ module, palette }: { module: MusicModule; palette: RoomPalett
         <mesh key={index} position={[-0.27 + index * 0.1, 0.34, 0]}>
           <boxGeometry args={[0.02, 0.3, 0.32]} />
           <meshStandardMaterial
-            color={index % 2 ? "#6a2c3a" : shade(palette.wall, -0.2)}
+            color={index % 2 ? "#d8a467" : shade(palette.wall, -0.2)}
             roughness={0.8}
           />
         </mesh>
       ))}
       <mesh position={[0, 0.66, 0]}>
         <boxGeometry args={[0.86, 0.46, 0.26]} />
-        <meshStandardMaterial color="#6a2c3a" roughness={0.45} flatShading />
+        <meshStandardMaterial color="#d8a467" roughness={0.45} flatShading />
       </mesh>
       <mesh position={[0, 0.95, -0.02]}>
         <boxGeometry args={[0.6, 0.04, 0.04]} />

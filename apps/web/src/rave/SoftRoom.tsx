@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useFrame, type ThreeEvent } from "@react-three/fiber";
+import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import { Avatar } from "@ourspace/avatar";
 import { createRng, type MusicModule, type ProfileDoc } from "@ourspace/core";
 import { distinct, type RoomPalette } from "../art/palette";
+import { paletteSources } from "../art/useArtPalette";
 import { Bunting } from "../components/Bunting";
 import { ClothPiece } from "../components/ClothPiece";
 import { glowTexture } from "../components/glowTexture";
@@ -132,7 +133,18 @@ function useStep(draw: () => void) {
 }
 
 /** Quilted walls, felt floor, clay stage, yarn piping, dowel rail, posters. */
-function Shell({ look, title, handle }: { look: Look; title: string; handle: string }) {
+function Shell({
+  look,
+  title,
+  handle,
+  posters,
+}: {
+  look: Look;
+  title: string;
+  handle: string;
+  /** Gig posters fill the side walls only when the person has no works to hang. */
+  posters: boolean;
+}) {
   const key = look.patches.join("") + look.floor;
   const surfaces = useMemo(
     () => ({
@@ -242,7 +254,7 @@ function Shell({ look, title, handle }: { look: Look; title: string; handle: str
         <meshLambertMaterial map={surfaces.floor} />
       </mesh>
       <mesh geometry={geometry.ceiling}>
-        <meshBasicMaterial color={mix(look.patches[0] ?? CREAM, "#f6e7dc", 0.5)} />
+        <meshBasicMaterial color={mix("#f6e6d8", look.felt[0] ?? CREAM, 0.12)} toneMapped={false} />
       </mesh>
       <mesh geometry={geometry.clay}>
         <meshStandardMaterial color={look.clay} roughness={0.9} />
@@ -253,9 +265,93 @@ function Shell({ look, title, handle }: { look: Look; title: string; handle: str
       <mesh geometry={geometry.stage}>
         <meshStandardMaterial color={look.stage} roughness={0.95} />
       </mesh>
-      <mesh geometry={geometry.posters}>
-        <meshLambertMaterial map={surfaces.posters} />
-      </mesh>
+      {posters && (
+        <mesh geometry={geometry.posters}>
+          <meshLambertMaterial map={surfaces.posters} />
+        </mesh>
+      )}
+    </>
+  );
+}
+
+const WORK_SLOTS: Array<{ side: -1 | 1; z: number; y: number }> = [
+  { side: -1, z: -2.3, y: 2.75 },
+  { side: 1, z: -2.3, y: 2.75 },
+  { side: -1, z: -0.2, y: 2.55 },
+  { side: 1, z: -0.2, y: 2.55 },
+  { side: -1, z: 1.9, y: 2.75 },
+  { side: 1, z: 1.9, y: 2.75 },
+];
+
+/** The person's own works, printed on cloth and hung along the side walls. */
+function WallWorks({ srcs, look }: { srcs: string[]; look: Look }) {
+  const key = srcs.join("|");
+  const blank = useMemo(() => feltTexture("#f6efe4", "blank-work"), []);
+  useEffect(() => () => blank.dispose(), [blank]);
+  const [works, setWorks] = useState<{
+    key: string;
+    list: Array<{ texture: THREE.Texture; aspect: number } | null>;
+  }>({ key: "", list: [] });
+  useEffect(() => {
+    let alive = true;
+    const made: THREE.Texture[] = [];
+    const loader = new THREE.TextureLoader();
+    void Promise.all(
+      (key ? key.split("|") : []).map((src) =>
+        loader.loadAsync(src).then(
+          (texture) => {
+            texture.colorSpace = THREE.SRGBColorSpace;
+            made.push(texture);
+            const image = texture.image as { width?: number; height?: number } | undefined;
+            return { texture, aspect: (image?.width ?? 1) / (image?.height ?? 1) };
+          },
+          () => null,
+        ),
+      ),
+    ).then((list) => {
+      if (alive) setWorks({ key, list });
+      else made.forEach((texture) => texture.dispose());
+    });
+    return () => {
+      alive = false;
+      made.forEach((texture) => texture.dispose());
+    };
+  }, [key]);
+  const rod = useMemo(
+    () => new THREE.CylinderGeometry(0.035, 0.035, 1, 8).rotateZ(Math.PI / 2),
+    [],
+  );
+  useEffect(() => () => rod.dispose(), [rod]);
+  const loaded = works.key === key ? works.list : [];
+
+  return (
+    <>
+      {srcs.map((src, index) => {
+        const slot = WORK_SLOTS[index];
+        if (!slot) return null;
+        const work = loaded[index];
+        const aspect = Math.min(1.45, Math.max(0.7, work?.aspect ?? 1.2));
+        const h = aspect > 1 ? 1.15 : 1.45;
+        const w = h * aspect;
+        return (
+          <group
+            key={src}
+            position={[slot.side * (HALF_W - 0.06), slot.y, slot.z]}
+            rotation={[0, -slot.side * (Math.PI / 2), (index % 2 ? 1 : -1) * 0.025]}
+          >
+            <mesh geometry={rod} position={[0, h / 2 + 0.02, 0.05]} scale={[w + 0.3, 1, 1]}>
+              <meshStandardMaterial color={look.wood} roughness={0.9} />
+            </mesh>
+            <ClothPiece
+              w={w}
+              h={h}
+              texture={work?.texture ?? blank}
+              phase={index * 2.1}
+              sway={0.55}
+            />
+          </group>
+        );
+      })}
     </>
   );
 }
@@ -588,9 +684,9 @@ function Speakers({ look }: { look: Look }) {
       if (!ring) return;
       const age = ringAge.current[index] ?? 99;
       ringAge.current[index] = age + 1;
-      ring.visible = age < 9;
+      ring.visible = age < 7;
       if (!ring.visible) return;
-      ring.scale.setScalar(0.42 + age * 0.07);
+      ring.scale.setScalar(0.42 + age * 0.045);
       ring.position.z = 0.62 + age * 0.22;
       ring.rotation.z = age * 0.35 + index;
     });
@@ -621,10 +717,7 @@ function Speakers({ look }: { look: Look }) {
                 rings.current[(side < 0 ? 0 : RINGS) + index] = node;
               }}
             >
-              <meshLambertMaterial
-                color={look.felt[(index + 1) % look.felt.length] ?? CREAM}
-                side={THREE.DoubleSide}
-              />
+              <meshLambertMaterial color={CREAM} side={THREE.DoubleSide} />
             </mesh>
           ))}
           {CONES.map((spec, index) => (
@@ -911,6 +1004,7 @@ function PaperBall({ look }: { look: Look }) {
       drift: 0.15 + rng() * 0.35,
     }));
   }, []);
+  const camera = useThree((state) => state.camera);
   const ballMesh = useRef<THREE.Mesh>(null);
   const scrapMesh = useRef<THREE.InstancedMesh>(null);
   const shown = useRef(0.3);
@@ -956,12 +1050,16 @@ function PaperBall({ look }: { look: Look }) {
         scrapSpec.spin * 2 + step * 0.33,
         scrapSpec.spin,
       );
+      const x = scrapSpec.x + Math.sin(time * 1.3 + scrapSpec.spin) * scrapSpec.drift;
+      const z = scrapSpec.z + Math.cos(time * 0.9 + scrapSpec.spin) * scrapSpec.drift * 0.5;
+      // A scrap right in front of the lens would blot out the room.
+      const { position } = camera;
+      if ((x - position.x) ** 2 + (y - position.y) ** 2 + (z - position.z) ** 2 < 6.5) {
+        mesh.setMatrixAt(index, hidden);
+        continue;
+      }
       matrix.makeRotationFromEuler(euler);
-      matrix.setPosition(
-        scrapSpec.x + Math.sin(time * 1.3 + scrapSpec.spin) * scrapSpec.drift,
-        y,
-        scrapSpec.z + Math.cos(time * 0.9 + scrapSpec.spin) * scrapSpec.drift * 0.5,
-      );
+      matrix.setPosition(x, y, z);
       mesh.setMatrixAt(index, matrix);
     }
     mesh.instanceMatrix.needsUpdate = true;
@@ -1092,6 +1190,33 @@ function Lanterns() {
   );
 }
 
+/** You, in someone else's sound room: your own avatar on the floor, bouncing to their music. */
+function Guest({ profile }: { profile: ProfileDoc }) {
+  const group = useRef<THREE.Group>(null);
+  useStep(() => {
+    if (!group.current) return;
+    group.current.position.y = 0.1 + hearing.kick * 0.09;
+    group.current.rotation.y = Math.PI + 0.25 + 0.12 * Math.sin(hearing.time * 0.9);
+  });
+  return (
+    <>
+      <group ref={group} position={[-1.9, 0.1, 1.5]} rotation={[0, Math.PI + 0.25, 0]}>
+        <Avatar doc={profile.avatar} performing />
+      </group>
+      <mesh position={[-1.9, 0.115, 1.5]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[1.1, 1.1]} />
+        <meshBasicMaterial
+          map={glowTexture()}
+          color="#3a1626"
+          transparent
+          opacity={0.3}
+          depthWrite={false}
+        />
+      </mesh>
+    </>
+  );
+}
+
 function KeyLight({ color }: { color: string }) {
   const target = useMemo(() => new THREE.Object3D(), []);
   return (
@@ -1114,13 +1239,20 @@ export function SoftSoundScene({
   module,
   profile,
   palette,
+  guest,
 }: {
   module: MusicModule;
   profile: ProfileDoc;
   palette: RoomPalette;
+  /** The person visiting, when this is someone else's room. */
+  guest?: ProfileDoc | null;
 }) {
   const look = useMemo(() => lookOf(palette), [palette]);
   const fonts = useFontsReady();
+  const works = useMemo(
+    () => paletteSources(profile).images.slice(0, WORK_SLOTS.length),
+    [profile],
+  );
   const backdrop = mix(look.patches[0] ?? CREAM, "#f6e9df", 0.6);
   return (
     <>
@@ -1130,7 +1262,13 @@ export function SoftSoundScene({
       <hemisphereLight args={["#fff1e2", look.floor, 1.35]} />
       <directionalLight position={[3, 7, 8]} color={look.light} intensity={0.9} />
       <KeyLight color={look.light} />
-      <Shell look={look} title={module.title} handle={profile.username} />
+      <Shell
+        look={look}
+        title={module.title}
+        handle={profile.username}
+        posters={works.length === 0}
+      />
+      <WallWorks srcs={works} look={look} />
       <Curtains />
       <Loom look={look} title={module.title} fonts={fonts} />
       <Booth profile={profile} look={look} fonts={fonts} />
@@ -1139,6 +1277,7 @@ export function SoftSoundScene({
       <Lamps look={look} />
       <PaperBall look={look} />
       <Lanterns />
+      {guest && <Guest profile={guest} />}
       <Valances look={look} />
       <group position={[0, CEIL - 0.25, BACK_Z + 0.5]}>
         <Bunting length={HALF_W * 2 - 0.4} count={23} sag={0.3} phase={1.3} />

@@ -42,6 +42,14 @@ function thumbprint(el: HTMLElement, x: number, y: number) {
   dent.style.rotate = `${Math.round(Math.random() * 50 - 25)}deg`;
   holder.appendChild(dent);
   document.body.appendChild(holder);
+  // The print belongs to the clay: if the button leaves or moves, it goes too.
+  const watch = window.setInterval(() => {
+    const now = el.isConnected ? el.getBoundingClientRect() : null;
+    if (!now || Math.abs(now.left - box.left) > 8 || Math.abs(now.top - box.top) > 8) {
+      holder.remove();
+    }
+    if (!holder.isConnected) window.clearInterval(watch);
+  }, 90);
   window.setTimeout(() => holder.remove(), 1000);
 }
 
@@ -64,7 +72,14 @@ function soundToggle(): HTMLButtonElement {
   };
   paint(soundOn());
   onSoundChange(paint);
-  button.addEventListener("click", () => setSound(!soundOn()));
+  let fold = 0;
+  button.addEventListener("click", () => {
+    setSound(!soundOn());
+    // Say what just happened on a little paper tag, then fold it away.
+    button.dataset.say = soundOn() ? "sounds on" : "sounds off";
+    window.clearTimeout(fold);
+    fold = window.setTimeout(() => delete button.dataset.say, 1600);
+  });
   return button;
 }
 
@@ -82,6 +97,66 @@ function stampIfTicked(el: HTMLElement, wasTicked: boolean, reduced: boolean) {
     el.classList.add("clay-stamp");
     window.setTimeout(() => el.classList.remove("clay-stamp"), 520);
   }, 160);
+}
+
+/**
+ * Throwing something away: when a press on a remove button really does take
+ * its card off the page, a copy of the card is crumpled and tossed from where
+ * it stood. The copy is made on press, so nothing has to wait for the animation.
+ */
+const REMOVER = "[aria-label^='Remove']";
+const REMOVABLE = ".module, .photo, .mood, li";
+
+function ghostOf(target: EventTarget | null): (() => void) | null {
+  if (!(target instanceof Element)) return null;
+  const card = target.closest(REMOVER)?.closest<HTMLElement>(REMOVABLE);
+  if (!card) return null;
+  const box = card.getBoundingClientRect();
+  return () => {
+    if (card.isConnected || box.width === 0) return;
+    const ghost = card.cloneNode(true) as HTMLElement;
+    ghost.setAttribute("aria-hidden", "true");
+    ghost.inert = true;
+    ghost.classList.add("crumple-ghost");
+    ghost.style.left = `${box.left}px`;
+    ghost.style.top = `${box.top}px`;
+    ghost.style.width = `${box.width}px`;
+    ghost.style.height = `${box.height}px`;
+    document.body.appendChild(ghost);
+    play("crumple");
+    window.setTimeout(() => ghost.remove(), 800);
+  };
+}
+
+/**
+ * Reordering: the cards slide past each other to their new places, like
+ * sheets being re-dealt, instead of jumping. Measured on press, played after.
+ */
+const MOVER = "[aria-label^='Move']";
+
+function reshuffle(target: EventTarget | null): (() => void) | null {
+  if (!(target instanceof Element)) return null;
+  const list = target.closest(MOVER)?.closest(".module")?.parentElement;
+  if (!list) return null;
+  const before = new Map<Element, number>();
+  for (const card of list.querySelectorAll(":scope > .module")) {
+    before.set(card, card.getBoundingClientRect().top);
+  }
+  return () => {
+    for (const [card, top] of before) {
+      if (!card.isConnected) continue;
+      const moved = top - card.getBoundingClientRect().top;
+      if (Math.abs(moved) < 2) continue;
+      card.animate(
+        [
+          { translate: `0 ${moved}px`, rotate: `${moved > 0 ? -1.6 : 1.6}deg`, zIndex: 3 },
+          { translate: "0 0", rotate: "0deg", zIndex: 3 },
+        ],
+        { duration: 440, easing: "steps(7, end)" },
+      );
+    }
+    play("tear");
+  };
 }
 
 /** A thread sewn down the edge of the page as you scroll: one stitch at a time. */
@@ -122,6 +197,13 @@ export function installFeel(): () => void {
     window.setTimeout(() => el.classList.remove("clay-rebound"), 420);
   };
   const onClick = (event: MouseEvent) => {
+    if (!reduce.matches) {
+      const toss = ghostOf(event.target);
+      // Two frames: enough for the click handler and React to take the card away.
+      if (toss) requestAnimationFrame(() => requestAnimationFrame(toss));
+      const deal = reshuffle(event.target);
+      if (deal) requestAnimationFrame(() => requestAnimationFrame(deal));
+    }
     const el = pressable(event.target);
     if (el) stampIfTicked(el, checked(el), reduce.matches);
   };
@@ -154,6 +236,14 @@ export function installFeel(): () => void {
   markScene();
   const unsubscribe = useApp.subscribe(markScene);
 
+  // A page change wipes the slate: no print outlives the page it was made on.
+  const wipe = new MutationObserver(() => {
+    if (root.dataset.transition) {
+      for (const print of document.querySelectorAll(".thumbprint")) print.remove();
+    }
+  });
+  wipe.observe(root, { attributes: true, attributeFilter: ["data-transition"] });
+
   const toggle = soundToggle();
   document.body.appendChild(toggle);
   const thread = scrollThread();
@@ -169,6 +259,7 @@ export function installFeel(): () => void {
     window.removeEventListener("keyup", onKeyUp);
     window.removeEventListener("click", onClick, { capture: true });
     thread.remove();
+    wipe.disconnect();
     window.removeEventListener("pointerdown", onDown);
     window.removeEventListener("pointerup", onUp);
     window.removeEventListener("pointercancel", onUp);

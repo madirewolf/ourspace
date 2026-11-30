@@ -355,6 +355,116 @@ export function feltTexture(color: string, other: string, stitch: string): THREE
   return finish(canvas);
 }
 
+/**
+ * The runner: a long strip of felt with pinked edges, two rows of running
+ * stitch, and felt shapes sewn down its middle. One tile is 2.2 m by 4.4 m.
+ */
+export function feltRunnerTexture(colors: GalleryColors): THREE.CanvasTexture {
+  const W = 512;
+  const H = 1024;
+  const { canvas, context } = makeCanvas(W, H);
+  const rng = createRng("ourspace:gallery:runner");
+  const base = mix(colors.paper, colors.accent, 0.62);
+  context.clearRect(0, 0, W, H);
+  // Pinked (zigzag) long edges, cut with pinking shears.
+  context.fillStyle = base;
+  context.beginPath();
+  const tooth = 16;
+  context.moveTo(14, 0);
+  for (let y = 0; y <= H; y += tooth) context.lineTo(y % (tooth * 2) === 0 ? 14 : 2, y);
+  context.lineTo(W - 14, H);
+  for (let y = H; y >= 0; y -= tooth) context.lineTo(y % (tooth * 2) === 0 ? W - 14 : W - 2, y);
+  context.closePath();
+  context.fill();
+  context.save();
+  context.clip();
+  context.lineCap = "round";
+  for (let index = 0; index < 2600; index++) {
+    const x = rng() * W;
+    const y = rng() * H;
+    const a = rng() * Math.PI;
+    const l = 5 + rng() * 12;
+    context.strokeStyle = rng() < 0.5 ? "rgba(255,255,255,0.13)" : "rgba(60,20,50,0.07)";
+    context.lineWidth = 1 + rng();
+    context.beginPath();
+    context.moveTo(x, y);
+    context.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
+    context.stroke();
+  }
+  // Sewn-on felt shapes, repeating every half tile so the strip reads as a pattern.
+  const shapes = colors.felt.slice(1).concat("#fffaf0");
+  for (let row = 0; row < 4; row++) {
+    const cy = (row + 0.5) * (H / 4);
+    const color = shapes[row % shapes.length] ?? "#fffaf0";
+    const big = row % 2 === 0;
+    for (const [cx, r] of big
+      ? [[W / 2, 78]]
+      : [
+          [W / 2 - 92, 44],
+          [W / 2 + 92, 44],
+        ]) {
+      context.save();
+      context.shadowColor = "rgba(60, 20, 50, 0.25)";
+      context.shadowBlur = 6;
+      context.shadowOffsetY = 3;
+      context.fillStyle = color;
+      context.beginPath();
+      if (big) {
+        // A wobbly hand-cut circle.
+        for (let step = 0; step <= 24; step++) {
+          const a = (step / 24) * Math.PI * 2;
+          const rr = (r ?? 60) * (1 + 0.05 * Math.sin(a * 5 + row));
+          context.lineTo((cx ?? 0) + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+        }
+      } else {
+        context.moveTo(cx ?? 0, cy - (r ?? 40));
+        context.lineTo((cx ?? 0) + (r ?? 40), cy);
+        context.lineTo(cx ?? 0, cy + (r ?? 40));
+        context.lineTo((cx ?? 0) - (r ?? 40), cy);
+      }
+      context.closePath();
+      context.fill();
+      context.restore();
+      // Stitched down just inside its edge.
+      context.setLineDash([9, 8]);
+      context.lineWidth = 3;
+      context.strokeStyle = mix(color, colors.deep, 0.45);
+      context.beginPath();
+      if (big) context.arc(cx ?? 0, cy, (r ?? 60) - 13, 0, Math.PI * 2);
+      else {
+        const q = (r ?? 40) - 13;
+        context.moveTo(cx ?? 0, cy - q);
+        context.lineTo((cx ?? 0) + q, cy);
+        context.lineTo(cx ?? 0, cy + q);
+        context.lineTo((cx ?? 0) - q, cy);
+        context.closePath();
+      }
+      context.stroke();
+      context.setLineDash([]);
+    }
+  }
+  // Two rows of running stitch down each long edge.
+  context.setLineDash([14, 12]);
+  context.lineWidth = 4;
+  for (const [x, color] of [
+    [40, "#fffaf0"],
+    [58, mix(base, colors.deep, 0.5)],
+    [W - 40, "#fffaf0"],
+    [W - 58, mix(base, colors.deep, 0.5)],
+  ] as const) {
+    context.strokeStyle = color;
+    context.beginPath();
+    context.moveTo(x, 0);
+    context.lineTo(x, H);
+    context.stroke();
+  }
+  context.setLineDash([]);
+  // Grain stays inside the clip, so the cut-away edge remains see-through.
+  grain(context, rng, 10);
+  context.restore();
+  return finish(canvas);
+}
+
 /** Bare paper fiber, near white, to be tinted by vertex color. */
 export function fiberTexture(): THREE.CanvasTexture {
   const S = 256;

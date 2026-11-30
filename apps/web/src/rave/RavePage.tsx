@@ -86,12 +86,12 @@ function CameraRig() {
       ref={controls}
       target={TARGET}
       enablePan={false}
-      minDistance={4.4}
+      minDistance={5}
       maxDistance={far}
-      minPolarAngle={1.0}
+      minPolarAngle={1.15}
       maxPolarAngle={1.5}
-      minAzimuthAngle={-1.05}
-      maxAzimuthAngle={1.05}
+      minAzimuthAngle={-0.95}
+      maxAzimuthAngle={0.95}
       onStart={() => {
         touched.current = true;
       }}
@@ -134,6 +134,10 @@ export function RavePage({
     return () => window.removeEventListener("keydown", onKey);
   }, [goBack]);
 
+  const guest =
+    profileOverride && localProfile && localProfile.username !== profileOverride.username
+      ? localProfile
+      : null;
   const missing = !profile || !module;
   useEffect(() => {
     if (missing) goBack();
@@ -152,7 +156,7 @@ export function RavePage({
         camera={{ fov: 50, position: [0, 3.4, 6.6] }}
         dpr={[1, 1.75]}
       >
-        <SoftSoundScene module={module} profile={profile} palette={palette} />
+        <SoftSoundScene module={module} profile={profile} palette={palette} guest={guest} />
         <CameraRig />
         <Prewarm onReady={handleWarm} onShown={handleShown} />
       </Canvas>
