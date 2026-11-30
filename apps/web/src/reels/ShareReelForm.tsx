@@ -1,6 +1,19 @@
 import { useEffect, useId, useState } from "react";
-import { REEL_LIMITS, REEL_TOPICS, reelDraftProblems } from "@ourspace/core";
-import { readVideoDuration, shareReel, type Author, type Reel } from "./reelsData";
+import {
+  parseYouTubeId,
+  REEL_LIMITS,
+  REEL_TOPICS,
+  reelDraftProblems,
+  reelLinkProblems,
+} from "@ourspace/core";
+import {
+  DuplicateReelError,
+  readVideoDuration,
+  shareLinkReel,
+  shareReel,
+  type Author,
+  type Reel,
+} from "./reelsData";
 
 interface Picked {
   file: File;
@@ -20,6 +33,10 @@ export function ShareReelForm({
   onShared: (reel: Reel) => void;
 }) {
   const ids = useId();
+  const [mode, setMode] = useState<"upload" | "link">("upload");
+  const [link, setLink] = useState("");
+  const [credit, setCredit] = useState("");
+  const [duplicate, setDuplicate] = useState(false);
   const [picked, setPicked] = useState<Picked | null>(null);
   const [topic, setTopic] = useState(initialTopic ?? "");
   const [title, setTitle] = useState("");
@@ -68,24 +85,44 @@ export function ShareReelForm({
         durationSeconds: picked.seconds,
       })
     : [];
-  const shown = tried ? (picked ? problems : ["Choose a video."]) : fileProblems;
+  const linkProblems = reelLinkProblems({ topic, title, note, credit, link });
+  const shown =
+    mode === "link"
+      ? tried
+        ? linkProblems
+        : []
+      : tried
+        ? picked
+          ? problems
+          : ["Choose a video."]
+        : fileProblems;
 
   const submit = async () => {
     setTried(true);
-    if (!picked || problems.length > 0) return;
+    setDuplicate(false);
+    const youtubeId = parseYouTubeId(link);
+    if (mode === "link" ? linkProblems.length > 0 || !youtubeId : !picked || problems.length > 0) {
+      return;
+    }
     setSending(true);
     setFailed(false);
     try {
-      const reel = await shareReel(author, {
-        topic,
-        title,
-        note,
-        durationSeconds: picked.seconds,
-        file: picked.file,
-      });
-      onShared(reel);
-    } catch {
-      setFailed(true);
+      const reel =
+        mode === "link" && youtubeId
+          ? await shareLinkReel(author, { topic, title, note, credit, youtubeId })
+          : picked
+            ? await shareReel(author, {
+                topic,
+                title,
+                note,
+                durationSeconds: picked.seconds,
+                file: picked.file,
+              })
+            : null;
+      if (reel) onShared(reel);
+    } catch (error) {
+      if (error instanceof DuplicateReelError) setDuplicate(true);
+      else setFailed(true);
       setSending(false);
     }
   };
@@ -104,22 +141,57 @@ export function ShareReelForm({
         }}
       >
         <h2 id={`${ids}-title`}>Share a reel</h2>
-        <p className="reel-modal-hint">
-          Up to 3 minutes and 50 MB. Teach one thing, show one process, share one moment.
-        </p>
+        <div className="reel-mode">
+          <button type="button" aria-pressed={mode === "upload"} onClick={() => setMode("upload")}>
+            my own video
+          </button>
+          <button type="button" aria-pressed={mode === "link"} onClick={() => setMode("link")}>
+            a YouTube link
+          </button>
+        </div>
 
-        <label className="reel-file">
-          {picked ? (
-            <video src={picked.preview} controls playsInline preload="metadata" />
-          ) : (
-            <span>choose a video</span>
-          )}
-          <input
-            type="file"
-            accept={REEL_LIMITS.types.join(",")}
-            onChange={(e) => void choose(e.target.files?.[0])}
-          />
-        </label>
+        {mode === "upload" ? (
+          <>
+            <p className="reel-modal-hint">
+              Up to 3 minutes and 50 MB. Teach one thing, show one process, share one moment.
+            </p>
+            <label className="reel-file">
+              {picked ? (
+                <video src={picked.preview} controls playsInline preload="metadata" />
+              ) : (
+                <span>choose a video</span>
+              )}
+              <input
+                type="file"
+                accept={REEL_LIMITS.types.join(",")}
+                onChange={(e) => void choose(e.target.files?.[0])}
+              />
+            </label>
+          </>
+        ) : (
+          <>
+            <p className="reel-modal-hint">
+              Found something worth learning from? It stays on YouTube and its maker keeps the
+              credit. Short ones work best.
+            </p>
+            <label htmlFor={`${ids}-link`}>YouTube link</label>
+            <input
+              id={`${ids}-link`}
+              value={link}
+              inputMode="url"
+              placeholder="https://www.youtube.com/shorts/…"
+              onChange={(e) => setLink(e.target.value)}
+            />
+            <label htmlFor={`${ids}-credit`}>Who made it? (optional)</label>
+            <input
+              id={`${ids}-credit`}
+              value={credit}
+              maxLength={REEL_LIMITS.titleMax}
+              placeholder="the channel's name"
+              onChange={(e) => setCredit(e.target.value)}
+            />
+          </>
+        )}
 
         <label htmlFor={`${ids}-topic`}>Topic</label>
         <select id={`${ids}-topic`} value={topic} onChange={(e) => setTopic(e.target.value)}>
@@ -155,6 +227,11 @@ export function ShareReelForm({
               <li key={p}>{p}</li>
             ))}
           </ul>
+        )}
+        {duplicate && (
+          <p className="reel-problems" role="alert">
+            That video is already in this topic.
+          </p>
         )}
         {failed && (
           <p className="reel-problems" role="alert">

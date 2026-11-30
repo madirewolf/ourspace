@@ -184,6 +184,8 @@ function TopicFeed({ topic, author }: { topic: string; author: Author | null }) 
   const label = reelTopic(topic)?.label ?? topic;
   const [state, setState] = useState<FeedState>({ status: "loading" });
   const [loadingMore, setLoadingMore] = useState(false);
+  /** The one YouTube reel whose player is loaded; others stay as paper cards. */
+  const [activeEmbed, setActiveEmbed] = useState<string | null>(null);
   const feedRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -220,10 +222,11 @@ function TopicFeed({ topic, author }: { topic: string; author: Author | null }) 
   };
 
   // Only one reel plays at a time.
-  const onPlay = useCallback((playing: HTMLVideoElement) => {
+  const onPlay = useCallback((playing: HTMLVideoElement | null) => {
     feedRef.current?.querySelectorAll("video").forEach((video) => {
       if (video !== playing) video.pause();
     });
+    if (playing) setActiveEmbed(null);
   }, []);
 
   const onRemove = async (reel: Reel) => {
@@ -263,6 +266,11 @@ function TopicFeed({ topic, author }: { topic: string; author: Author | null }) 
           key={reel.id}
           reel={reel}
           own={author?.userId === reel.ownerId}
+          embedOpen={activeEmbed === reel.id}
+          onOpenEmbed={() => {
+            onPlay(null);
+            setActiveEmbed(reel.id);
+          }}
           onPlay={onPlay}
           onRemove={onRemove}
         />
@@ -281,11 +289,15 @@ function TopicFeed({ topic, author }: { topic: string; author: Author | null }) 
 function ReelCard({
   reel,
   own,
+  embedOpen,
+  onOpenEmbed,
   onPlay,
   onRemove,
 }: {
   reel: Reel;
   own: boolean;
+  embedOpen: boolean;
+  onOpenEmbed: () => void;
   onPlay: (video: HTMLVideoElement) => void;
   onRemove: (reel: Reel) => Promise<void>;
 }) {
@@ -301,22 +313,57 @@ function ReelCard({
 
   return (
     <article className="reel-card">
-      <video
-        className="reel-video"
-        src={reel.src}
-        controls
-        playsInline
-        preload="metadata"
-        onPlay={(e) => onPlay(e.currentTarget)}
-      />
+      {reel.youtubeId ? (
+        embedOpen ? (
+          <iframe
+            className="reel-video"
+            src={`https://www.youtube-nocookie.com/embed/${reel.youtubeId}?autoplay=1&playsinline=1&rel=0`}
+            title={reel.title}
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+            referrerPolicy="strict-origin-when-cross-origin"
+          />
+        ) : (
+          // Nothing is requested from YouTube until the viewer asks to play.
+          <button type="button" className="reel-video reel-embed-cover" onClick={onOpenEmbed}>
+            <span className="reel-embed-play" aria-hidden="true">
+              ▶
+            </span>
+            <strong>{reel.title}</strong>
+            <span>plays from YouTube when you tap</span>
+          </button>
+        )
+      ) : (
+        <video
+          className="reel-video"
+          src={reel.src}
+          controls
+          playsInline
+          preload="metadata"
+          onPlay={(e) => onPlay(e.currentTarget)}
+        />
+      )}
       <div className="reel-meta">
         <h2>{reel.title}</h2>
         {reel.note && <p>{reel.note}</p>}
         <div className="reel-byline">
-          <button type="button" className="reel-creator" onClick={openCreator}>
-            @{reel.username}
-          </button>
-          <span>{formatReelLength(reel.durationSeconds)}</span>
+          {reel.youtubeId && (
+            <a
+              className="reel-source"
+              href={`https://www.youtube.com/watch?v=${reel.youtubeId}`}
+              target="_blank"
+              rel="noreferrer noopener"
+            >
+              {reel.credit ? `by ${reel.credit} on YouTube ↗` : "on YouTube ↗"}
+            </a>
+          )}
+          {reel.username ? (
+            <button type="button" className="reel-creator" onClick={openCreator}>
+              {reel.youtubeId ? "picked by " : ""}@{reel.username}
+            </button>
+          ) : (
+            <span>starter pick</span>
+          )}
+          {reel.durationSeconds !== null && <span>{formatReelLength(reel.durationSeconds)}</span>}
           <span>{new Date(reel.createdAt).toLocaleDateString()}</span>
           {own &&
             (confirming ? (

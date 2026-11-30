@@ -15,16 +15,23 @@ export const REELS_BUCKET = "reels";
 
 export interface Reel {
   id: string;
-  ownerId: string;
+  /** Null for starter picks added by ourspace itself. */
+  ownerId: string | null;
+  /** Who shared it here; empty for starter picks. */
   username: string;
   name: string;
   topic: string;
   title: string;
   note: string;
+  /** Hosted video URL; empty for a YouTube reel. */
   src: string;
   /** Storage path in cloud mode; used to remove the file. */
   path: string;
-  durationSeconds: number;
+  /** Set when the video lives on YouTube and plays in its embed player. */
+  youtubeId: string | null;
+  /** The original creator's name, for reels shared by link. */
+  credit: string;
+  durationSeconds: number | null;
   createdAt: string;
 }
 
@@ -40,6 +47,14 @@ export interface NewReel {
   note: string;
   durationSeconds: number;
   file: Blob;
+}
+
+export interface NewLinkReel {
+  topic: string;
+  title: string;
+  note: string;
+  credit: string;
+  youtubeId: string;
 }
 
 export interface Author {
@@ -69,33 +84,38 @@ function localPage(topic: string, cursor: string | null, limit: number): ReelPag
 
 interface ReelRow {
   id: string;
-  owner_id: string;
+  owner_id: string | null;
   topic: string;
   title: string;
   note: string;
-  video_path: string;
-  duration_seconds: number;
+  video_path: string | null;
+  duration_seconds: number | null;
+  youtube_id: string | null;
+  credit: string;
   created_at: string;
   profiles: { username: string; name: string } | null;
 }
 
 const COLUMNS =
-  "id, owner_id, topic, title, note, video_path, duration_seconds, created_at, profiles(username, name)";
+  "id, owner_id, topic, title, note, video_path, duration_seconds, youtube_id, credit, created_at, profiles(username, name)";
 
 function rowToReel(row: ReelRow): Reel {
-  const src = supabase
-    ? supabase.storage.from(REELS_BUCKET).getPublicUrl(row.video_path).data.publicUrl
-    : "";
+  const src =
+    supabase && row.video_path
+      ? supabase.storage.from(REELS_BUCKET).getPublicUrl(row.video_path).data.publicUrl
+      : "";
   return {
     id: row.id,
     ownerId: row.owner_id,
-    username: row.profiles?.username ?? "someone",
-    name: row.profiles?.name ?? "Someone",
+    username: row.profiles?.username ?? "",
+    name: row.profiles?.name ?? "",
     topic: row.topic,
     title: row.title,
     note: row.note,
     src,
-    path: row.video_path,
+    path: row.video_path ?? "",
+    youtubeId: row.youtube_id,
+    credit: row.credit,
     durationSeconds: row.duration_seconds,
     createdAt: row.created_at,
   };
@@ -147,6 +167,8 @@ export async function shareReel(author: Author, draft: NewReel): Promise<Reel> {
       id: makeId(),
       src: URL.createObjectURL(draft.file),
       path: "",
+      youtubeId: null,
+      credit: "",
       createdAt: new Date().toISOString(),
     };
     localReels.push(reel);
@@ -181,6 +203,52 @@ export async function shareReel(author: Author, draft: NewReel): Promise<Reel> {
   return rowToReel(data);
 }
 
+/** Thrown when this YouTube video is already in the topic. */
+export class DuplicateReelError extends Error {}
+
+/** Share a YouTube video by link. Only its id is stored; it plays from YouTube. */
+export async function shareLinkReel(author: Author, draft: NewLinkReel): Promise<Reel> {
+  if (!supabase) {
+    if (localReels.some((r) => r.topic === draft.topic && r.youtubeId === draft.youtubeId)) {
+      throw new DuplicateReelError();
+    }
+    const reel: Reel = {
+      id: makeId(),
+      ownerId: author.userId,
+      username: author.username,
+      name: author.name,
+      topic: draft.topic,
+      title: draft.title.trim(),
+      note: draft.note.trim(),
+      src: "",
+      path: "",
+      youtubeId: draft.youtubeId,
+      credit: draft.credit.trim(),
+      durationSeconds: null,
+      createdAt: new Date().toISOString(),
+    };
+    localReels.push(reel);
+    return reel;
+  }
+  const { data, error } = await supabase
+    .from("reels")
+    .insert({
+      owner_id: author.userId,
+      topic: draft.topic,
+      title: draft.title.trim(),
+      note: draft.note.trim(),
+      credit: draft.credit.trim(),
+      youtube_id: draft.youtubeId,
+    })
+    .select(COLUMNS)
+    .single<ReelRow>();
+  if (error) {
+    if (error.code === "23505") throw new DuplicateReelError();
+    throw error;
+  }
+  return rowToReel(data);
+}
+
 export async function removeReel(reel: Reel): Promise<void> {
   if (!supabase) {
     const index = localReels.findIndex((r) => r.id === reel.id);
@@ -190,6 +258,7 @@ export async function removeReel(reel: Reel): Promise<void> {
   }
   const { error } = await supabase.from("reels").delete().eq("id", reel.id);
   if (error) throw error;
+  if (!reel.path) return;
   // Best effort: an orphaned file is harmless, a thrown error here is not.
   await supabase.storage
     .from(REELS_BUCKET)

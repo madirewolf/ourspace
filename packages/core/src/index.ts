@@ -73,6 +73,9 @@ export {
   reelTopic,
   reelDraftProblems,
   formatReelLength,
+  parseYouTubeId,
+  reelLinkProblems,
   type ReelTopic,
   type ReelDraft,
+  type ReelLinkDraft,
 } from "./reels";

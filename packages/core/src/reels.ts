@@ -83,3 +83,43 @@ export function formatReelLength(seconds: number): string {
   const whole = Math.max(0, Math.round(seconds));
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
 }
+
+/**
+ * The 11-character video id from a YouTube link (watch, youtu.be, shorts,
+ * embed or live), or null when the text is not one.
+ */
+export function parseYouTubeId(input: string): string | null {
+  const text = input.trim();
+  const match =
+    /^(?:https?:\/\/)?(?:www\.|m\.|music\.)?(?:youtube\.com\/(?:watch\?(?:[^#\s]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/|youtube-nocookie\.com\/embed\/)([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])/.exec(
+      text,
+    );
+  return match?.[1] ?? null;
+}
+
+export interface ReelLinkDraft {
+  topic: string;
+  title: string;
+  note: string;
+  credit: string;
+  link: string;
+}
+
+/** Everything wrong with a link draft, in plain words. */
+export function reelLinkProblems(draft: ReelLinkDraft): string[] {
+  const problems: string[] = [];
+  if (!parseYouTubeId(draft.link)) problems.push("Paste a YouTube link.");
+  if (!reelTopic(draft.topic)) problems.push("Pick a topic.");
+  const title = draft.title.trim();
+  if (!title) problems.push("Give it a title.");
+  if (title.length > REEL_LIMITS.titleMax) {
+    problems.push(`Keep the title under ${REEL_LIMITS.titleMax} characters.`);
+  }
+  if (draft.note.trim().length > REEL_LIMITS.noteMax) {
+    problems.push(`Keep the note under ${REEL_LIMITS.noteMax} characters.`);
+  }
+  if (draft.credit.trim().length > REEL_LIMITS.titleMax) {
+    problems.push(`Keep the creator's name under ${REEL_LIMITS.titleMax} characters.`);
+  }
+  return problems;
+}

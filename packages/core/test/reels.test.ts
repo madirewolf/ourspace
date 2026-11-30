@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { formatReelLength, reelDraftProblems, REEL_TOPICS, type ReelDraft } from "../src";
+import {
+  formatReelLength,
+  parseYouTubeId,
+  reelDraftProblems,
+  reelLinkProblems,
+  REEL_TOPICS,
+  type ReelDraft,
+} from "../src";
 
 const good: ReelDraft = {
   topic: "cooking",
@@ -45,5 +52,43 @@ describe("reels", () => {
   it("formats lengths", () => {
     expect(formatReelLength(65)).toBe("1:05");
     expect(formatReelLength(180)).toBe("3:00");
+  });
+
+  it("reads the id out of YouTube links and nothing else", () => {
+    const id = "dQw4w9WgXcQ";
+    for (const link of [
+      `https://www.youtube.com/watch?v=${id}`,
+      `https://youtube.com/watch?feature=share&v=${id}&t=3`,
+      `https://youtu.be/${id}?si=abc`,
+      `https://www.youtube.com/shorts/${id}`,
+      `m.youtube.com/shorts/${id}?feature=share`,
+      `https://www.youtube.com/embed/${id}`,
+    ]) {
+      expect(parseYouTubeId(link)).toBe(id);
+    }
+    for (const link of [
+      "",
+      "https://vimeo.com/12345678901",
+      "https://evil.example/youtube.com/watch?v=dQw4w9WgXcQ",
+      "https://www.youtube.com/watch?v=short",
+      "https://www.youtube.com/shorts/dQw4w9WgXcQtoolong",
+    ]) {
+      expect(parseYouTubeId(link)).toBeNull();
+    }
+  });
+
+  it("checks a link draft", () => {
+    const draft = {
+      topic: "art",
+      title: "Mixing skin tones",
+      note: "",
+      credit: "",
+      link: "https://youtu.be/dQw4w9WgXcQ",
+    };
+    expect(reelLinkProblems(draft)).toEqual([]);
+    expect(reelLinkProblems({ ...draft, link: "nope", title: "" })).toEqual([
+      "Paste a YouTube link.",
+      "Give it a title.",
+    ]);
   });
 });
