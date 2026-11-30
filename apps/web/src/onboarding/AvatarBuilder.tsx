@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createRng, type AvatarDoc } from "@ourspace/core";
 import {
   ACCENT_COLORS,
@@ -194,7 +194,10 @@ export function AvatarBuilder({ value, onChange }: AvatarBuilderProps) {
 
   return (
     <div className="clay-builder">
-      <div className="cb-stage">
+      <div
+        className="cb-stage"
+        style={{ "--cb-tint": value.accent ?? DEFAULT_ACCENT } as CSSProperties}
+      >
         <span className="cb-tape" aria-hidden="true">
           little you
         </span>

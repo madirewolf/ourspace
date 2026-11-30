@@ -23,7 +23,8 @@ export type Clay =
   | "mouth"
   | "blush"
   | "gold"
-  | "leaf";
+  | "leaf"
+  | "ink";
 
 export type Bone = "head" | "lids" | "torso" | "arm" | "held" | "thigh" | "shin" | "foot";
 
@@ -117,6 +118,22 @@ const teardrop = (r: number, height: number) =>
     ]).getPoints(14),
     14,
   );
+/** A box with its corners thumbed round, the way a clay brick really looks. */
+function softBox(width: number, height: number, depth: number, round = 0.4) {
+  const geometry = new THREE.BoxGeometry(width, height, depth, 6, 6, 6);
+  const position = geometry.getAttribute("position");
+  const half = [width / 2, height / 2, depth / 2] as const;
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i) / half[0];
+    const y = position.getY(i) / half[1];
+    const z = position.getZ(i) / half[2];
+    const length = Math.hypot(x, y, z) || 1;
+    const mix = (value: number) => value + (value / length - value) * round;
+    position.setXYZ(i, mix(x) * half[0], mix(y) * half[1], mix(z) * half[2]);
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
 const puck = (r: number, height: number) => new THREE.CylinderGeometry(r, r, height, 18);
 
 class Sculptor {
@@ -442,19 +459,21 @@ function sculptHeld(id: string) {
       s.add("accent", coil(0.03, 0.01), { ...stick(0.5, 0.125), rot: [0.5 + HALF, 0, 0] });
       break;
     case "camera":
-      s.add("dark", new THREE.BoxGeometry(0.2, 0.13, 0.1, 2, 2, 2), { at: [0, -0.5, 0.12] });
+      s.add("ink", softBox(0.21, 0.15, 0.12), { at: [0, -0.5, 0.12], lump: 0.002 });
       s.add("sole", coil(0.042, 0.014), { at: [0, -0.5, 0.175] });
       s.add("iris", ball(0.032), { at: [0, -0.5, 0.172], scale: [1, 1, 0.5] });
       s.add("accent", puck(0.02, 0.025), { at: [0.06, -0.428, 0.12] });
       break;
     case "book":
-      s.add("accent", new THREE.BoxGeometry(0.17, 0.23, 0.05), {
+      s.add("accent", softBox(0.17, 0.23, 0.06, 0.2), {
         at: [0, -0.47, 0.085],
         rot: [0.18, 0, 0.1],
+        lump: 0.002,
       });
-      s.add("sole", new THREE.BoxGeometry(0.178, 0.205, 0.034), {
+      s.add("sole", softBox(0.182, 0.2, 0.036, 0.15), {
         at: [0, -0.47, 0.085],
         rot: [0.18, 0, 0.1],
+        lump: 0.001,
       });
       break;
     case "mug":
@@ -688,17 +707,19 @@ function sculptHair(s: Sculptor, style: string) {
       break;
     case "locs":
       hairCap(s, R + 0.016, 1.3, 0.45, 0);
-      for (let i = 0; i < 15; i++) {
-        const yaw = 0.95 + (i / 14) * (Math.PI * 2 - 1.9);
-        const length = 0.3 + ((i * 7) % 5) * 0.03;
-        s.add("hair", sausage(0.04, length), {
-          at: [Math.sin(yaw) * (R + 0.012), 0.03 - length / 2, Math.cos(yaw) * (R + 0.012)],
-          rot: [Math.cos(yaw) * 0.08, 0, -Math.sin(yaw) * 0.08],
-          lump: 0.004,
+      // Rolled ropes of clay hung round the sides and back, each its own length.
+      for (let i = 0; i < 11; i++) {
+        const yaw = 1.3 + (i / 10) * (Math.PI * 2 - 2.6);
+        const length = 0.2 + ((i * 7) % 5) * 0.035;
+        s.add("hair", sausage(0.05, length), {
+          at: [Math.sin(yaw) * (R + 0.02), 0.02 - length / 2, Math.cos(yaw) * (R + 0.02)],
+          rot: [Math.cos(yaw) * 0.12, 0, -Math.sin(yaw) * 0.12],
+          lump: 0.006,
         });
       }
-      for (const [yaw, pitch] of spiral(12, 40)) {
-        s.add("hair", ball(0.06), { on: [yaw, pitch, R + 0.03] });
+      for (const [yaw, pitch] of spiral(16, 44)) {
+        if (!offFace(yaw, pitch)) continue;
+        s.add("hair", ball(0.07), { on: [yaw, pitch, R + 0.03], lump: 0.004 });
       }
       break;
     case "swoop":
