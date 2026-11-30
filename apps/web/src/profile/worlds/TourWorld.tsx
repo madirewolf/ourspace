@@ -59,6 +59,8 @@ export interface TourWorldProps extends WorldSceneProps {
   glide?: number;
   /** How much the camera looks ahead along the way while gliding (0 to 1). */
   cruise?: number;
+  /** Glide around this vertical axis (x, z) instead of in a straight line. */
+  orbit?: [number, number];
   /** How long to linger at a stop before moving on (ms). */
   linger?: number;
   /** Words for the trip controls. */
@@ -174,8 +176,9 @@ export function TourWorld(props: TourWorldProps) {
           stop={stop}
           focused={focusIndex >= 0}
           pace={props.pace ?? 1.6}
-          glide={props.glide ?? 5.5}
+          glide={props.glide ?? 4}
           cruise={props.cruise ?? 0.3}
+          orbit={props.orbit}
           pullback={props.pullback ?? true}
           reducedMotion={reducedMotion}
           onArrive={setArrived}
@@ -304,10 +307,16 @@ export function Boil({ still }: { still: boolean }) {
   return null;
 }
 
-/** Slow out, slow in (quintic): no lurch at the start, no snap at the end. */
+/**
+ * Leaves at once, settles slowly: mostly an ease-out, so a press moves the
+ * camera that same frame, with a little ease-in folded in so the start is
+ * never a jolt. The follower in Rig rounds off any change of course.
+ */
 function ease(t: number): number {
   const x = Math.min(1, Math.max(0, t));
-  return x * x * x * (x * (x * 6 - 15) + 10);
+  const smooth = x * x * x * (x * (x * 6 - 15) + 10);
+  const out = 1 - Math.pow(1 - x, 3);
+  return smooth * 0.35 + out * 0.65;
 }
 
 function usePointer(reducedMotion: boolean) {
@@ -332,6 +341,7 @@ function Rig({
   pace,
   glide,
   cruise,
+  orbit,
   pullback,
   reducedMotion,
   onArrive,
@@ -345,6 +355,7 @@ function Rig({
   pace: number;
   glide: number;
   cruise: number;
+  orbit?: [number, number];
   reducedMotion: boolean;
   onArrive: (stop: number) => void;
   children?: ReactNode;
@@ -401,13 +412,31 @@ function Rig({
         eye.current.distanceTo(goalEye),
         look.current.distanceTo(goalTarget) * 0.5,
       );
-      run.length = Math.min(glide, Math.max(1.4, 1 + distance / (pace * 1.8)));
+      run.length = Math.min(glide, Math.max(1.1, 0.7 + distance / (pace * 2.4)));
       // Open worlds crane up a touch over longer moves; enclosed ones stay level.
       shot.current.lift = pullback ? Math.min(0.9, distance * 0.045) : 0;
     }
     const progress = reducedMotion || run.start < 0 ? 1 : (now - run.start) / run.length;
     const e = ease(progress);
-    eye.current.copy(run.fromEye).lerp(goalEye, e);
+    if (orbit) {
+      // Circle the axis: angle, radius and height each ease on their own.
+      const [ox, oz] = orbit;
+      const a0 = Math.atan2(run.fromEye.x - ox, run.fromEye.z - oz);
+      let a1 = Math.atan2(goalEye.x - ox, goalEye.z - oz);
+      while (a1 - a0 > Math.PI) a1 -= Math.PI * 2;
+      while (a1 - a0 < -Math.PI) a1 += Math.PI * 2;
+      const r0 = Math.hypot(run.fromEye.x - ox, run.fromEye.z - oz);
+      const r1 = Math.hypot(goalEye.x - ox, goalEye.z - oz);
+      const angle = a0 + (a1 - a0) * e;
+      const radius = r0 + (r1 - r0) * e;
+      eye.current.set(
+        ox + Math.sin(angle) * radius,
+        run.fromEye.y + (goalEye.y - run.fromEye.y) * e,
+        oz + Math.cos(angle) * radius,
+      );
+    } else {
+      eye.current.copy(run.fromEye).lerp(goalEye, e);
+    }
     eye.current.y += Math.sin(Math.PI * Math.min(1, progress)) * shot.current.lift;
     look.current.copy(run.fromLook).lerp(goalTarget, e);
     // Mid-glide, gaze drifts toward where you are heading, then settles on the stop.
@@ -428,7 +457,7 @@ function Rig({
     }
 
     const view = shot.current;
-    const follow = reducedMotion ? 1 : 1 - Math.exp(-7 * dt);
+    const follow = reducedMotion ? 1 : 1 - Math.exp(-9 * dt);
     view.eye.lerp(eye.current, follow);
     view.look.lerp(look.current, follow);
     camera.position.copy(view.eye);
@@ -438,7 +467,7 @@ function Rig({
       camera.position.y += Math.sin(t * 0.7) * 0.025;
       camera.position.x += Math.sin(t * 0.43) * 0.015;
     }
-    const lean = 1 - Math.exp(-2.2 * dt);
+    const lean = 1 - Math.exp(-3.5 * dt);
     view.lean.x += (pointer.current.x - view.lean.x) * lean;
     view.lean.y += (pointer.current.y - view.lean.y) * lean;
     scratch.look.copy(view.look);

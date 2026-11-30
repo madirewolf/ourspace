@@ -45,7 +45,7 @@ export default function TrainWorld(props: WorldSceneProps) {
       className="train-scene"
       stops={stops}
       fov={62}
-      pace={1.3}
+      pace={1.8}
       hostScale={0.82}
       pullback={false}
       verbs={{

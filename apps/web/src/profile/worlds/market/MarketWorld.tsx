@@ -47,7 +47,7 @@ export default function MarketWorld(props: WorldSceneProps) {
       stops={stops}
       light="night"
       fov={58}
-      pace={1.2}
+      pace={1.8}
       hostScale={0.8}
       verbs={{
         next: "next stall →",
