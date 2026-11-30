@@ -17,7 +17,7 @@ import { Bunting } from "../../components/Bunting";
 import { ClothPiece } from "../../components/ClothPiece";
 import { Prewarm } from "../../components/Prewarm";
 import { glowTexture } from "../../components/glowTexture";
-import { plasterTexture } from "../../gallery/roomTextures";
+import { collageTexture, galleryColors } from "../../gallery/paperRoom";
 import { box, merge, place, unindexed } from "../../components/geometry";
 import {
   imageTexture,
@@ -74,7 +74,7 @@ export function ProfileRoom(props: ProfileRoomProps) {
       <directionalLight position={[-7, 4, 6]} intensity={0.45} color={palette.accent} />
       <directionalLight position={[7, 3, -3]} intensity={0.35} color="#cfe0ff" />
 
-      <RoomShell palette={palette} />
+      <RoomShell palette={palette} art={props.palette} />
       <NameSign handle={`@${profile.username}`} accent={palette.accent} />
       <Plant position={[3.35, 0, -3.4]} />
       {placed.map((entry) => (
@@ -98,8 +98,12 @@ export function ProfileRoom(props: ProfileRoomProps) {
 /* Shell                                                               */
 /* ------------------------------------------------------------------ */
 
-function RoomShell({ palette }: { palette: RoomPalette }) {
-  const surfaces = useMemo(() => ({ plaster: plasterTexture(), planks: weaveTexture() }), []);
+function RoomShell({ palette, art }: { palette: RoomPalette; art: RoomPalette }) {
+  // The same pasted-paper collage as the walk-in gallery, in colors from the person's work.
+  const surfaces = useMemo(
+    () => ({ plaster: collageTexture(galleryColors(art)), planks: weaveTexture() }),
+    [art],
+  );
   const rug = useMemo(
     () => rugTexture(palette.accent, palette.wall, palette.trim),
     [palette.accent, palette.wall, palette.trim],
@@ -115,7 +119,7 @@ function RoomShell({ palette }: { palette: RoomPalette }) {
     const t = ROOM.wallThickness;
     const h = ROOM.wallHeight;
     const span = H * 2;
-    surfaces.plaster.repeat.set(2, 1.4);
+    surfaces.plaster.repeat.set(1.3, 1);
     surfaces.planks.repeat.set(7, 7);
     return {
       walls: merge([
@@ -144,7 +148,7 @@ function RoomShell({ palette }: { palette: RoomPalette }) {
   return (
     <group>
       <mesh geometry={geometry.walls}>
-        <meshStandardMaterial map={surfaces.plaster} color={palette.wall} roughness={0.95} />
+        <meshStandardMaterial map={surfaces.plaster} roughness={1} />
       </mesh>
       <mesh geometry={geometry.trim}>
         <meshStandardMaterial color={palette.trim} roughness={1} />

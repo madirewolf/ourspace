@@ -49,7 +49,7 @@ export function AccountGateway({ profile, onCreate }: AccountGatewayProps) {
           <i>★</i>
         </a>
         <div className="nav-status">
-          <span /> {cloudEnabled ? "signal online" : "local signal online"}
+          <span /> {cloudEnabled ? "doors open" : "saved on this device"}
         </div>
       </nav>
 
@@ -64,7 +64,7 @@ export function AccountGateway({ profile, onCreate }: AccountGatewayProps) {
             <em>Your space.</em>
           </h1>
           <p>
-            Build a tiny digital home for everything you make. No feed to please—just your avatar,
+            Build a tiny digital home for everything you make. No feed to please. Just your avatar,
             your rooms, and the people who came to see your work.
           </p>
           <div className="hero-actions">
@@ -99,6 +99,8 @@ export function AccountGateway({ profile, onCreate }: AccountGatewayProps) {
               <div className="pixel-person" aria-hidden="true">
                 <span className="pixel-hair" />
                 <span className="pixel-head" />
+                <span className="pixel-arm left" />
+                <span className="pixel-arm right" />
                 <span className="pixel-body" />
                 <span className="pixel-leg left" />
                 <span className="pixel-leg right" />
@@ -135,16 +137,45 @@ export function AccountGateway({ profile, onCreate }: AccountGatewayProps) {
 
       <section className="gateway-values">
         <article>
+          <svg className="value-art" viewBox="0 0 96 80" aria-hidden="true">
+            <path d="M14 20 70 12l8 50-58 8z" fill="#7fd6b8" />
+            <path d="M20 14 78 16l-2 50-58-2z" fill="#ffc2d4" />
+            <path d="M26 10 84 20l-10 50-56-10z" fill="#fff8ef" />
+            <path d="M50 52c-14-9-12-22-3-20 3 .6 4 3 4 3s2-3 6-2c8 2 6 13-7 19z" fill="#ff5c8a" />
+          </svg>
           <span>01</span>
           <h2>A page, not a feed.</h2>
           <p>Curate a place people choose to visit. Nothing gets buried by an algorithm.</p>
         </article>
         <article>
+          <svg className="value-art" viewBox="0 0 96 80" aria-hidden="true">
+            <ellipse cx="48" cy="72" rx="30" ry="6" fill="#ffc2d4" />
+            <path d="M30 70c-2-18 4-28 18-28s20 10 18 28z" fill="#8f6cf0" />
+            <path d="M32 26c0-12 7-18 16-18s16 6 16 18-7 18-16 18-16-6-16-18z" fill="#ffd36e" />
+            <circle cx="42" cy="26" r="2.6" fill="#4a1f2b" />
+            <circle cx="54" cy="26" r="2.6" fill="#4a1f2b" />
+            <path
+              d="M43 33c3 3 7 3 10 0"
+              stroke="#4a1f2b"
+              strokeWidth="2.4"
+              fill="none"
+              strokeLinecap="round"
+            />
+          </svg>
           <span>02</span>
-          <h2>Become low-poly.</h2>
-          <p>Build a PS1-era you, then walk through image galleries and late-night sound rooms.</p>
+          <h2>Sculpt a little you.</h2>
+          <p>
+            Make a clay you, then walk through galleries of your work and late-night sound rooms.
+          </p>
         </article>
         <article>
+          <svg className="value-art" viewBox="0 0 96 80" aria-hidden="true">
+            <path d="M10 14 74 8l6 60-66 6z" fill="#cdbdff" />
+            <circle cx="52" cy="40" r="30" fill="#4a1f2b" />
+            <circle cx="52" cy="40" r="21" fill="none" stroke="#7a4560" strokeWidth="2" />
+            <circle cx="52" cy="40" r="11" fill="#ff5c8a" />
+            <circle cx="52" cy="40" r="3" fill="#fff8ef" />
+          </svg>
           <span>03</span>
           <h2>Press play.</h2>
           <p>Pin a favorite song to your profile or take a whole playlist into the rave.</p>
@@ -161,7 +192,7 @@ export function AccountGateway({ profile, onCreate }: AccountGatewayProps) {
             onMouseDown={(e) => e.stopPropagation()}
           >
             <div className="window-bar">
-              <span>secure_login.exe</span>
+              <span>the front door</span>
               <button type="button" onClick={() => setShowLogin(false)} aria-label="Close">
                 ×
               </button>
@@ -170,12 +201,12 @@ export function AccountGateway({ profile, onCreate }: AccountGatewayProps) {
               <EmailCodeForm key={intent} intent={intent} />
             ) : (
               <form onSubmit={submit}>
-                <div className="auth-icon">↳</div>
-                <p className="eyebrow">RETURN TO YOURSPACE</p>
-                <h2 id="login-title">Log in locally</h2>
+                <div className="auth-icon">♥</div>
+                <p className="eyebrow">welcome back</p>
+                <h2 id="login-title">Come back in</h2>
                 <p className="auth-copy">
-                  Real cloud accounts arrive with the backend. For now, your profile is saved only
-                  in this browser.
+                  For now your space is saved only in this browser. Accounts that follow you between
+                  devices are on the way.
                 </p>
                 <label className="field">
                   <span>Username</span>
