@@ -154,3 +154,34 @@ body .flight-status {
     padding-right: 128px;
   }
 }
+
+.compass-styles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 10px 12px 2px;
+  border-top: 1.5px dashed var(--stitch);
+}
+.compass-styles small {
+  width: 100%;
+  font-family: var(--hand);
+  font-size: 0.9rem;
+  opacity: 0.75;
+}
+.compass-styles button {
+  padding: 6px 10px;
+  color: inherit;
+  font: inherit;
+  font-size: 0.82rem;
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--stitch);
+  cursor: pointer;
+}
+.compass-styles button[aria-checked="true"] {
+  background: var(--mint, #bfe8d6);
+  color: var(--ink);
+}

@@ -12,8 +12,10 @@ import "@fontsource/gochi-hand/latin-400.css";
 import "@fontsource-variable/nunito/wght.css";
 import "./index.css";
 import "./styles/soft.style.css";
+import "./styles/night.style.css";
 import "./profile/worlds/worlds.css";
 import { SoftBackdrop } from "./components/SoftBackdrop";
+import { NightBackdrop } from "./components/NightBackdrop";
 import { installPaperPop } from "./components/paperPop";
 import { installMotion } from "./motion";
 import { installStyle, useStyleInfo } from "./styles/useStyle";
@@ -74,5 +76,8 @@ createRoot(rootElement).render(
 
 /** The living backdrop belongs to the style; styles without one draw nothing. */
 function StyleBackdrop() {
-  return useStyleInfo().backdrop ? <SoftBackdrop /> : null;
+  const backdrop = useStyleInfo().backdrop;
+  if (backdrop === "soft") return <SoftBackdrop />;
+  if (backdrop === "night") return <NightBackdrop />;
+  return null;
 }

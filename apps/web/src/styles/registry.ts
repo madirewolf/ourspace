@@ -6,14 +6,14 @@
  * separate dial: they decide what surrounds your things, styles decide what
  * it is made of. Structure (the map, title cards, words) never changes.
  */
-export type StyleId = "soft" | "plain";
+export type StyleId = "soft" | "night" | "plain";
 
 export interface StyleInfo {
   id: StyleId;
   name: string;
   line: string;
-  /** Whether the living paper, cloth and mesh backdrop draws behind pages. */
-  backdrop: boolean;
+  /** Which living backdrop draws behind pages, if any. */
+  backdrop: "soft" | "night" | null;
   /** Offered in the interface. Unfinished styles stay reachable by ?style=. */
   listed: boolean;
 }
@@ -23,14 +23,21 @@ export const STYLES: Record<StyleId, StyleInfo> = {
     id: "soft",
     name: "Soft things",
     line: "clay, paper and cloth, in stop motion",
-    backdrop: true,
+    backdrop: "soft",
+    listed: true,
+  },
+  night: {
+    id: "night",
+    name: "Night Garden",
+    line: "a moonlit garden of glowing leaves and fireflies",
+    backdrop: "night",
     listed: true,
   },
   plain: {
     id: "plain",
     name: "Plain",
     line: "the bare base, quiet and fast",
-    backdrop: false,
+    backdrop: null,
     listed: false,
   },
 };

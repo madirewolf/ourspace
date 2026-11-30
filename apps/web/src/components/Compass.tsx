@@ -4,6 +4,8 @@ import { PLACES, placeOf } from "./compassPlaces";
 import { goTo, withTransition } from "../navigation";
 import { cloudEnabled } from "../backend/client";
 import { signOut as cloudSignOut } from "../backend/session";
+import { STYLES } from "../styles/registry";
+import { useStyle } from "../styles/useStyle";
 import "./compass.css";
 
 /**
@@ -20,6 +22,8 @@ export function Compass() {
   const username = useApp((s) => s.profile?.username);
   const signOut = useApp((s) => s.signOut);
   const [open, setOpen] = useState(false);
+  const style = useStyle((s) => s.style);
+  const setStyle = useStyle((s) => s.setStyle);
   const root = useRef<HTMLDivElement>(null);
   const here = placeOf(screen);
   const hereLabel = PLACES.find((p) => p.id === here)?.label ?? "Map";
@@ -79,6 +83,23 @@ export function Compass() {
               </li>
             ))}
           </ul>
+          <div className="compass-styles" role="radiogroup" aria-label="How the app looks to you">
+            <small>look</small>
+            {Object.values(STYLES)
+              .filter((info) => info.listed)
+              .map((info) => (
+                <button
+                  key={info.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={style === info.id}
+                  title={info.line}
+                  onClick={() => setStyle(info.id)}
+                >
+                  {info.name}
+                </button>
+              ))}
+          </div>
           <div className="compass-you">
             {username && <span>@{username}</span>}
             <button type="button" onClick={logOut}>
