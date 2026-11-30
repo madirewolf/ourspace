@@ -118,7 +118,17 @@ function thump(
 }
 
 export type Sound =
-  "press" | "release" | "tick" | "tear" | "crumple" | "unfold" | "whoosh" | "stamp" | "hello";
+  | "press"
+  | "release"
+  | "tick"
+  | "tear"
+  | "crumple"
+  | "unfold"
+  | "whoosh"
+  | "stamp"
+  | "flip"
+  | "poke"
+  | "hello";
 
 export function play(sound: Sound) {
   const a = audio();
@@ -164,6 +174,14 @@ export function play(sound: Sound) {
       thump(a, now, 150, 60, 0.12, 0.2);
       grain(a, now, 0.05, 1200, 0.06, "lowpass");
       break;
+    case "flip":
+      grain(a, now, 0.12, 700, 0.07, "lowpass");
+      grain(a, now + 0.26, 0.06, 2400, 0.06);
+      thump(a, now + 0.3, 130, 80, 0.07, 0.07);
+      break;
+    case "poke":
+      thump(a, now, 120, 70, 0.08, 0.07);
+      break;
     case "hello":
       thump(a, now, 392, 392, 0.16, 0.08);
       thump(a, now + 0.11, 523, 523, 0.22, 0.08);
@@ -177,6 +195,7 @@ const TRANSITION_SOUND: Record<TransitionKind, Sound> = {
   crumple: "crumple",
   unfold: "unfold",
   orbit: "whoosh",
+  flip: "flip",
 };
 
 export function playTransition(kind: TransitionKind) {

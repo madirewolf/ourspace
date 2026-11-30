@@ -7,9 +7,10 @@ import type { Screen } from "../store";
  *   back     the same tear, run the other way (browser back)
  *   crumple  the page is balled up and tossed aside to reveal a 3D room
  *   unfold   a paper ball lands and opens flat (coming back out of a room)
- *   orbit    the launch into discovery
+ *   orbit    the page is folded into a paper plane and thrown (into discovery)
+ *   flip     the page is turned over like a sheet (room view and read view)
  */
-export type TransitionKind = "fade" | "back" | "crumple" | "unfold" | "orbit";
+export type TransitionKind = "fade" | "back" | "crumple" | "unfold" | "orbit" | "flip";
 
 const ROOMS: ReadonlySet<Screen["name"]> = new Set([
   "gallery",
