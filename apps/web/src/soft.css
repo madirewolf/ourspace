@@ -855,7 +855,7 @@ audio {
     .gateway-values article {
       animation:
         shuffle 3.2s steps(1) infinite,
-        lay-down steps(7) both;
+        lay-down cubic-bezier(0.2, 0.7, 0.3, 1) both;
       animation-timeline: auto, view();
       animation-range:
         normal,
@@ -952,10 +952,10 @@ audio {
   }
 }
 html[data-transition="fade"]::view-transition-old(root) {
-  animation: sheet-slip 460ms steps(5) both;
+  animation: sheet-slip 520ms cubic-bezier(0.3, 0, 0.6, 1) both;
 }
 html[data-transition="fade"]::view-transition-new(root) {
-  animation: tear-across 460ms steps(9) both;
+  animation: tear-across 520ms cubic-bezier(0.3, 0.05, 0.2, 1) both;
   clip-path: polygon(
     0 0,
     calc(var(--tear) + 14%) 0%,
@@ -1610,7 +1610,7 @@ html[data-transition="fade"]::view-transition-new(root) {
       #6c1745 84px
     );
   box-shadow: 0 0 60px rgba(74, 31, 43, 0.35);
-  transition: transform 1000ms steps(8, end) 250ms;
+  transition: transform 1000ms cubic-bezier(0.6, 0, 0.3, 1) 250ms;
 }
 .rave::before {
   left: 0;
