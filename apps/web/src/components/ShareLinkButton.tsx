@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { profilePath } from "../routes";
+import { publicOrigin } from "../native/platform";
 
 /** Copies (or natively shares, on phones) the public link to a space. */
 export function ShareLinkButton({
@@ -12,7 +13,7 @@ export function ShareLinkButton({
   className?: string;
 }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
-  const url = `${window.location.origin}${profilePath(username)}`;
+  const url = `${publicOrigin()}${profilePath(username)}`;
 
   useEffect(() => {
     if (state === "idle") return;

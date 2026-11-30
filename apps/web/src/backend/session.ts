@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { ProfileDoc } from "@ourspace/core";
+import { authRedirect } from "../native/platform";
 import { useApp } from "../store";
 import { supabase } from "./client";
 import { deleteMedia, uploadMedia } from "./media";
@@ -228,7 +229,7 @@ export async function sendCode(email: string): Promise<void> {
     email,
     // Supabase's default email (no custom sender yet) carries a sign-in link
     // rather than a code; it lands back here and signs in this device.
-    options: { shouldCreateUser: true, emailRedirectTo: window.location.origin },
+    options: { shouldCreateUser: true, emailRedirectTo: authRedirect() },
   });
   if (error) throw error;
 }

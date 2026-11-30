@@ -380,3 +380,12 @@
     transform: none;
   }
 }
+
+/* Night worlds (stars, market, the train at dusk): the name would be ink on
+   ink, so it turns to paper with a clay shadow, still the same lettering. */
+.room-hero.immersive:has(.stars-scene, .market-scene, .train-scene) .room-identity h1 {
+  color: var(--paper);
+  text-shadow:
+    0 3px 0 rgba(74, 31, 43, 0.85),
+    0 7px 0 rgba(0, 0, 0, 0.28);
+}

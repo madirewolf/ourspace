@@ -5,6 +5,7 @@ import { Avatar } from "@ourspace/avatar";
 import { Prewarm } from "../../components/Prewarm";
 import type { WorldSceneProps } from "./types";
 import type { WorldPlace } from "./places";
+import { uprightFov } from "./lens";
 
 /**
  * The shared engine for "guided trip" worlds (river, train, treehouse, market,
@@ -176,6 +177,7 @@ export function TourWorld(props: TourWorldProps) {
           glide={props.glide ?? 7}
           cruise={props.cruise ?? 0.3}
           pullback={props.pullback ?? true}
+          fov={props.fov ?? 55}
           reducedMotion={reducedMotion}
           onArrive={setArrived}
         >
@@ -311,11 +313,13 @@ function Rig({
   glide,
   cruise,
   pullback,
+  fov,
   reducedMotion,
   onArrive,
   children,
 }: {
   pullback: boolean;
+  fov: number;
   pose: TourStop;
   heading: number;
   stop: number;
@@ -353,6 +357,13 @@ function Rig({
     const dt = Math.min(delta, 0.05);
     const now = state.clock.elapsedTime;
     const aspect = size.width / Math.max(1, size.height);
+    // A lens angle is measured top to bottom, so a phone held upright crops
+    // the sides of every scene. Widen it there to keep the scene's width.
+    const lens = uprightFov(fov, aspect, pullback);
+    if (Math.abs(camera.fov - lens) > 0.01) {
+      camera.fov = lens;
+      camera.updateProjectionMatrix();
+    }
     const { eye: goalEye, target: goalTarget } = scratch;
     goalEye.set(...pose.eye);
     goalTarget.set(...pose.target);
