@@ -472,7 +472,16 @@ export interface CircleOptions {
   /** Seed for tie-breaking, so a round is reproducible. */
   seed?: string;
   votes?: readonly MeetAgainVote[];
+  /**
+   * Friends who sign up together (2 to 3 ids each). A crew is never split:
+   * its members land in the same circle or wait together. Crew mates skip
+   * the pair filters between themselves, because they already chose each other.
+   */
+  crews?: readonly (readonly string[])[];
 }
+
+/** A circle never grows past this, so it stays a conversation and not a crowd. */
+export const MAX_CIRCLE = 6;
 
 export interface CircleRound {
   circles: Circle[];
@@ -498,16 +507,40 @@ export function formCircles(people: readonly Person[], options: CircleOptions = 
   const byId = new Map(people.map((p) => [p.id, p]));
   const tiebreak = new Map(people.map((p) => [p.id, rng()]));
 
+  const mates = new Map<string, string[]>();
+  for (const crew of options.crews ?? []) {
+    const present = crew.filter((id) => byId.has(id)).slice(0, 3);
+    for (const id of present) {
+      mates.set(
+        id,
+        present.filter((other) => other !== id),
+      );
+    }
+  }
+  const matesOf = (id: string): string[] => mates.get(id) ?? [];
+
   const fits = new Map<string, PairFit | null>();
   const fit = (a: string, b: string): PairFit | null => {
     const key = pairKey(a, b);
     if (!fits.has(key)) {
       const x = byId.get(a);
       const y = byId.get(b);
-      fits.set(key, x && y ? pairFit(x.answers, y.answers, history.get(key)) : null);
+      let value = x && y ? pairFit(x.answers, y.answers, history.get(key)) : null;
+      if (x && y && matesOf(a).includes(b)) {
+        value = {
+          score: (value?.score ?? 0) + 2,
+          shared: x.answers.interests.filter((id) => y.answers.interests.includes(id)),
+          nearby: [],
+          slots: x.answers.slots.filter((slot) => y.answers.slots.includes(slot)),
+          distance: value?.distance ?? "same-city",
+        };
+      }
+      fits.set(key, value);
     }
     return fits.get(key) ?? null;
   };
+  const freeAt = (id: string, slot: TimeSlot) =>
+    byId.get(id)?.answers.slots.includes(slot) === true;
 
   const degree = new Map(
     people.map((p) => [p.id, people.filter((q) => q.id !== p.id && fit(p.id, q.id)).length]),
@@ -528,10 +561,11 @@ export function formCircles(people: readonly Person[], options: CircleOptions = 
 
     for (const anchor of seed.answers.interests) {
       for (const slot of seed.answers.slots) {
-        const members = [seed.id];
+        const members = [seed.id, ...matesOf(seed.id).filter((id) => open.has(id))];
+        if (!members.every((id) => freeAt(id, slot))) continue;
         let explorerId: string | undefined;
         const pool = [...open].filter((id) => {
-          if (id === seed.id) return false;
+          if (members.includes(id)) return false;
           const person = byId.get(id);
           return (
             person !== undefined && person.answers.slots.includes(slot) && fit(seed.id, id) !== null
@@ -539,7 +573,7 @@ export function formCircles(people: readonly Person[], options: CircleOptions = 
         });
 
         while (members.length < size) {
-          let pick: { id: string; gain: number; explorer: boolean } | null = null;
+          let pick: { id: string; unit: string[]; gain: number; explorer: boolean } | null = null;
           for (const id of pool) {
             if (members.includes(id)) continue;
             const person = byId.get(id);
@@ -548,28 +582,37 @@ export function formCircles(people: readonly Person[], options: CircleOptions = 
             const explorer =
               !core && person.answers.interests.some((other) => neighbours(anchor, other));
             if (!core && !(explorer && explorerId === undefined && members.length >= 2)) continue;
+            // A crew joins as one unit, so nobody's friend is left behind.
+            const unit = [id, ...matesOf(id).filter((m) => open.has(m) && !members.includes(m))];
+            if (unit.length > 1 && members.length + unit.length > MAX_CIRCLE) continue;
+            if (!unit.every((m) => freeAt(m, slot))) continue;
             let gain = 0;
             let ok = true;
             for (const member of members) {
-              const f = fit(member, id);
-              if (!f) {
-                ok = false;
-                break;
+              for (const joining of unit) {
+                const f = fit(member, joining);
+                if (!f) {
+                  ok = false;
+                  break;
+                }
+                if (joining === id) gain += f.score;
               }
-              gain += f.score;
+              if (!ok) break;
             }
             if (!ok) continue;
             gain = gain / members.length + (tiebreak.get(id) ?? 0) * 0.01;
             // A small nudge toward filling the explorer seat: wider horizons on purpose.
             if (explorer) gain += 0.25;
-            if (!pick || gain > pick.gain) pick = { id, gain, explorer };
+            if (!pick || gain > pick.gain) pick = { id, unit, gain, explorer };
           }
           if (!pick) break;
-          members.push(pick.id);
+          members.push(...pick.unit);
           if (pick.explorer) explorerId = pick.id;
         }
 
         if (members.length < min) continue;
+        // A circle of only your own crew would introduce nobody new.
+        if (members.every((id) => id === seed.id || matesOf(seed.id).includes(id))) continue;
         const quality = meanPairScore(members, fit);
         const candidate: Circle = {
           id: `circle-${anchor}-${slot}-${seed.id}`,
@@ -596,16 +639,18 @@ export function formCircles(people: readonly Person[], options: CircleOptions = 
   }
 
   // Second pass: slot leftovers into an existing circle (up to 6) when they fit everyone.
-  const maxSize = Math.max(size, 6);
+  const maxSize = Math.max(size, MAX_CIRCLE);
   for (const person of order) {
     if (!open.has(person.id)) continue;
-    const home = circles.find(
-      (circle) =>
-        circle.memberIds.length < maxSize &&
-        person.answers.interests.includes(circle.anchor) &&
-        person.answers.slots.includes(circle.slot) &&
-        circle.memberIds.every((id) => fit(id, person.id) !== null),
-    );
+    const home = matesOf(person.id).some((id) => open.has(id))
+      ? undefined
+      : circles.find(
+          (circle) =>
+            circle.memberIds.length < maxSize &&
+            person.answers.interests.includes(circle.anchor) &&
+            person.answers.slots.includes(circle.slot) &&
+            circle.memberIds.every((id) => fit(id, person.id) !== null),
+        );
     if (home) {
       home.memberIds.push(person.id);
       home.quality = meanPairScore(home.memberIds, fit);
