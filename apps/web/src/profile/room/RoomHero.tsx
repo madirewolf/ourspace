@@ -191,7 +191,7 @@ export function RoomHero({ profile, palette, onEnter, onRead, children }: RoomHe
           <div className="room-sheet-actions">
             {focusedModule.kind === "photos" || focusedModule.kind === "music" ? (
               <button type="button" className="btn primary" onClick={() => onEnter(focusedModule)}>
-                {focusedModule.kind === "photos" ? "Walk this room ↗" : "Enter the rave ↗"}
+                {focusedModule.kind === "photos" ? "Walk this room ↗" : "Enter the sound room ↗"}
               </button>
             ) : null}
             <button

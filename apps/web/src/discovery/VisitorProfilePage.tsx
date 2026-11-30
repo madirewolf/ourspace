@@ -279,7 +279,7 @@ export function VisitorProfilePage({ username }: { username: string }) {
                       setScreen({ name: "visitorRave", username, moduleId: module.id })
                     }
                   >
-                    Enter their rave ↗
+                    Enter their sound room ↗
                   </button>
                 </div>
               </>

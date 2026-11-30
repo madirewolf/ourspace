@@ -340,7 +340,7 @@ export function ProfilePage() {
               className="btn tiny"
               onClick={() => setScreen({ name: "rave", moduleId: favorite.module.id })}
             >
-              Enter rave ↗
+              Enter sound room ↗
             </button>
           </section>
         )}

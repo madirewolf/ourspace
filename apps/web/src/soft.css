@@ -1655,3 +1655,50 @@ html[data-transition="fade"]::view-transition-new(root) {
     line-height: 0.98;
   }
 }
+/* The hand-cut "welcome" sticker on the profile card, and the note under the avatar. */
+.profile-sticker {
+  right: 26px;
+  bottom: 22px;
+  padding: 9px 12px 10px;
+  color: var(--ink);
+  background: var(--butter);
+  font: 400 0.85rem/1.02 var(--display);
+  clip-path: polygon(
+    50% 0,
+    63% 12%,
+    80% 6%,
+    84% 24%,
+    100% 30%,
+    92% 48%,
+    100% 66%,
+    84% 74%,
+    80% 94%,
+    62% 88%,
+    50% 100%,
+    38% 88%,
+    20% 94%,
+    16% 74%,
+    0 66%,
+    8% 48%,
+    0 30%,
+    16% 24%,
+    20% 6%,
+    37% 12%
+  );
+  width: 96px;
+  height: 96px;
+  display: grid;
+  place-content: center;
+  translate: calc(var(--px, 0) * -8px) calc(var(--py, 0) * -6px);
+}
+.profile-avatar::after {
+  left: 50%;
+  bottom: 10px;
+  translate: -50% 0;
+  padding: 1px 10px;
+  background: rgba(255, 248, 239, 0.85);
+  border-radius: 999px;
+}
+.profile-avatar {
+  position: relative;
+}

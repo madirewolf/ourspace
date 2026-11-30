@@ -241,7 +241,7 @@ export function MusicView({ module, editing }: { module: MusicModule; editing: b
           className="btn primary"
           onClick={() => setScreen({ name: "rave", moduleId: module.id })}
         >
-          Enter the rave ↗
+          Enter the sound room ↗
         </button>
         {editing && (
           <button type="button" className="btn small" onClick={open}>
