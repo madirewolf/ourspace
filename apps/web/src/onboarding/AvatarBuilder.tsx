@@ -21,7 +21,7 @@ import {
   type CatalogEntry,
 } from "@ourspace/avatar";
 import { LazyAvatarStage as AvatarStage } from "../components/LazyAvatarStage";
-import { renderThumb, type ThumbFrame } from "./avatarThumbs";
+import { requestThumb, type ThumbFrame } from "./avatarThumbs";
 import "./builder.css";
 
 type Tab = "body" | "face" | "hair" | "outfit" | "extras";
@@ -52,8 +52,8 @@ type ColorField = "skin" | "hairColor" | "eyeColor" | "top" | "bottom" | "shoes"
 
 const thumbCache = new Map<string, string | null>();
 
-/** A still of this avatar wearing one option, drawn a moment after it is asked for. */
-function useThumb(doc: AvatarDoc, frame: ThumbFrame, order: number): string | null {
+/** A still of this avatar wearing one option, drawn when there is a free moment. */
+function useThumb(doc: AvatarDoc, frame: ThumbFrame): string | null {
   const key = `${frame}:${JSON.stringify(doc)}`;
   const [url, setUrl] = useState<string | null>(() => thumbCache.get(key) ?? null);
   useEffect(() => {
@@ -62,17 +62,11 @@ function useThumb(doc: AvatarDoc, frame: ThumbFrame, order: number): string | nu
       setUrl(cached);
       return;
     }
-    // Stagger the drawing so a row of choices never blocks a tap.
-    const timer = window.setTimeout(
-      () => {
-        if (thumbCache.size > 400) thumbCache.clear();
-        const drawn = renderThumb(doc, frame);
-        thumbCache.set(key, drawn);
-        setUrl(drawn);
-      },
-      60 + order * 22,
-    );
-    return () => window.clearTimeout(timer);
+    return requestThumb(doc, frame, (drawn) => {
+      if (thumbCache.size > 400) thumbCache.clear();
+      thumbCache.set(key, drawn);
+      setUrl(drawn);
+    });
     // The key already captures the document and the frame.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
@@ -82,19 +76,17 @@ function useThumb(doc: AvatarDoc, frame: ThumbFrame, order: number): string | nu
 function Choice({
   doc,
   frame,
-  order,
   label,
   selected,
   onPick,
 }: {
   doc: AvatarDoc;
   frame: ThumbFrame;
-  order: number;
   label: string;
   selected: boolean;
   onPick: () => void;
 }) {
-  const url = useThumb(doc, frame, order);
+  const url = useThumb(doc, frame);
   return (
     <button
       type="button"
@@ -147,12 +139,11 @@ export function AvatarBuilder({ value, onChange }: AvatarBuilderProps) {
       <div className="cb-row">
         <span className="cb-label">{label}</span>
         <div className={`cb-choices cb-choices-${frame}`}>
-          {options.map((option, index) => (
+          {options.map((option) => (
             <Choice
               key={option.id}
               doc={{ ...value, [field]: option.id }}
               frame={frame}
-              order={index}
               label={option.label}
               selected={current === option.id}
               onPick={() => set({ [field]: option.id })}

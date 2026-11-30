@@ -72,14 +72,34 @@ const POP = [0.9, 1.07, 0.97, 1.02, 1];
 function Turntable({
   enabled,
   spin,
+  gaze,
   children,
 }: {
   enabled: boolean;
   spin: RefObject<Spin>;
+  gaze: RefObject<{ x: number; y: number }>;
   children: ReactNode;
 }) {
   const group = useRef<THREE.Group>(null);
   const figure = useRef<THREE.Group>(null);
+  // Where the pointer is relative to the stage, anywhere on the page:
+  // -1..1 across and up, measured in half-windows.
+  const canvas = useThree((s) => s.gl.domElement);
+  const pointerAt = useRef({ x: 0, y: 0 });
+  useEffect(() => {
+    const onMove = (event: globalThis.PointerEvent) => {
+      const box = canvas.getBoundingClientRect();
+      const clamp = (value: number) => THREE.MathUtils.clamp(value, -1, 1);
+      pointerAt.current.x = clamp(
+        (event.clientX - (box.left + box.width / 2)) / (window.innerWidth / 2),
+      );
+      pointerAt.current.y = clamp(
+        -(event.clientY - (box.top + box.height * 0.3)) / (window.innerHeight / 2),
+      );
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => window.removeEventListener("pointermove", onMove);
+  }, [canvas]);
   useFrame((state, delta) => {
     const s = spin.current;
     if (!group.current || !s) return;
@@ -99,6 +119,14 @@ function Turntable({
       }
     }
     group.current.rotation.y = s.yaw;
+    // Turn the head toward the pointer while the face is roughly toward us.
+    const pointer = pointerAt.current;
+    const away = Math.atan2(Math.sin(pointer.x * 0.9 - s.yaw), Math.cos(pointer.x * 0.9 - s.yaw));
+    const facing = THREE.MathUtils.clamp(1.6 - Math.abs(away), 0, 1);
+    if (gaze.current) {
+      gaze.current.x = THREE.MathUtils.clamp(away, -0.75, 0.75) * facing;
+      gaze.current.y = -pointer.y * 0.2 * facing;
+    }
     if (figure.current) {
       s.pop += delta;
       const squash = POP[Math.min(POP.length - 1, Math.floor(s.pop * 12))] ?? 1;
@@ -185,6 +213,8 @@ export function AvatarStage({ doc, turntable = false, zoom = "full", facing }: A
     pop: 1,
   });
 
+  // People who ask for less motion get a figure that only turns when dragged.
+  const calm = useMemo(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches, []);
   // A wave hello when the figure first appears, and whenever it is tapped.
   const [waving, setWaving] = useState(false);
   const waveTimer = useRef(0);
@@ -195,8 +225,10 @@ export function AvatarStage({ doc, turntable = false, zoom = "full", facing }: A
   }, []);
   useEffect(() => () => window.clearTimeout(waveTimer.current), []);
   useEffect(() => {
-    if (warm) wave();
-  }, [warm, wave]);
+    if (warm && !calm) wave();
+  }, [warm, wave, calm]);
+
+  const gaze = useRef({ x: 0, y: 0 });
 
   const first = useRef(true);
   useEffect(() => {
@@ -259,8 +291,8 @@ export function AvatarStage({ doc, turntable = false, zoom = "full", facing }: A
       <directionalLight position={[2.6, 4.2, 4]} intensity={2.3} color="#ffe6cf" />
       <directionalLight position={[-3.4, 1.4, 2.6]} intensity={0.45} color="#9fd8ff" />
       <directionalLight position={[-3, 2.6, -3.4]} intensity={0.9} color="#ffc857" />
-      <Turntable enabled={turntable} spin={spin}>
-        <Avatar doc={doc} motion={waving ? "wave" : "idle"} />
+      <Turntable enabled={turntable && !calm} spin={spin} gaze={gaze}>
+        <Avatar doc={doc} motion={waving ? "wave" : "idle"} gaze={gaze} />
       </Turntable>
       <Pedestal />
       <Prewarm onReady={handleWarm} />
