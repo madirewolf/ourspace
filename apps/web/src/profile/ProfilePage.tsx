@@ -10,6 +10,7 @@ import { makeId } from "../ids";
 import { getStorageFailed, subscribeStorageHealth, useApp } from "../store";
 import { LazyAvatarStage as AvatarStage } from "../components/LazyAvatarStage";
 import { ShareLinkButton } from "../components/ShareLinkButton";
+import { DiscoverableToggle } from "../components/DiscoverableToggle";
 import { AvatarBuilder } from "../onboarding/AvatarBuilder";
 import { MoodboardView, MusicView, PhotosView, TextView } from "./moduleViews";
 import { goTo, useNavigate, withTransition } from "../navigation";
@@ -200,6 +201,7 @@ export function ProfilePage() {
                 className="btn small ghost"
               />
             )}
+            {cloudEnabled && <DiscoverableToggle />}
             <button type="button" className="btn small ghost" onClick={() => setView("read")}>
               ☰ Read view
             </button>
@@ -267,6 +269,7 @@ export function ProfilePage() {
                   className="btn small ghost"
                 />
               )}
+              {cloudEnabled && !editing && <DiscoverableToggle />}
               {canRoom && !editing && (
                 <button type="button" className="btn small ghost" onClick={() => setView("room")}>
                   ▦ Room view

@@ -16,7 +16,6 @@ import { AvatarBuilder } from "./AvatarBuilder";
 import { withTransition } from "../navigation";
 import { cloudEnabled } from "../backend/client";
 import { isUsernameAvailable, usernameProblem } from "../backend/profiles";
-import { useSession } from "../backend/session";
 
 type Step = "welcome" | "identity" | "avatar" | "crafts" | "sound" | "about";
 const STEPS: Step[] = ["welcome", "identity", "avatar", "crafts", "sound", "about"];
@@ -94,7 +93,6 @@ export function Onboarding({
   const [about, setAbout] = useState("");
   const [usernameError, setUsernameError] = useState("");
   const [checkingUsername, setCheckingUsername] = useState(false);
-  const userId = useSession((s) => s.userId);
 
   const stepIndex = STEPS.indexOf(step);
 
@@ -108,7 +106,7 @@ export function Onboarding({
       if (cloudEnabled) {
         setCheckingUsername(true);
         try {
-          if (!(await isUsernameAvailable(username, userId ?? undefined))) {
+          if (!(await isUsernameAvailable(username))) {
             setUsernameError(`@${username} is taken. Try another.`);
             return;
           }

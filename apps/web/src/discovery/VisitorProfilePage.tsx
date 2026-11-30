@@ -7,7 +7,7 @@ import {
   type TrackItem,
 } from "@ourspace/core";
 import { LazyAvatarStage as AvatarStage } from "../components/LazyAvatarStage";
-import { usePublicProfile } from "../data/directory";
+import { setFollowing, usePublicProfile } from "../data/directory";
 import { useNavigate } from "../navigation";
 import { ShareLinkButton } from "../components/ShareLinkButton";
 import { useDocumentTitle } from "../components/useDocumentTitle";
@@ -32,7 +32,6 @@ export function VisitorProfilePage({ username }: { username: string }) {
   const lookup = usePublicProfile(username);
   const hasOwnSpace = useApp((s) => Boolean(s.profile) && !s.signedOut);
   const following = useApp((s) => s.orbit.includes(username));
-  const setFollowing = useApp((s) => s.setFollowing);
   const creator = lookup.status === "found" ? lookup.creator : null;
   const palette = useArtPalette(creator?.profile ?? null);
   useBackdropPalette(creator ? palette : null);
@@ -88,7 +87,7 @@ export function VisitorProfilePage({ username }: { username: string }) {
     <button
       type="button"
       className={`btn ${following ? "ghost" : "primary"}${view === "room" ? " small" : ""}`}
-      onClick={() => setFollowing(username, !following)}
+      onClick={() => void setFollowing(username, !following)}
     >
       {following ? "✓ In your orbit" : "+ Add to orbit"}
     </button>
