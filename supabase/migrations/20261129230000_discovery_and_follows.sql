@@ -35,11 +35,10 @@ end;
 $$;
 
 -- ---------------------------------------------------------- profile reads
-drop policy "profiles are public" on public.profiles;
+alter policy "profiles are public" on public.profiles
+  rename to "discoverable profiles are listed";
 
-create policy "discoverable profiles are listed"
-  on public.profiles for select
-  to anon, authenticated
+alter policy "discoverable profiles are listed" on public.profiles
   using (discoverable or (select auth.uid()) = id);
 
 -- One profile by username, hidden or not: what a shared link needs.
@@ -72,10 +71,10 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 -- ------------------------------------------------------------------ follows
-drop policy "follows are public" on public.follows;
+alter policy "follows are public" on public.follows
+  rename to "people see their own follows";
 
-create policy "people see their own follows"
-  on public.follows for select
+alter policy "people see their own follows" on public.follows
   to authenticated
   using ((select auth.uid()) in (follower_id, followee_id));
 
