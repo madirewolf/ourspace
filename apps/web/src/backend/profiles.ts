@@ -1,4 +1,10 @@
-import type { AvatarDoc, ModuleDoc, ProfileDoc } from "@ourspace/core";
+import {
+  isWorldTemplateId,
+  type AvatarDoc,
+  type ModuleDoc,
+  type ProfileDoc,
+  type WorldDoc,
+} from "@ourspace/core";
 import { supabase } from "./client";
 
 export { normalizeUsername, usernameProblem } from "./username";
@@ -12,10 +18,24 @@ interface ProfileRow {
   avatar: AvatarDoc;
   crafts: string[];
   modules: ModuleDoc[];
+  world?: WorldDoc | null;
   updated_at: string;
 }
 
-const COLUMNS = "id, username, name, about, avatar, crafts, modules, updated_at";
+/**
+ * The profiles.world column (migration 20261130100000_profile_worlds.sql).
+ * Applied to the live database on 2026-11-30, so each person's world choice
+ * is saved with their profile. Turn off only if the column is ever removed.
+ */
+export const WORLD_COLUMN = true;
+
+const COLUMNS = `id, username, name, about, avatar, crafts, modules,${WORLD_COLUMN ? " world," : ""} updated_at`;
+
+function readWorld(value: unknown): WorldDoc | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const template = (value as { template?: unknown }).template;
+  return isWorldTemplateId(template) ? (value as WorldDoc) : undefined;
+}
 
 export interface RemoteProfile {
   doc: ProfileDoc;
@@ -31,6 +51,7 @@ function rowToDoc(row: ProfileRow): ProfileDoc {
     avatar: row.avatar,
     crafts: row.crafts,
     modules: row.modules,
+    ...(readWorld(row.world) ? { world: readWorld(row.world) } : {}),
   };
 }
 
@@ -42,6 +63,7 @@ function docToRow(doc: ProfileDoc) {
     avatar: doc.avatar,
     crafts: doc.crafts,
     modules: doc.modules,
+    ...(WORLD_COLUMN ? { world: doc.world ?? null } : {}),
   };
 }
 

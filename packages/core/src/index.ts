@@ -17,9 +17,12 @@ export {
   type Rgb,
 } from "./color";
 export { CRAFTS, modulesForCrafts, type Craft } from "./archetypes";
+export { WORLD_TEMPLATE_IDS, isWorldTemplateId, worldTemplateOf } from "./worlds";
 export type {
   AvatarDoc,
   ProfileDoc,
+  WorldDoc,
+  WorldTemplateId,
   ModuleDoc,
   ModuleKind,
   PhotosModule,
