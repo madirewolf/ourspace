@@ -1475,3 +1475,69 @@ html[data-transition="fade"]::view-transition-new(root) {
     animation: none;
   }
 }
+
+/* Sound room entrance: velvet curtains stay closed while the room is set up,
+   then part in stop-motion steps. Still inside the sound room block. */
+.rave::before,
+.rave::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 51%;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(to top, #ffd36e 0 12px, rgba(74, 31, 43, 0.35) 12px 16px, transparent 16px),
+    repeating-linear-gradient(
+      90deg,
+      #7d1d50 0,
+      #a82867 22px,
+      #d2457e 40px,
+      #a82867 58px,
+      #6c1745 84px
+    );
+  box-shadow: 0 0 60px rgba(74, 31, 43, 0.35);
+  transition: transform 1000ms steps(8, end) 250ms;
+}
+.rave::before {
+  left: 0;
+  transform-origin: left center;
+}
+.rave::after {
+  right: 0;
+  transform-origin: right center;
+}
+.rave.warm::before {
+  transform: translateX(-104%) scaleX(0.6);
+}
+.rave.warm::after {
+  transform: translateX(104%) scaleX(0.6);
+}
+.rave .room-canvas {
+  transition: none;
+}
+.rave-ui,
+.rave .room-loading {
+  z-index: 2;
+}
+.rave .room-loading {
+  padding: 8px 18px;
+  color: var(--ink) !important;
+  background: var(--paper) var(--paper-tex);
+  font: 400 1.15rem var(--hand);
+  letter-spacing: 0;
+  rotate: -2deg;
+  clip-path: polygon(0 8%, 3% 0, 97% 5%, 100% 0, 98% 90%, 100% 100%, 4% 94%, 0 100%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rave::before,
+  .rave::after {
+    transition: opacity 300ms;
+  }
+  .rave.warm::before,
+  .rave.warm::after {
+    transform: none;
+    opacity: 0;
+  }
+}
