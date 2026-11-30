@@ -1456,10 +1456,30 @@ html[data-transition="fade"]::view-transition-new(root) {
   height: 0;
   border-top: 3px solid var(--pink);
 }
+.rave-play.idle {
+  color: rgba(74, 31, 43, 0.45) !important;
+  font-size: 0.95rem;
+  padding: 0;
+}
+.rave-box small {
+  text-align: right;
+}
 @media (max-width: 900px) {
   .rave-now {
+    top: 14px !important;
+    left: auto !important;
+    right: 12px;
+    transform: none !important;
     min-width: 0;
-    width: calc(100% - 40px);
+    width: calc(100% - 152px);
+    padding: 6px 10px !important;
+  }
+  .rave-now strong {
+    font-size: 1.05rem;
+  }
+  .rave-now small {
+    font-size: 0.78rem !important;
+    line-height: 1.1;
   }
   .rave-track {
     grid-template-columns: 34px 1fr auto !important;
