@@ -20,6 +20,7 @@ import { withTransition } from "../../navigation";
 import { WORLD_TEMPLATES } from "../worlds/registry";
 import { WORLD_SCENES } from "../worlds/scenes";
 import type { WorldSceneProps } from "../worlds/types";
+import { buildPlaces, type WorldExtra, type WorldPlace } from "../worlds/places";
 
 const ProfileRoom = lazy(() => import("./ProfileRoom").then((m) => ({ default: m.ProfileRoom })));
 
@@ -81,6 +82,18 @@ export interface RoomHeroProps {
   children: ReactNode;
   /** Show this world instead of the profile's own choice (picker previews). */
   template?: WorldTemplateId;
+  /**
+   * The page's other parts (who they are, their song, invitations, follow).
+   * Full-screen worlds carry these as places of their own.
+   */
+  extras?: WorldExtra[];
+  /** A module's full content, for the detail sheet in full-screen worlds. */
+  renderModule?: (module: ModuleDoc) => ReactNode;
+}
+
+/** Every world but the room fills the screen and holds the whole profile. */
+export function isImmersive(template: WorldTemplateId): boolean {
+  return template !== "room";
 }
 
 /**
@@ -88,16 +101,31 @@ export interface RoomHeroProps {
  * over it. Objects in the room are the modules; a row of chips below names
  * them for keyboards, touch and screen readers.
  */
-export function RoomHero({ profile, palette, onEnter, onRead, children, template }: RoomHeroProps) {
+export function RoomHero({
+  profile,
+  palette,
+  onEnter,
+  onRead,
+  children,
+  template,
+  extras,
+  renderModule,
+}: RoomHeroProps) {
   const world = WORLD_TEMPLATES[template ?? worldTemplateOf(profile)];
+  const immersive = isImmersive(world.id);
   const { placed } = useMemo(() => furnish(profile.modules), [profile.modules]);
-  // What this world stages: the room furnishes slots; other worlds take modules in order.
+  // What this world stages: the room furnishes slots with modules; every other
+  // world carries the whole page, modules and extras, in order.
   const staged = useMemo(
     () =>
-      world.id === "room"
-        ? placed.map((entry) => entry.module)
-        : profile.modules.slice(0, world.maxPlaces),
-    [world, placed, profile.modules],
+      immersive
+        ? buildPlaces(profile.modules, extras ?? [], world.maxPlaces)
+        : buildPlaces(
+            placed.map((entry) => entry.module),
+            [],
+            99,
+          ),
+    [immersive, world, placed, profile.modules, extras],
   );
   const [hovered, setHovered] = useState<string | null>(null);
   const [focused, setFocused] = useState<string | null>(null);
@@ -105,7 +133,8 @@ export function RoomHero({ profile, palette, onEnter, onRead, children, template
   const [shown, setShown] = useState(false);
   const reducedMotion = useReducedMotion();
   const section = useRef<HTMLElement>(null);
-  const focusedModule = profile.modules.find((module) => module.id === focused) ?? null;
+  const focusedPlace = staged.find((entry) => entry.id === focused) ?? null;
+  const focusedModule = focusedPlace?.module ?? null;
   const markShown = useCallback(() => setShown(true), []);
 
   // A new world fades in from scratch.
@@ -139,13 +168,13 @@ export function RoomHero({ profile, palette, onEnter, onRead, children, template
 
   // If the focused module is removed, drop back to the overview.
   useEffect(() => {
-    if (focused && !focusedModule) setFocused(null);
-  }, [focused, focusedModule]);
+    if (focused && !focusedPlace) setFocused(null);
+  }, [focused, focusedPlace]);
 
   return (
     <section
       ref={section}
-      className={`room-hero world-${world.id}${shown ? " shown" : ""}${focused ? " focusing" : ""}`}
+      className={`room-hero world-${world.id}${immersive ? " immersive" : ""}${shown ? " shown" : ""}${focused ? " focusing" : ""}`}
       style={{
         ["--room-haze" as string]: palette.haze,
         ["--room-accent" as string]: palette.accent,
@@ -173,7 +202,7 @@ export function RoomHero({ profile, palette, onEnter, onRead, children, template
               template={world.id}
               profile={profile}
               palette={palette}
-              modules={staged}
+              places={staged}
               hovered={hovered}
               focused={focused}
               onHover={setHovered}
@@ -186,6 +215,12 @@ export function RoomHero({ profile, palette, onEnter, onRead, children, template
         </Suspense>
       </div>
 
+      {immersive && (
+        <>
+          <i className="world-glitch" aria-hidden="true" />
+          <i className="world-glitch two" aria-hidden="true" />
+        </>
+      )}
       <div className="room-identity">{children}</div>
 
       {palette.fromArt && (
@@ -198,52 +233,70 @@ export function RoomHero({ profile, palette, onEnter, onRead, children, template
       )}
 
       <nav className="room-index" aria-label={world.places}>
-        {staged.map((module) => (
+        {staged.map((entry) => (
           <button
-            key={module.id}
+            key={entry.id}
             type="button"
-            className={`room-chip${focused === module.id ? " active" : ""}`}
-            aria-pressed={focused === module.id}
-            onMouseEnter={() => setHovered(module.id)}
+            className={`room-chip${focused === entry.id ? " active" : ""}`}
+            aria-pressed={focused === entry.id}
+            onMouseEnter={() => setHovered(entry.id)}
             onMouseLeave={() => setHovered(null)}
-            onFocus={() => setHovered(module.id)}
+            onFocus={() => setHovered(entry.id)}
             onBlur={() => setHovered(null)}
-            onClick={() => setFocused(focused === module.id ? null : module.id)}
+            onClick={() => setFocused(focused === entry.id ? null : entry.id)}
           >
-            <small>{chipMark(module)}</small>
-            {module.title || module.kind}
+            <small>{chipMark(entry)}</small>
+            {entry.title}
           </button>
         ))}
         {staged.length === 0 && <span className="room-empty">{world.empty}</span>}
       </nav>
 
-      {focusedModule && (
-        <aside className="room-sheet" aria-live="polite">
+      {focusedPlace && (
+        <aside className={`room-sheet${immersive ? " full" : ""}`} aria-live="polite">
           <button type="button" className="room-sheet-close" onClick={() => setFocused(null)}>
             ← back to the {world.noun}
           </button>
-          <span className="module-code">{world.sheetLabel[focusedModule.kind]}</span>
-          <h2>{focusedModule.title || focusedModule.kind}</h2>
-          <SheetPreview module={focusedModule} />
-          <div className="room-sheet-actions">
-            {focusedModule.kind === "photos" || focusedModule.kind === "music" ? (
-              <button type="button" className="btn primary" onClick={() => onEnter(focusedModule)}>
-                {focusedModule.kind === "photos" ? "Walk this room ↗" : "Enter the sound room ↗"}
-              </button>
-            ) : null}
-            <button
-              type="button"
-              className="btn ghost"
-              onClick={() => {
-                setFocused(null);
-                onRead(focusedModule);
-              }}
-            >
-              {focusedModule.kind === "photos" || focusedModule.kind === "music"
-                ? "See it on the page ↓"
-                : "Read it all ↓"}
-            </button>
-          </div>
+          <span className="module-code">
+            {focusedPlace.extra
+              ? focusedPlace.extra.label
+              : world.sheetLabel[focusedPlace.kind as ModuleDoc["kind"]]}
+          </span>
+          <h2>{focusedPlace.title}</h2>
+          {focusedPlace.extra && <div className="room-sheet-body">{focusedPlace.extra.body}</div>}
+          {focusedModule &&
+            (immersive && renderModule ? (
+              <div className="room-sheet-body">{renderModule(focusedModule)}</div>
+            ) : (
+              <SheetPreview module={focusedModule} />
+            ))}
+          {focusedModule && !(immersive && renderModule) && (
+            <div className="room-sheet-actions">
+              {focusedModule.kind === "photos" || focusedModule.kind === "music" ? (
+                <button
+                  type="button"
+                  className="btn primary"
+                  onClick={() => onEnter(focusedModule)}
+                >
+                  {focusedModule.kind === "photos" ? "Walk this room ↗" : "Enter the sound room ↗"}
+                </button>
+              ) : null}
+              {!immersive && (
+                <button
+                  type="button"
+                  className="btn ghost"
+                  onClick={() => {
+                    setFocused(null);
+                    onRead(focusedModule);
+                  }}
+                >
+                  {focusedModule.kind === "photos" || focusedModule.kind === "music"
+                    ? "See it on the page ↓"
+                    : "Read it all ↓"}
+                </button>
+              )}
+            </div>
+          )}
         </aside>
       )}
     </section>
@@ -258,8 +311,16 @@ function OtherWorld({
   return <Scene {...props} />;
 }
 
-function chipMark(module: ModuleDoc): string {
-  switch (module.kind) {
+function chipMark(place: WorldPlace): string {
+  switch (place.kind) {
+    case "about":
+      return "HI";
+    case "song":
+      return "♪";
+    case "circles":
+      return "NEAR";
+    case "orbit":
+      return "SHIP";
     case "photos":
       return "IMG";
     case "music":

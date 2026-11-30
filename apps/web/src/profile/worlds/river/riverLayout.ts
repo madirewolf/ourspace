@@ -1,8 +1,8 @@
-import type { ModuleDoc } from "@ourspace/core";
+import type { WorldPlace } from "../places";
 
 /**
  * The river trip, as plain numbers: a winding course and one island per
- * module, alternating banks. Pure, so a profile always gets the same river.
+ * place, alternating banks. Pure, so a profile always gets the same river.
  * The scene turns `course` into a Catmull-Rom curve; control point k sits at
  * curve parameter k / (course.length - 1), which is where the boat stops.
  */
@@ -15,11 +15,11 @@ export const RIVER = {
   /** How far the course swings left and right. */
   swing: 2.6,
   /** Island centre distance from the course. */
-  islandOffset: 4.6,
+  islandOffset: 6.2,
 } as const;
 
 export interface IslandStop {
-  module: ModuleDoc;
+  place: WorldPlace;
   /** Curve parameter (0..1) where the boat pauses for this island. */
   t: number;
   /** Island centre, on the water (y = 0). */
@@ -34,15 +34,15 @@ export interface RiverChart {
   stops: IslandStop[];
 }
 
-export function chartRiver(modules: ModuleDoc[]): RiverChart {
+export function chartRiver(places: WorldPlace[]): RiverChart {
   // A start, one point per island, and a last bend past the final island.
-  const count = modules.length + 2;
+  const count = places.length + 2;
   const course: Vec3[] = [];
   for (let index = 0; index < count; index++) {
     const x = Math.sin(index * 1.25) * RIVER.swing;
     course.push([round(x), 0, round(-index * RIVER.spacing)]);
   }
-  const stops = modules.map((module, index): IslandStop => {
+  const stops = places.map((entry, index): IslandStop => {
     const k = index + 1;
     const before = course[k - 1];
     const after = course[k + 1];
@@ -57,9 +57,9 @@ export function chartRiver(modules: ModuleDoc[]): RiverChart {
     const rightX = -dz;
     const rightZ = dx;
     const point = course[k];
-    const radius = module.kind === "photos" ? 2.3 : 1.9;
+    const radius = entry.kind === "photos" ? 2.3 : 1.9;
     return {
-      module,
+      place: entry,
       t: k / (count - 1),
       island: [
         round(point[0] + rightX * side * RIVER.islandOffset),

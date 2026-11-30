@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore } from "react";
 import {
   CRAFTS,
+  worldTemplateOf,
   type ModuleDoc,
   type ModuleKind,
   type MusicModule,
@@ -17,7 +18,8 @@ import { cloudEnabled } from "../backend/client";
 import { readableOn } from "../art/palette";
 import { useArtPalette } from "../art/useArtPalette";
 import { useBackdropPalette } from "../components/SoftBackdrop";
-import { RoomHero, useProfileView } from "./room/RoomHero";
+import { isImmersive, RoomHero, useProfileView } from "./room/RoomHero";
+import type { WorldExtra } from "./worlds/places";
 import { scrollToModule } from "./room/scrollToModule";
 import { WorldPicker } from "./worlds/WorldPicker";
 import { WORLD_COLUMN } from "../backend/profiles";
@@ -116,6 +118,8 @@ export function ProfilePage() {
   if (!profile) return null;
   const accent = palette.accent;
   const showRoom = view === "room" && !editing;
+  // Full-screen worlds hold the whole page inside them; the page below steps aside.
+  const immersive = showRoom && isImmersive(worldTemplateOf(profile));
   const enterModule = (module: ModuleDoc) => {
     if (module.kind === "photos") setScreen({ name: "gallery", moduleId: module.id });
     if (module.kind === "music") setScreen({ name: "rave", moduleId: module.id });
@@ -145,6 +149,105 @@ export function ProfilePage() {
   };
 
   const launchIntoOrbit = () => goTo({ name: "discovery" }, "orbit");
+
+  const firstName = profile.name.split(/\s+/)[0] || profile.username;
+  const extras: WorldExtra[] = [
+    {
+      id: "extra-about",
+      kind: "about",
+      at: "start",
+      title: `Hi, I'm ${firstName}`,
+      line: `@${profile.username}`,
+      label: "WHO LIVES HERE",
+      body: (
+        <div className="world-about">
+          <div className="world-about-avatar">
+            <AvatarStage doc={profile.avatar} turntable />
+          </div>
+          {craftLabels.length > 0 && (
+            <div className="craft-tags">
+              {craftLabels.map((label) => (
+                <span key={label}>{label}</span>
+              ))}
+            </div>
+          )}
+          <p>{profile.about || "This space is still introducing itself."}</p>
+          <small>ourspace.com/@{profile.username}</small>
+        </div>
+      ),
+    },
+    ...(favorite
+      ? [
+          {
+            id: "extra-song",
+            kind: "song" as const,
+            at: "start" as const,
+            title: favorite.track.title,
+            line: "my song",
+            label: "PLAYING IN THIS WORLD",
+            body: (
+              <div className="world-song">
+                {favorite.track.src ? (
+                  <audio
+                    key={favorite.track.id}
+                    src={favorite.track.src}
+                    controls
+                    preload="metadata"
+                  />
+                ) : (
+                  <p className="room-sheet-empty">No sound yet: re-add the audio file to play.</p>
+                )}
+                <button
+                  type="button"
+                  className="btn primary"
+                  onClick={() => setScreen({ name: "rave", moduleId: favorite.module.id })}
+                >
+                  Enter sound room ↗
+                </button>
+              </div>
+            ),
+          },
+        ]
+      : []),
+    {
+      id: "extra-circles",
+      kind: "circles",
+      at: "end",
+      title: hasCircleAnswers ? "My circle" : "People nearby",
+      line: "a small circle",
+      label: "PEOPLE NEAR YOU",
+      body: (
+        <div>
+          <p>
+            Six quick questions, then a few people close to you who like the same things, a time
+            you're all free and a first thing to do together.
+          </p>
+          <button type="button" className="btn primary" onClick={() => goTo({ name: "circles" })}>
+            {hasCircleAnswers ? "See my circle" : "Find my circle"} →
+          </button>
+        </div>
+      ),
+    },
+    {
+      id: "extra-orbit",
+      kind: "orbit",
+      at: "end",
+      title: "The ship",
+      line: "launch into orbit",
+      label: "THE SHIP IS READY",
+      body: (
+        <div>
+          <p>
+            Hop off your page and fly through other people’s worlds: friends, kindred spirits,
+            complete opposites, or whoever the universe sends.
+          </p>
+          <button type="button" className="btn primary" onClick={launchIntoOrbit}>
+            Launch into orbit ↗
+          </button>
+        </div>
+      ),
+    },
+  ];
 
   return (
     <div
@@ -176,6 +279,8 @@ export function ProfilePage() {
           palette={palette}
           onEnter={enterModule}
           onRead={(module) => scrollToModule(module.id)}
+          extras={extras}
+          renderModule={(module) => <ModuleBody module={module} editing={false} />}
         >
           <div className="profile-kicker">welcome to @{profile.username}</div>
           <h1 className="display">{profile.name}</h1>
@@ -223,7 +328,7 @@ export function ProfilePage() {
         </RoomHero>
       )}
 
-      <main className="profile">
+      <main className={`profile${immersive ? " beside-world" : ""}`}>
         {cloudEnabled && SYNC_ALERT[sync] && (
           <div className="storage-banner" role="alert">
             {SYNC_ALERT[sync]}

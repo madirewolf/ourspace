@@ -12,13 +12,206 @@ import type {
 import type { RoomPalette } from "../../art/palette";
 import { ClothPiece } from "../../components/ClothPiece";
 import { useImageTextures } from "./useImageTextures";
+import type { WorldPlace } from "./places";
 
 /**
  * The landmark that stands for a module out in the open, on an island or a
  * continent: a cloth banner of the work, a clay gramophone, a pinboard on a
  * post, a little lighthouse for writing. About 2 units tall, base at y = 0.
  */
-export function Landmark({ module, palette }: { module: ModuleDoc; palette: RoomPalette }) {
+export function Landmark({ place, palette }: { place: WorldPlace; palette: RoomPalette }) {
+  if (place.module) return <ModuleLandmark module={place.module} palette={palette} />;
+  switch (place.kind) {
+    case "about":
+      return <Mailbox palette={palette} />;
+    case "song":
+      return <Record palette={palette} />;
+    case "circles":
+      return <Circle palette={palette} />;
+    default:
+      return <Rocket palette={palette} />;
+  }
+}
+
+/** A place, standing and pickable, with its paper tag. */
+export function PlaceSpot({
+  place,
+  palette,
+  lit,
+  labelY = 2.9,
+  showTag = true,
+  reducedMotion,
+  onHover,
+  onSelect,
+}: {
+  place: WorldPlace;
+  palette: RoomPalette;
+  lit: boolean;
+  labelY?: number;
+  showTag?: boolean;
+  reducedMotion: boolean;
+  onHover: (id: string | null) => void;
+  onSelect: (id: string | null) => void;
+}) {
+  return (
+    <Pickable
+      id={place.id}
+      title={place.title}
+      line={place.line}
+      lit={lit}
+      labelY={labelY}
+      showTag={showTag}
+      reducedMotion={reducedMotion}
+      onHover={onHover}
+      onSelect={onSelect}
+    >
+      <Landmark place={place} palette={palette} />
+    </Pickable>
+  );
+}
+
+function Mailbox({ palette }: { palette: RoomPalette }) {
+  return (
+    <group>
+      <mesh position={[0, 0.6, 0]}>
+        <cylinderGeometry args={[0.07, 0.09, 1.2, 6]} />
+        <meshStandardMaterial color={WOOD} roughness={1} flatShading />
+      </mesh>
+      <mesh position={[0, 1.35, 0]}>
+        <boxGeometry args={[0.9, 0.55, 0.6]} />
+        <meshStandardMaterial color={palette.accent} roughness={1} flatShading />
+      </mesh>
+      <mesh position={[0, 1.62, 0]} rotation={[0, 0, Math.PI / 2]} scale={[1, 1, 0.68]}>
+        <cylinderGeometry args={[0.45, 0.45, 0.9, 10, 1, false, 0, Math.PI]} />
+        <meshStandardMaterial color={palette.accent} roughness={1} flatShading />
+      </mesh>
+      <mesh position={[0, 1.35, 0.31]}>
+        <planeGeometry args={[0.5, 0.28]} />
+        <meshStandardMaterial color="#f6f2ea" roughness={1} />
+      </mesh>
+      <mesh position={[0.5, 1.75, 0]}>
+        <boxGeometry args={[0.05, 0.5, 0.05]} />
+        <meshStandardMaterial color="#d84b55" roughness={1} />
+      </mesh>
+      <mesh position={[0.62, 1.92, 0]}>
+        <boxGeometry args={[0.24, 0.16, 0.03]} />
+        <meshStandardMaterial color="#d84b55" roughness={1} />
+      </mesh>
+    </group>
+  );
+}
+
+function Record({ palette }: { palette: RoomPalette }) {
+  const disc = useRef<THREE.Group>(null);
+  useFrame((_, delta) => {
+    if (disc.current) disc.current.rotation.z -= delta * 0.8;
+  });
+  return (
+    <group>
+      <mesh position={[0, 0.12, 0]}>
+        <boxGeometry args={[1.4, 0.24, 0.5]} />
+        <meshStandardMaterial color={WOOD} roughness={1} flatShading />
+      </mesh>
+      <group ref={disc} position={[0, 1.05, 0]}>
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.85, 0.85, 0.06, 24]} />
+          <meshStandardMaterial color="#221d1f" roughness={0.5} />
+        </mesh>
+        <mesh position={[0, 0, 0.035]}>
+          <circleGeometry args={[0.3, 16]} />
+          <meshStandardMaterial color={palette.accent} roughness={1} />
+        </mesh>
+        <mesh position={[0.12, 0.08, 0.04]}>
+          <circleGeometry args={[0.06, 8]} />
+          <meshStandardMaterial color="#f6f2ea" roughness={1} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+function Circle({ palette }: { palette: RoomPalette }) {
+  const flame = useRef<THREE.Mesh>(null);
+  useFrame(({ clock }) => {
+    if (flame.current) flame.current.scale.y = 1 + Math.sin(clock.elapsedTime * 9) * 0.15;
+  });
+  const colors = ["#e7a86b", "#8fb46a", palette.accent, "#79a6c9", "#d98a9a"];
+  return (
+    <group>
+      {colors.map((color, index) => {
+        const angle = (index / colors.length) * Math.PI * 2;
+        return (
+          <group key={index} position={[Math.sin(angle) * 0.9, 0, Math.cos(angle) * 0.9]}>
+            <mesh position={[0, 0.3, 0]}>
+              <capsuleGeometry args={[0.18, 0.3, 3, 8]} />
+              <meshStandardMaterial color={color} roughness={1} flatShading />
+            </mesh>
+            <mesh position={[0, 0.72, 0]}>
+              <sphereGeometry args={[0.16, 8, 6]} />
+              <meshStandardMaterial color="#e9c6a5" roughness={1} flatShading />
+            </mesh>
+          </group>
+        );
+      })}
+      <mesh position={[0, 0.08, 0]}>
+        <cylinderGeometry args={[0.3, 0.34, 0.14, 7]} />
+        <meshStandardMaterial color="#8d8379" roughness={1} flatShading />
+      </mesh>
+      <mesh ref={flame} position={[0, 0.38, 0]}>
+        <coneGeometry args={[0.2, 0.5, 6]} />
+        <meshBasicMaterial color="#ffb347" />
+      </mesh>
+    </group>
+  );
+}
+
+function Rocket({ palette }: { palette: RoomPalette }) {
+  const ship = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    if (ship.current) ship.current.position.y = 0.35 + Math.sin(clock.elapsedTime * 1.6) * 0.06;
+  });
+  return (
+    <group>
+      <mesh position={[0, 0.06, 0]}>
+        <cylinderGeometry args={[0.8, 0.9, 0.12, 8]} />
+        <meshStandardMaterial color="#b9b1a6" roughness={1} flatShading />
+      </mesh>
+      <group ref={ship} position={[0, 0.35, 0]}>
+        <mesh position={[0, 0.9, 0]}>
+          <cylinderGeometry args={[0.32, 0.4, 1.3, 8]} />
+          <meshStandardMaterial color="#f3ece0" roughness={1} flatShading />
+        </mesh>
+        <mesh position={[0, 1.85, 0]}>
+          <coneGeometry args={[0.32, 0.6, 8]} />
+          <meshStandardMaterial color={palette.accent} roughness={1} flatShading />
+        </mesh>
+        <mesh position={[0, 1.1, 0.33]}>
+          <circleGeometry args={[0.14, 12]} />
+          <meshStandardMaterial color="#79a6c9" roughness={0.6} />
+        </mesh>
+        {[0, 1, 2].map((index) => {
+          const angle = (index / 3) * Math.PI * 2;
+          return (
+            <mesh
+              key={index}
+              position={[Math.sin(angle) * 0.42, 0.35, Math.cos(angle) * 0.42]}
+              rotation={[0, angle, 0]}
+            >
+              <boxGeometry args={[0.05, 0.5, 0.35]} />
+              <meshStandardMaterial color={palette.accent} roughness={1} flatShading />
+            </mesh>
+          );
+        })}
+        <mesh position={[0, 0.12, 0]} rotation={[Math.PI, 0, 0]}>
+          <coneGeometry args={[0.22, 0.4, 7]} />
+          <meshBasicMaterial color="#ffb347" />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+function ModuleLandmark({ module, palette }: { module: ModuleDoc; palette: RoomPalette }) {
   switch (module.kind) {
     case "photos":
       return <Banner module={module} palette={palette} />;
@@ -287,21 +480,6 @@ export function Pickable({
       )}
     </group>
   );
-}
-
-export function moduleLine(module: ModuleDoc): string {
-  switch (module.kind) {
-    case "photos":
-      return `${module.items.length} ${module.items.length === 1 ? "work" : "works"}`;
-    case "music":
-      return `${module.tracks.length} ${module.tracks.length === 1 ? "track" : "tracks"}`;
-    case "moodboard":
-      return `${module.items.length} pinned`;
-    case "text": {
-      const words = module.body.trim() ? module.body.trim().split(/\s+/).length : 0;
-      return `${words} ${words === 1 ? "word" : "words"}`;
-    }
-  }
 }
 
 /** A three.js resource made from deps, disposed when replaced or unmounted. */

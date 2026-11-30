@@ -57,7 +57,7 @@ export const WORLD_TEMPLATES: Record<WorldTemplateId, WorldTemplate> = {
       moodboard: "AN ISLAND OF PINNED THINGS",
       text: "THE LIGHTHOUSE NOTE",
     },
-    maxPlaces: 8,
+    maxPlaces: 14,
   },
   planet: {
     id: "planet",
@@ -73,6 +73,6 @@ export const WORLD_TEMPLATES: Record<WorldTemplateId, WorldTemplate> = {
       moodboard: "A CONTINENT OF PINNED THINGS",
       text: "A CONTINENT OF WORDS",
     },
-    maxPlaces: 8,
+    maxPlaces: 14,
   },
 };

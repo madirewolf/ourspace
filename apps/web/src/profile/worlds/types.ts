@@ -1,12 +1,13 @@
-import type { ModuleDoc, ProfileDoc } from "@ourspace/core";
+import type { ProfileDoc } from "@ourspace/core";
 import type { RoomPalette } from "../../art/palette";
+import type { WorldPlace } from "./places";
 
 /** What every world scene gets. The chrome around it is shared (RoomHero). */
 export interface WorldSceneProps {
   profile: ProfileDoc;
   palette: RoomPalette;
-  /** The modules this world stages, in order. */
-  modules: ModuleDoc[];
+  /** Everything this world stages, in order: modules and the page's other parts. */
+  places: WorldPlace[];
   hovered: string | null;
   focused: string | null;
   onHover: (id: string | null) => void;

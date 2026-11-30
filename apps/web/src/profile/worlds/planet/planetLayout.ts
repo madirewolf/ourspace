@@ -1,7 +1,8 @@
-import { createRng, type ModuleDoc } from "@ourspace/core";
+import { createRng } from "@ourspace/core";
+import type { WorldPlace } from "../places";
 
 /**
- * The planet, as plain numbers: one continent per module, spread around a
+ * The planet, as plain numbers: one continent per place, spread around a
  * band that circles the planet through its poles (the planet rolls toward
  * the visitor, so each continent comes over the top in turn), with wobbly
  * coastlines. Pure and seeded by the username, so a profile always
@@ -17,7 +18,7 @@ export const PLANET = {
 } as const;
 
 export interface Continent {
-  module: ModuleDoc;
+  place: WorldPlace;
   /** Unit vector to the continent's middle. */
   center: Vec3;
   /** Angular radius in radians before the coastline wobble. */
@@ -26,11 +27,11 @@ export interface Continent {
   seed: number;
 }
 
-export function chartPlanet(modules: ModuleDoc[], username: string): Continent[] {
+export function chartPlanet(places: WorldPlace[], username: string): Continent[] {
   const rng = createRng(`ourspace:planet:v1:${username}`);
-  const count = Math.max(1, modules.length);
-  const size = Math.min(0.62, 1.9 / Math.sqrt(count + 1));
-  return modules.map((module, index) => {
+  const count = Math.max(1, places.length);
+  const size = Math.min(0.62, 1.45 / Math.sqrt(count + 1));
+  return places.map((entry, index) => {
     const around = (index / count) * Math.PI * 2 + (rng() - 0.5) * 0.5;
     // Alternate a little either side of the band so neighbours don't touch.
     const across = (index % 2 === 0 ? 0.16 : -0.14) + (rng() - 0.5) * 0.16;
@@ -39,7 +40,7 @@ export function chartPlanet(modules: ModuleDoc[], username: string): Continent[]
       Math.cos(across) * Math.cos(around),
       Math.cos(across) * Math.sin(around),
     ];
-    return { module, center, size: size * (0.85 + rng() * 0.3), seed: rng() * 100 };
+    return { place: entry, center, size: size * (0.85 + rng() * 0.3), seed: rng() * 100 };
   });
 }
 

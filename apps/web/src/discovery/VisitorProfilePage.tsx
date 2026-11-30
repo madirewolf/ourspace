@@ -2,6 +2,7 @@ import { useCallback, useEffect } from "react";
 import {
   CRAFTS,
   neonAccent,
+  worldTemplateOf,
   type ModuleDoc,
   type MusicModule,
   type TrackItem,
@@ -15,7 +16,8 @@ import { useApp } from "../store";
 import { readableOn } from "../art/palette";
 import { useArtPalette } from "../art/useArtPalette";
 import { useBackdropPalette } from "../components/SoftBackdrop";
-import { RoomHero, useProfileView } from "../profile/room/RoomHero";
+import { isImmersive, RoomHero, useProfileView } from "../profile/room/RoomHero";
+import type { WorldExtra } from "../profile/worlds/places";
 import { scrollToModule } from "../profile/room/scrollToModule";
 
 function favoriteTrack(modules: ModuleDoc[]): { track: TrackItem; module: MusicModule } | null {
@@ -94,6 +96,155 @@ export function VisitorProfilePage({ username }: { username: string }) {
     </button>
   );
 
+  const moduleBody = (module: ModuleDoc) => (
+    <>
+      {module.kind === "photos" && (
+        <>
+          <div className="photo-grid">
+            {module.items.map((item) => (
+              <figure key={item.id} className="photo">
+                <img src={item.src} alt={item.caption ?? "artwork"} />
+              </figure>
+            ))}
+          </div>
+          <div className="module-actions">
+            <button
+              type="button"
+              className="btn primary"
+              onClick={() => setScreen({ name: "visitorGallery", username, moduleId: module.id })}
+            >
+              Walk their gallery ↗
+            </button>
+          </div>
+        </>
+      )}
+      {module.kind === "music" && (
+        <>
+          <ul className="tracks">
+            {module.tracks.map((track, trackIndex) => (
+              <li
+                key={track.id}
+                className={`track${track.id === module.favoriteTrackId ? " favorite" : ""}`}
+              >
+                <span className="track-n">{String(trackIndex + 1).padStart(2, "0")}</span>
+                <span className="track-title">
+                  {track.title}
+                  {track.id === module.favoriteTrackId && <small>PROFILE SONG</small>}
+                </span>
+                <span className="track-missing">theirs to play</span>
+              </li>
+            ))}
+          </ul>
+          <div className="module-actions">
+            <button
+              type="button"
+              className="btn primary"
+              onClick={() => setScreen({ name: "visitorRave", username, moduleId: module.id })}
+            >
+              Enter their sound room ↗
+            </button>
+          </div>
+        </>
+      )}
+      {module.kind === "moodboard" && (
+        <div className="mood-grid">
+          {module.items.map((item) => (
+            <div key={item.id} className={`mood mood-${item.kind}`}>
+              {item.kind === "image" && (
+                <img src={item.src} alt={`${profile.name}'s inspiration`} />
+              )}
+              {item.kind === "note" && <p>{item.text}</p>}
+              {item.kind === "color" && (
+                <div className="mood-color" style={{ background: item.value }}>
+                  <code>{item.value}</code>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+      {module.kind === "text" && (
+        <div className="text-module">
+          {module.body.split("\n\n").map((paragraph, paragraphIndex) => (
+            <p key={paragraphIndex}>{paragraph}</p>
+          ))}
+        </div>
+      )}
+    </>
+  );
+
+  const firstName = profile.name.split(/\s+/)[0] || profile.username;
+  const extras: WorldExtra[] = [
+    {
+      id: "extra-about",
+      kind: "about",
+      at: "start",
+      title: `Hi, I'm ${firstName}`,
+      line: `@${profile.username}`,
+      label: "WHO LIVES HERE",
+      body: (
+        <div className="world-about">
+          <div className="world-about-avatar">
+            <AvatarStage doc={profile.avatar} turntable />
+          </div>
+          <div className="craft-tags">
+            {profile.crafts.map((craft) => (
+              <span key={craft}>{CRAFTS.find((item) => item.id === craft)?.label ?? craft}</span>
+            ))}
+          </div>
+          <p>{profile.about}</p>
+          <div className="visitor-signal">◎ {creator.signal}</div>
+          <div className="room-sheet-actions">
+            {followButton}
+            <ShareLinkButton username={username} name={profile.name} className="btn ghost" />
+          </div>
+        </div>
+      ),
+    },
+    ...(favorite
+      ? [
+          {
+            id: "extra-song",
+            kind: "song" as const,
+            at: "start" as const,
+            title: favorite.track.title,
+            line: "their song",
+            label: "PLAYING IN THIS WORLD",
+            body: (
+              <div className="world-song">
+                <p className="room-sheet-empty">A preview, no sound attached yet.</p>
+                <button
+                  type="button"
+                  className="btn primary"
+                  onClick={() =>
+                    setScreen({ name: "visitorRave", username, moduleId: favorite.module.id })
+                  }
+                >
+                  Enter sound room ↗
+                </button>
+              </div>
+            ),
+          },
+        ]
+      : []),
+    {
+      id: "extra-orbit",
+      kind: "orbit",
+      at: "end",
+      title: hasOwnSpace ? "Keep wandering" : "Make your own",
+      line: hasOwnSpace ? "back to orbit" : "your own world",
+      label: "WHERE TO NEXT",
+      body: (
+        <div>
+          <p>You visited @{profile.username} without changing a thing.</p>
+          <button type="button" className="btn primary" onClick={leave}>
+            {hasOwnSpace ? "← Back to orbit" : "Make your own space ↗"}
+          </button>
+        </div>
+      ),
+    },
+  ];
+
   return (
     <div
       className="visitor-shell"
@@ -121,6 +272,8 @@ export function VisitorProfilePage({ username }: { username: string }) {
           palette={palette}
           onEnter={enterModule}
           onRead={(module) => scrollToModule(module.id)}
+          extras={extras}
+          renderModule={moduleBody}
         >
           <div className="profile-kicker">
             the world of {/^[aeiou]/i.test(creator.vibe) ? "an" : "a"} {creator.vibe.toLowerCase()}
@@ -142,7 +295,9 @@ export function VisitorProfilePage({ username }: { username: string }) {
         </RoomHero>
       )}
 
-      <main className="visitor-profile">
+      <main
+        className={`visitor-profile${view === "room" && isImmersive(worldTemplateOf(profile)) ? " beside-world" : ""}`}
+      >
         {view === "read" && (
           <header className="visitor-hero card">
             <div
@@ -232,82 +387,7 @@ export function VisitorProfilePage({ username }: { username: string }) {
                 </span>
               </div>
             </div>
-            {module.kind === "photos" && (
-              <>
-                <div className="photo-grid">
-                  {module.items.map((item) => (
-                    <figure key={item.id} className="photo">
-                      <img src={item.src} alt={item.caption ?? "artwork"} />
-                    </figure>
-                  ))}
-                </div>
-                <div className="module-actions">
-                  <button
-                    type="button"
-                    className="btn primary"
-                    onClick={() =>
-                      setScreen({ name: "visitorGallery", username, moduleId: module.id })
-                    }
-                  >
-                    Walk their gallery ↗
-                  </button>
-                </div>
-              </>
-            )}
-            {module.kind === "music" && (
-              <>
-                <ul className="tracks">
-                  {module.tracks.map((track, trackIndex) => (
-                    <li
-                      key={track.id}
-                      className={`track${track.id === module.favoriteTrackId ? " favorite" : ""}`}
-                    >
-                      <span className="track-n">{String(trackIndex + 1).padStart(2, "0")}</span>
-                      <span className="track-title">
-                        {track.title}
-                        {track.id === module.favoriteTrackId && <small>PROFILE SONG</small>}
-                      </span>
-                      <span className="track-missing">theirs to play</span>
-                    </li>
-                  ))}
-                </ul>
-                <div className="module-actions">
-                  <button
-                    type="button"
-                    className="btn primary"
-                    onClick={() =>
-                      setScreen({ name: "visitorRave", username, moduleId: module.id })
-                    }
-                  >
-                    Enter their sound room ↗
-                  </button>
-                </div>
-              </>
-            )}
-            {module.kind === "moodboard" && (
-              <div className="mood-grid">
-                {module.items.map((item) => (
-                  <div key={item.id} className={`mood mood-${item.kind}`}>
-                    {item.kind === "image" && (
-                      <img src={item.src} alt={`${profile.name}'s inspiration`} />
-                    )}
-                    {item.kind === "note" && <p>{item.text}</p>}
-                    {item.kind === "color" && (
-                      <div className="mood-color" style={{ background: item.value }}>
-                        <code>{item.value}</code>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-            {module.kind === "text" && (
-              <div className="text-module">
-                {module.body.split("\n\n").map((paragraph, paragraphIndex) => (
-                  <p key={paragraphIndex}>{paragraph}</p>
-                ))}
-              </div>
-            )}
+            {moduleBody(module)}
           </section>
         ))}
 

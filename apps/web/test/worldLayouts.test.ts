@@ -3,8 +3,13 @@ import { WORLD_TEMPLATE_IDS, worldTemplateOf, type ModuleDoc } from "@ourspace/c
 import { chartRiver, RIVER } from "../src/profile/worlds/river/riverLayout";
 import { chartPlanet, landAt } from "../src/profile/worlds/planet/planetLayout";
 import { WORLD_TEMPLATES } from "../src/profile/worlds/registry";
+import { buildPlaces, type WorldPlace } from "../src/profile/worlds/places";
 
-function modules(count: number): ModuleDoc[] {
+function modules(count: number): WorldPlace[] {
+  return buildPlaces(moduleDocs(count), [], 99);
+}
+
+function moduleDocs(count: number): ModuleDoc[] {
   return Array.from({ length: count }, (_, index) => ({
     id: `m${index}`,
     kind: "text" as const,

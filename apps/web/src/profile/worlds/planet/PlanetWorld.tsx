@@ -7,33 +7,34 @@ import { createRng } from "@ourspace/core";
 import { clayRoom, type RoomPalette } from "../../../art/palette";
 import { glowTexture } from "../../../components/glowTexture";
 import { Prewarm } from "../../../components/Prewarm";
-import { Landmark, Pickable, moduleLine, useDisposable } from "../Landmarks";
+import { PlaceSpot, useDisposable } from "../Landmarks";
 import type { WorldSceneProps } from "../types";
 import { chartPlanet, landAt, PLANET, type Continent, type Vec3 } from "./planetLayout";
 
 /**
- * The planet world: a small clay planet with one continent per module, each
+ * The planet world: a small clay planet with one continent for each part of
+ * the profile (every module, who they are, their song, and so on), each
  * with its landmark. It rolls slowly toward you, so each continent comes over
  * the top in turn, while the owner sits on its shoulder. Drag to spin it; tap
  * a continent or chip and it turns that continent to the top.
  */
 
 export default function PlanetWorld(props: WorldSceneProps) {
-  const { profile, modules, focused, active, reducedMotion } = props;
+  const { profile, places, focused, active, reducedMotion } = props;
   const palette = useMemo(() => clayRoom(props.palette), [props.palette]);
   const continents = useMemo(
-    () => chartPlanet(modules, profile.username),
-    [modules, profile.username],
+    () => chartPlanet(places, profile.username),
+    [places, profile.username],
   );
   const [warm, setWarm] = useState(false);
   const handleWarm = useCallback(() => setWarm(true), []);
   const spin = useRef({ dragging: false, x: 0, y: 0, vx: 0, vy: 0, moved: 0 });
-  const focusedContinent = continents.find((entry) => entry.module.id === focused) ?? null;
+  const focusedContinent = continents.find((entry) => entry.place.id === focused) ?? null;
 
   const firstName = profile.name.split(/\s+/)[0] || profile.username;
   const speech = focusedContinent
-    ? `this is ${focusedContinent.module.title || focusedContinent.module.kind}`
-    : modules.length > 0
+    ? `this is ${focusedContinent.place.title}`
+    : places.length > 0
       ? `hi, I'm ${firstName}. spin my planet!`
       : `hi, I'm ${firstName}. my planet is still cooling.`;
 
@@ -242,10 +243,10 @@ function Globe({
         <Clouds still={reducedMotion} />
         {continents.map((entry) => (
           <ContinentMark
-            key={entry.module.id}
+            key={entry.place.id}
             entry={entry}
             palette={palette}
-            lit={hovered === entry.module.id || focused?.module.id === entry.module.id}
+            lit={hovered === entry.place.id || focused?.place.id === entry.place.id}
             reducedMotion={reducedMotion}
             onHover={onHover}
             onSelect={onSelect}
@@ -291,19 +292,16 @@ function ContinentMark({
   }, [entry.center]);
   return (
     <group position={transform.position} quaternion={transform.quaternion} scale={0.5}>
-      <Pickable
-        id={entry.module.id}
-        title={entry.module.title || entry.module.kind}
-        line={moduleLine(entry.module)}
+      <PlaceSpot
+        place={entry.place}
+        palette={palette}
         lit={lit}
         labelY={3}
         showTag={lit}
         reducedMotion={reducedMotion}
         onHover={onHover}
         onSelect={onSelect}
-      >
-        <Landmark module={entry.module} palette={palette} />
-      </Pickable>
+      />
     </group>
   );
 }
