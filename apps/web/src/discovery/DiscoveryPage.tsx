@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { Avatar, type AvatarGait, type AvatarMotion } from "@ourspace/avatar";
 import { CRAFTS, createRng, lerp, smoothstep, type ProfileDoc } from "@ourspace/core";
 import { AvatarStage } from "../components/AvatarStage";
 import { Prewarm } from "../components/Prewarm";
-import { glowTexture } from "../components/glowTexture";
 import { useApp, type DiscoveryMode } from "../store";
 import { DISCOVERY_CREATORS, sharedCraftCount, type DiscoveryCreator } from "./catalog";
 import { Spaceship } from "./Spaceship";
+import { Confetti, CrossStitches, NetVeil, PaperClouds, PaperSky, SoftWorld } from "./SoftWorlds";
+import { cardTexture, crumpleTexture, feltTexture } from "./softTextures";
+import { worldPlace } from "./worlds";
 import { useNavigate } from "../navigation";
 import {
   ARRIVE,
@@ -27,21 +29,12 @@ import {
 } from "./flightPath";
 
 const MODES: Array<{ id: DiscoveryMode; label: string; mark: string }> = [
-  { id: "all", label: "All worlds", mark: "∞" },
+  { id: "all", label: "Everyone", mark: "∞" },
   { id: "friends", label: "Friends", mark: "♥" },
-  { id: "similar", label: "Same wave", mark: "≈" },
-  { id: "opposite", label: "Opposites", mark: "↯" },
+  { id: "similar", label: "Like me", mark: "≈" },
+  { id: "opposite", label: "Unlike me", mark: "↯" },
   { id: "random", label: "Surprise me", mark: "?" },
-  { id: "new", label: "New signals", mark: "+" },
-];
-
-const PLANET_POSITIONS: Array<[number, number, number]> = [
-  [-4.2, 2.1, -8.5],
-  [-1.35, 0.75, -10.8],
-  [3.1, 2.15, -9.7],
-  [-3.2, -1.25, -12.5],
-  [0.75, -1.1, -11.8],
-  [4.25, -0.35, -13.3],
+  { id: "new", label: "New here", mark: "+" },
 ];
 
 function seededOrder(value: string): number {
@@ -53,171 +46,14 @@ function seededOrder(value: string): number {
   return hash >>> 0;
 }
 
-// A crumpled-paper sky: warm peach paper with pastel washes.
-const SKY_DEEP = new THREE.Color("#f7d3c4");
-const SKY_LOBES: Array<{ direction: THREE.Vector3; color: THREE.Color; power: number }> = [
-  {
-    direction: new THREE.Vector3(-0.72, 0.38, -1).normalize(),
-    color: new THREE.Color("#ffb3c7"),
-    power: 6,
-  },
-  {
-    direction: new THREE.Vector3(0.85, -0.22, -0.9).normalize(),
-    color: new THREE.Color("#a9e3d2"),
-    power: 5,
-  },
-  {
-    direction: new THREE.Vector3(0.1, 0.9, -0.5).normalize(),
-    color: new THREE.Color("#cdbdff"),
-    power: 4,
-  },
-  {
-    direction: new THREE.Vector3(-0.2, -1, -0.15).normalize(),
-    color: new THREE.Color("#ffe1a3"),
-    power: 4,
-  },
-];
-
-/**
- * Faceted nebula dome: one draw call, per-face colours, so deep space reads as
- * a painted PS2 skybox instead of a flat black void. Follows the camera so it
- * always sits at infinity.
- */
-function NebulaSky() {
-  const sky = useRef<THREE.Mesh>(null);
-  const geometry = useMemo(() => {
-    const value = new THREE.IcosahedronGeometry(60, 5);
-    const position = value.getAttribute("position");
-    const colors = new Float32Array(position.count * 3);
-    const a = new THREE.Vector3();
-    const b = new THREE.Vector3();
-    const c = new THREE.Vector3();
-    const color = new THREE.Color();
-    for (let index = 0; index < position.count; index += 3) {
-      a.fromBufferAttribute(position, index);
-      b.fromBufferAttribute(position, index + 1);
-      c.fromBufferAttribute(position, index + 2);
-      const normal = a.add(b).add(c).normalize();
-      color.copy(SKY_DEEP);
-      for (const lobe of SKY_LOBES) {
-        const weight = Math.max(0, normal.dot(lobe.direction)) ** lobe.power;
-        color.lerp(lobe.color, Math.min(1, weight));
-      }
-      const grain = Math.sin(index * 12.9898) * 43758.5453;
-      color.multiplyScalar(0.93 + (grain - Math.floor(grain)) * 0.09);
-      for (let vertex = 0; vertex < 3; vertex++) {
-        colors[(index + vertex) * 3] = color.r;
-        colors[(index + vertex) * 3 + 1] = color.g;
-        colors[(index + vertex) * 3 + 2] = color.b;
-      }
-    }
-    value.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-    return value;
-  }, []);
-
-  useFrame((state) => {
-    sky.current?.position.copy(state.camera.position);
-  });
-
-  return (
-    <mesh ref={sky} geometry={geometry} renderOrder={-1} frustumCulled={false}>
-      <meshBasicMaterial
-        vertexColors
-        side={THREE.BackSide}
-        fog={false}
-        depthWrite={false}
-        toneMapped={false}
-      />
-    </mesh>
-  );
-}
-
 const COCKPIT_EYE_POINT = new THREE.Vector3(...COCKPIT_EYE);
-
-/**
- * Distant stars. The flight moves them at a tenth of the camera's speed, so
- * they read as far away while the camera drops fifteen metres.
- */
-function StarField({ fieldRef }: { fieldRef: React.RefObject<THREE.Points | null> }) {
-  const points = useMemo(() => {
-    const values = new Float32Array(300 * 3);
-    for (let index = 0; index < 300; index++) {
-      const a = Math.sin(index * 12.9898) * 43758.5453;
-      const b = Math.sin(index * 78.233 + 4.1) * 24634.6345;
-      const c = Math.sin(index * 39.425 + 9.7) * 13579.2468;
-      values[index * 3] = (a - Math.floor(a) - 0.5) * 34;
-      values[index * 3 + 1] = (b - Math.floor(b) - 0.5) * 20;
-      values[index * 3 + 2] = -4 - (c - Math.floor(c)) * 28;
-    }
-    return values;
-  }, []);
-
-  useFrame((state, delta) => {
-    if (!fieldRef.current) return;
-    fieldRef.current.rotation.z += delta * 0.003;
-    fieldRef.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.07) * 0.018;
-  });
-
-  return (
-    <points ref={fieldRef} frustumCulled={false}>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[points, 3]} />
-      </bufferGeometry>
-      <pointsMaterial color="#c0607a" size={0.07} sizeAttenuation transparent opacity={0.7} />
-    </points>
-  );
-}
-
-const DUST_COUNT = 520;
-
-/**
- * Motes fixed in the world around the fall. They are the only thing near the
- * camera between the ledge and the ship, so they carry the sense of speed.
- */
-function SpaceDust() {
-  const positions = useMemo(() => {
-    const rng = createRng("orbit-space-dust");
-    const values = new Float32Array(DUST_COUNT * 3);
-    let filled = 0;
-    while (filled < DUST_COUNT) {
-      const x = -20 + rng() * 34;
-      const y = -6 + rng() * 28;
-      const z = -16 + rng() * 28;
-      // Keep the cockpit view clear; dust belongs to the journey.
-      if (x * x + y * y + z * z < 36) continue;
-      values[filled * 3] = x;
-      values[filled * 3 + 1] = y;
-      values[filled * 3 + 2] = z;
-      filled++;
-    }
-    return values;
-  }, []);
-  const map = useMemo(() => glowTexture(), []);
-
-  return (
-    <points frustumCulled={false}>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
-      </bufferGeometry>
-      <pointsMaterial
-        map={map}
-        color="#ffffff"
-        size={0.14}
-        sizeAttenuation
-        transparent
-        opacity={0.8}
-        depthWrite={false}
-        toneMapped={false}
-      />
-    </points>
-  );
-}
+const WORLD_SCRATCH = new THREE.Vector3();
 
 const STREAK_COUNT = 64;
 const STREAK_NEAR = -1;
 const STREAK_FAR = -13;
 const STREAK_SPAN = STREAK_NEAR - STREAK_FAR;
-const STREAK_COLOR = new THREE.Color("#ffffff");
+const STREAK_COLOR = new THREE.Color("#fff8ef");
 const FORWARD = new THREE.Vector3(0, 0, -1);
 
 /**
@@ -318,42 +154,53 @@ const LEDGE_POSITION: [number, number, number] = [
   TAKEOFF_POINT[2],
 ];
 const LEDGE_TILES = [
-  { x: -4.25, color: "#b9a4ff", glow: "#b9a4ff", tilt: 0.05 },
-  { x: -2.55, color: "#7fd1b9", glow: "#7fd1b9", tilt: -0.04 },
-  { x: -0.85, color: "#ffb26b", glow: "#ffb26b", tilt: 0.06 },
-  { x: 0.85, color: "#8fb8f0", glow: "#8fb8f0", tilt: -0.05 },
-  { x: 2.55, color: "#ff9fbe", glow: "#ff9fbe", tilt: 0.04 },
-  { x: 4.25, color: "#ffd36e", glow: "#ffd36e", tilt: -0.06 },
+  { x: -4.25, color: "#b79cf5", tilt: 0.05 },
+  { x: -2.55, color: "#7fd6b8", tilt: -0.04 },
+  { x: -0.85, color: "#ff8a5c", tilt: 0.06 },
+  { x: 0.85, color: "#8fb8f0", tilt: -0.05 },
+  { x: 2.55, color: "#ff8fb0", tilt: 0.04 },
+  { x: 4.25, color: "#ffd36e", tilt: -0.06 },
 ];
 const LEDGE_NOTES = [-4.6, -2.9, -1.2, 0.5, 2.2, 3.9];
 
 /**
- * Your profile as a floating slab: the moodboard you just left is the runway.
+ * Your profile as a slab of card: the moodboard you just left is the runway,
+ * its squares cut from coloured paper and held down with tape.
  * Top face at y = 0, the running line along z = 0, the edge at x = +5.3.
  */
 function MoodboardLedge() {
+  const card = cardTexture();
+  const paper = crumpleTexture();
   return (
     <group position={LEDGE_POSITION}>
       <mesh position={[0, -0.21, 0.6]}>
         <boxGeometry args={[LEDGE_HALF_WIDTH * 2, 0.42, 4.4]} />
-        <meshStandardMaterial
-          color="#fff3e8"
-          emissive="#f0a59a"
-          emissiveIntensity={0.12}
-          roughness={1}
-          flatShading
-        />
+        <meshStandardMaterial map={card} color="#f6e7d8" roughness={1} flatShading />
       </mesh>
-      {LEDGE_TILES.map((tile) => (
-        <mesh key={tile.x} position={[tile.x, 0.012, 0.35]} rotation={[-Math.PI / 2, 0, tile.tilt]}>
-          <planeGeometry args={[1.42, 2.2]} />
-          <meshStandardMaterial
-            color={tile.color}
-            emissive={tile.glow}
-            emissiveIntensity={0.18}
-            roughness={0.82}
-          />
-        </mesh>
+      {/* A second sheet under the first, showing along the edges. */}
+      <mesh position={[-0.15, -0.5, 0.75]} rotation={[0, 0.02, 0]}>
+        <boxGeometry args={[LEDGE_HALF_WIDTH * 2 - 0.2, 0.16, 4.7]} />
+        <meshStandardMaterial map={card} color="#f7a8b4" roughness={1} flatShading />
+      </mesh>
+      {LEDGE_TILES.map((tile, index) => (
+        <group
+          key={tile.x}
+          position={[tile.x, 0.012, 0.35]}
+          rotation={[-Math.PI / 2, 0, tile.tilt]}
+        >
+          <mesh>
+            <planeGeometry args={[1.42, 2.2]} />
+            <meshStandardMaterial map={paper} color={tile.color} roughness={1} />
+          </mesh>
+          {/* Washi tape across one corner. */}
+          <mesh
+            position={[index % 2 ? 0.55 : -0.55, 0.98, 0.004]}
+            rotation={[0, 0, index % 2 ? -0.7 : 0.7]}
+          >
+            <planeGeometry args={[0.5, 0.16]} />
+            <meshStandardMaterial color="#fff8ef" roughness={1} transparent opacity={0.85} />
+          </mesh>
+        </group>
       ))}
       {LEDGE_NOTES.map((x, index) => (
         <mesh
@@ -361,97 +208,22 @@ function MoodboardLedge() {
           position={[x, 0.2, -1.42]}
           rotation={[-0.12, index % 2 ? 0.08 : -0.06, index % 2 ? 0.12 : -0.08]}
         >
-          <boxGeometry args={[0.78, 0.38, 0.05]} />
+          <boxGeometry args={[0.78, 0.38, 0.03]} />
           <meshStandardMaterial
+            map={paper}
             color={index % 2 ? "#ffd36e" : "#ff8fb0"}
-            emissive={index % 2 ? "#ffd36e" : "#ff8fb0"}
-            emissiveIntensity={0.35}
-            flatShading
+            roughness={1}
           />
         </mesh>
       ))}
-      {/* The edge of your page: a cyan lip marks where the run ends. */}
+      {/* The edge of your page: a strip of felt marks where the run ends. */}
       <mesh position={[LEDGE_HALF_WIDTH, 0.03, 0.6]}>
         <boxGeometry args={[0.14, 0.12, 4.4]} />
-        <meshStandardMaterial color="#7fd1b9" emissive="#7fd1b9" emissiveIntensity={0.3} />
+        <meshStandardMaterial map={feltTexture()} color="#7fd6b8" roughness={1} />
       </mesh>
       <mesh position={[0, -0.03, 2.8]}>
         <boxGeometry args={[LEDGE_HALF_WIDTH * 2, 0.08, 0.06]} />
-        <meshStandardMaterial color="#ff5c8a" emissive="#ff5c8a" emissiveIntensity={0.3} />
-      </mesh>
-      {/* Lifted clear of the running line: a rim of cyan on the leap, not a white-out. */}
-      <pointLight position={[4.4, 2.6, 1.9]} color="#fff1e0" intensity={2} distance={7} />
-    </group>
-  );
-}
-
-function Planet({
-  creator,
-  position,
-  selected,
-  onSelect,
-}: {
-  creator: DiscoveryCreator;
-  position: [number, number, number];
-  selected: boolean;
-  onSelect: () => void;
-}) {
-  const group = useRef<THREE.Group>(null);
-  const planet = useRef<THREE.Mesh>(null);
-  useFrame((state, delta) => {
-    if (planet.current) {
-      planet.current.rotation.y += delta * 0.18;
-      planet.current.rotation.z += delta * 0.035;
-    }
-    if (group.current) {
-      const targetScale = selected ? 1.28 : 1;
-      const scale = THREE.MathUtils.lerp(
-        group.current.scale.x,
-        targetScale,
-        1 - Math.exp(-8 * delta),
-      );
-      group.current.scale.setScalar(scale);
-      group.current.position.y =
-        position[1] + Math.sin(state.clock.elapsedTime * 0.8 + position[0]) * 0.13;
-    }
-  });
-
-  return (
-    <group
-      ref={group}
-      position={position}
-      onClick={(event) => {
-        event.stopPropagation();
-        onSelect();
-      }}
-    >
-      <mesh ref={planet}>
-        <icosahedronGeometry args={[0.9, 2]} />
-        <meshStandardMaterial
-          color={creator.planetColor}
-          emissive={creator.planetAccent}
-          emissiveIntensity={selected ? 0.7 : 0.22}
-          roughness={0.72}
-          flatShading
-        />
-      </mesh>
-      <mesh rotation={[Math.PI / 2.35, 0.25, 0]}>
-        <torusGeometry args={[1.22, 0.035, 5, 32]} />
-        <meshBasicMaterial
-          color={creator.planetAccent}
-          transparent
-          opacity={selected ? 1 : 0.48}
-          toneMapped={false}
-        />
-      </mesh>
-      <mesh position={[1.28, 0.35, 0]}>
-        <dodecahedronGeometry args={[0.16, 0]} />
-        <meshStandardMaterial
-          color="#e7e4ff"
-          emissive={creator.planetAccent}
-          emissiveIntensity={0.4}
-          flatShading
-        />
+        <meshStandardMaterial map={feltTexture()} color="#ff5c8a" roughness={1} />
       </mesh>
     </group>
   );
@@ -527,10 +299,12 @@ function FlightScene({
       head: new THREE.Vector3(),
       seatTurn: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI),
       lightTarget: new THREE.Vector3(),
+      gaze: new THREE.Vector2(),
       accent: new THREE.Color(),
     }),
     [],
   );
+  const tall = useThree((state) => state.size.width / state.size.height < 0.8);
   const selectedIndex = creators.findIndex((creator) => creator.id === selectedId);
   const accent = creators[selectedIndex]?.planetAccent ?? "#ffffff";
 
@@ -600,10 +374,18 @@ function FlightScene({
           COCKPIT_EYE[2],
         ),
       );
+      // Once parked, the pilot's head follows the pointer and leans a little
+      // toward whoever is picked, so looking around feels like wandering.
+      const picked = WORLD_SCRATCH.set(...worldPlace(Math.max(0, selectedIndex), tall));
+      const settled = smoothstep(0.85, 1, lens.cockpit);
+      const wantX = (state.pointer.x * 1.9 + picked.x * 0.3) * settled;
+      const wantY = (state.pointer.y * 1.0 + picked.y * 0.22) * settled;
+      rig.gaze.x = THREE.MathUtils.damp(rig.gaze.x, wantX, 3.2, delta);
+      rig.gaze.y = THREE.MathUtils.damp(rig.gaze.y, wantY, 3.2, delta);
       shipGroup.localToWorld(
         rig.cockpitLook.set(
-          COCKPIT_LOOK[0] + Math.sin(time * 0.22) * 0.06,
-          COCKPIT_LOOK[1],
+          COCKPIT_LOOK[0] + Math.sin(time * 0.22) * 0.06 + rig.gaze.x,
+          COCKPIT_LOOK[1] + rig.gaze.y,
           COCKPIT_LOOK[2],
         ),
       );
@@ -669,16 +451,17 @@ function FlightScene({
 
   return (
     <>
-      <color attach="background" args={["#f7d3c4"]} />
-      <fog attach="fog" args={["#f7d3c4", 15, 40]} />
-      <NebulaSky />
-      <ambientLight intensity={0.9} color="#fff1e0" />
-      <hemisphereLight args={["#fff6ec", "#f0a59a", 1.1]} />
-      <directionalLight position={[4, 7, 6]} color="#fff1e0" intensity={1.6} />
-      <pointLight position={[-5, 2, -8]} color="#ff9fbe" intensity={5} distance={13} />
-      <pointLight position={[5, -1, -10]} color="#7fd1b9" intensity={5} distance={13} />
-      <StarField fieldRef={stars} />
-      <SpaceDust />
+      <color attach="background" args={["#ffe2cf"]} />
+      <fog attach="fog" args={["#ffe2cf", 16, 46]} />
+      <PaperSky />
+      {/* Flat craft-table light: one lamp, soft fill, no coloured spots. */}
+      <ambientLight intensity={1.25} color="#fff6ec" />
+      <hemisphereLight args={["#fffaf2", "#f3b4b0", 1.15]} />
+      <directionalLight position={[4, 7, 6]} color="#fff4e6" intensity={1.7} />
+      <CrossStitches fieldRef={stars} />
+      <Confetti />
+      <PaperClouds />
+      <NetVeil />
       <primitive object={speedLines.object} />
 
       <MoodboardLedge />
@@ -690,10 +473,11 @@ function FlightScene({
 
       <group ref={planetField} visible={skipIntro} scale={skipIntro ? 1 : 0.55}>
         {creators.map((creator, index) => (
-          <Planet
+          <SoftWorld
             key={creator.id}
             creator={creator}
-            position={PLANET_POSITIONS[index % PLANET_POSITIONS.length] as [number, number, number]}
+            position={worldPlace(index, tall)}
+            size={tall ? 0.74 : 1}
             selected={creator.id === selectedId}
             onSelect={() => onSelect(creator.id)}
           />
@@ -705,11 +489,11 @@ function FlightScene({
 
 function reasonFor(creator: DiscoveryCreator, ownCrafts: string[], mode: DiscoveryMode): string {
   const shared = sharedCraftCount(ownCrafts, creator.profile.crafts);
-  if (mode === "friends") return "already in your orbit";
+  if (mode === "friends") return "already a friend";
   if (mode === "similar") return `${shared} shared practice${shared === 1 ? "" : "s"}`;
-  if (mode === "opposite") return "outside your usual atmosphere";
-  if (mode === "new") return "a fresh signal on ourspace";
-  if (mode === "random") return "the universe picked this one";
+  if (mode === "opposite") return "nothing like your usual";
+  if (mode === "new") return "just arrived on ourspace";
+  if (mode === "random") return "pulled out of a hat";
   return creator.vibe;
 }
 
@@ -825,8 +609,8 @@ export function DiscoveryPage({ resume = false }: { resume?: boolean }) {
         dpr={[1, 1.5]}
         gl={{ antialias: true, powerPreference: "high-performance" }}
         onCreated={({ gl }) => {
-          gl.toneMapping = THREE.ACESFilmicToneMapping;
-          gl.toneMappingExposure = 1.06;
+          // Paper and clay are flat colour; filmic tone mapping greys them out.
+          gl.toneMapping = THREE.NoToneMapping;
         }}
       >
         <FlightScene
@@ -860,29 +644,33 @@ export function DiscoveryPage({ resume = false }: { resume?: boolean }) {
             <span className="flight-pulse" />
             <b>
               {phase === "depart"
-                ? "VECTOR LOCKED"
+                ? "deep breath"
                 : phase === "sprint"
-                  ? "LEAVING PROFILE"
+                  ? "running off your page"
                   : phase === "leap"
-                    ? "EDGE CLEARED"
+                    ? "jump!"
                     : phase === "fall"
-                      ? "GRAVITY ASSIST"
+                      ? "falling through the paper sky"
                       : phase === "catch"
-                        ? "SHIP INTERCEPT"
+                        ? "caught you"
                         : phase === "merge"
-                          ? "ENTERING COCKPIT"
-                          : "ORBIT STABLE"}
+                          ? "settling in"
+                          : "wander freely"}
             </b>
           </div>
           <small>
-            {arrived ? "A / D TO TUNE · ENTER TO VISIT · ESC HOME" : "one long glide, hold tight"}
+            {arrived
+              ? "arrow keys to wander · enter to visit · esc to go home"
+              : "one long glide, hold tight"}
           </small>
         </header>
 
         <aside className="discovery-filters" aria-label="Discovery filters">
           <div className="cockpit-panel-head">
             <span>find a mood</span>
-            <b>{String(creators.length).padStart(2, "0")} SIGNALS</b>
+            <b>
+              {creators.length} {creators.length === 1 ? "person" : "people"} nearby
+            </b>
           </div>
           <label className="discovery-search">
             <span>⌕</span>
@@ -919,10 +707,10 @@ export function DiscoveryPage({ resume = false }: { resume?: boolean }) {
               <span>a peek inside</span>
               <b>
                 {orbit.includes(selected.profile.username)
-                  ? "IN YOUR ORBIT"
+                  ? "a friend"
                   : selected.relation === "new"
-                    ? "NEW"
-                    : "STRANGER"}
+                    ? "new here"
+                    : "someone new to you"}
               </b>
             </div>
             <div className="preview-person">
@@ -930,7 +718,7 @@ export function DiscoveryPage({ resume = false }: { resume?: boolean }) {
                 <AvatarStage doc={selected.profile.avatar} turntable />
               </div>
               <div>
-                <small>now visiting</small>
+                <small>you found</small>
                 <h1>{selected.profile.name}</h1>
                 <p>@{selected.profile.username}</p>
               </div>
@@ -960,7 +748,7 @@ export function DiscoveryPage({ resume = false }: { resume?: boolean }) {
                 className="btn primary visit-world"
                 onClick={() => setScreen({ name: "visitor", username: selected.profile.username })}
               >
-                Enter @{selected.profile.username} ↗
+                Visit @{selected.profile.username}
               </button>
               <button
                 type="button"

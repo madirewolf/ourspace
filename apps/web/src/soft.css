@@ -1476,6 +1476,98 @@ html[data-transition="fade"]::view-transition-new(root) {
   }
 }
 
+/* Landing figure: a clay person with a face who bobs and waves in stop-motion. */
+.pixel-person {
+  animation: clay-bob 1.2s steps(2) infinite;
+}
+.pixel-hair {
+  height: 58px;
+  top: 14px;
+  border-radius: 48% 52% 30% 34% / 70% 70% 30% 30% !important;
+}
+.pixel-head {
+  width: 88px;
+  height: 84px;
+  top: 44px;
+  background: #ffb38a;
+  border-radius: 44% !important;
+}
+.pixel-head::before {
+  content: "";
+  position: absolute;
+  top: 44px;
+  left: 24px;
+  width: 9px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 30px 0 0 var(--ink);
+  animation: clay-blink 3.4s steps(1) infinite;
+}
+.pixel-head::after {
+  content: "";
+  position: absolute;
+  top: 58px;
+  left: 33px;
+  width: 22px;
+  height: 11px;
+  border-bottom: 4px solid var(--ink);
+  border-radius: 0 0 50% 50%;
+}
+.pixel-person span.pixel-arm {
+  width: 30px;
+  height: 74px;
+  top: 128px;
+  background: #8f6cf0;
+  border-radius: 16px;
+  transform-origin: 50% 10%;
+}
+.pixel-person span.pixel-arm.left {
+  margin-left: -62px;
+  transform: translateX(-50%) rotate(14deg);
+}
+.pixel-person span.pixel-arm.right {
+  margin-left: 62px;
+  background: #ff5c8a;
+  animation: clay-wave 0.9s steps(2) infinite;
+}
+@keyframes clay-bob {
+  50% {
+    translate: 0 -4px;
+  }
+}
+@keyframes clay-blink {
+  0%,
+  92% {
+    scale: 1 1;
+  }
+  93%,
+  100% {
+    scale: 1 0.15;
+  }
+}
+@keyframes clay-wave {
+  0% {
+    transform: translateX(-50%) rotate(-150deg);
+  }
+  50% {
+    transform: translateX(-50%) rotate(-125deg);
+  }
+  100% {
+    transform: translateX(-50%) rotate(-150deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pixel-person,
+  .pixel-head::before,
+  .pixel-person span.pixel-arm.right {
+    animation: none;
+  }
+  .pixel-person span.pixel-arm.right {
+    transform: translateX(-50%) rotate(-140deg);
+  }
+}
+
 /* Sound room entrance: velvet curtains stay closed while the room is set up,
    then part in stop-motion steps. Still inside the sound room block. */
 .rave::before,

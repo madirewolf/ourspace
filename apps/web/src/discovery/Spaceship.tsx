@@ -1,6 +1,16 @@
-import { useMemo, type RefObject } from "react";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { glowTexture } from "../components/glowTexture";
+import { cardTexture, feltTexture, netTexture } from "./softTextures";
+
+// The ship is folded from card and sewn: cream hull, clay-coloured panels.
+const CARD = "#fff3e8";
+const INK = "#4a1f2b";
+const PINK = "#ff8fb0";
+const ROSE = "#f7a8b4";
+const LILAC = "#b79cf5";
+const BUTTER = "#ffd36e";
+const MINT = "#7fd6b8";
 
 interface SpaceshipProps {
   rootRef: RefObject<THREE.Group | null>;
@@ -18,124 +28,190 @@ function Wing({ side }: { side: -1 | 1 }) {
     value.closePath();
     return value;
   }, []);
+  // Running stitch just inside the leading and trailing edges.
+  const stitches = useMemo(() => {
+    const edges: Array<[[number, number], [number, number]]> = [
+      [
+        [0.7, -1.16],
+        [3.22, -0.2],
+      ],
+      [
+        [3.22, -0.2],
+        [2.92, 0.88],
+      ],
+      [
+        [2.92, 0.88],
+        [0.62, 0.46],
+      ],
+    ];
+    const list: Array<{ x: number; y: number; angle: number }> = [];
+    for (const [from, to] of edges) {
+      const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
+      const count = Math.floor(length / 0.26);
+      for (let index = 0; index < count; index++) {
+        const along = (index + 0.5) / count;
+        list.push({
+          x: from[0] + (to[0] - from[0]) * along,
+          y: from[1] + (to[1] - from[1]) * along,
+          angle: Math.atan2(to[1] - from[1], to[0] - from[0]),
+        });
+      }
+    }
+    return list;
+  }, []);
+  const mesh = useRef<THREE.InstancedMesh>(null);
+  useEffect(() => {
+    if (!mesh.current) return;
+    const pose = new THREE.Object3D();
+    stitches.forEach((stitch, index) => {
+      pose.position.set(stitch.x, stitch.y, -0.012);
+      pose.rotation.set(0, 0, stitch.angle);
+      pose.updateMatrix();
+      mesh.current?.setMatrixAt(index, pose.matrix);
+    });
+    mesh.current.instanceMatrix.needsUpdate = true;
+  }, [stitches]);
 
   return (
-    <mesh position={[0, -0.24, 0.35]} rotation={[Math.PI / 2, 0, 0]} scale={[side, 1, 1]}>
-      <extrudeGeometry args={[shape, { depth: 0.14, bevelEnabled: false, steps: 1 }]} />
-      <meshStandardMaterial
-        color="#c9b6ff"
-        emissive="#000000"
-        emissiveIntensity={0.18}
-
-        roughness={0.95}
-        flatShading
-      />
-    </mesh>
+    <group position={[0, -0.24, 0.35]} rotation={[Math.PI / 2, 0, 0]} scale={[side, 1, 1]}>
+      <mesh>
+        <extrudeGeometry args={[shape, { depth: 0.14, bevelEnabled: false, steps: 1 }]} />
+        <meshStandardMaterial map={cardTexture()} color={LILAC} roughness={1} flatShading />
+      </mesh>
+      <instancedMesh ref={mesh} args={[undefined, undefined, stitches.length]}>
+        <boxGeometry args={[0.15, 0.035, 0.02]} />
+        <meshStandardMaterial color={CARD} roughness={1} />
+      </instancedMesh>
+    </group>
   );
 }
 
-function ConsoleLights() {
-  const colors = ["#7fd1b9", "#ff8fb0", "#ffd36e", "#8fb8f0"];
+/** Sewing buttons where a ship would have switches. */
+function ConsoleButtons() {
+  const colors = [MINT, PINK, BUTTER, LILAC, CARD];
   return (
     <>
       {Array.from({ length: 10 }, (_, index) => {
         const row = Math.floor(index / 5);
         const column = index % 5;
         return (
-          <mesh
+          <group
             key={index}
-            position={[-1.04 + column * 0.52, 0.93 - row * 0.11, 1.14 + row * 0.13]}
+            position={[-1.04 + column * 0.52, 0.94 - row * 0.11, 1.14 + row * 0.13]}
             rotation={[-0.28, 0, 0]}
           >
-            <boxGeometry args={[0.25, 0.025, 0.1]} />
-            <meshBasicMaterial color={colors[index % colors.length]} toneMapped={false} />
-          </mesh>
+            <mesh>
+              <cylinderGeometry args={[0.085, 0.085, 0.035, 10]} />
+              <meshStandardMaterial
+                color={colors[(index * 3) % colors.length]}
+                roughness={0.5}
+                flatShading
+              />
+            </mesh>
+            {[-0.028, 0.028].map((x) => (
+              <mesh key={x} position={[x, 0.019, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+                <circleGeometry args={[0.014, 5]} />
+                <meshBasicMaterial color={INK} toneMapped={false} />
+              </mesh>
+            ))}
+          </group>
         );
       })}
     </>
   );
 }
 
+const RIBBON_LENGTH = 2.6;
+
+/**
+ * No flame: each engine trails cloth ribbons. They ripple in stop-motion
+ * steps, harder toward the loose end.
+ */
+function Ribbon({
+  color,
+  offset,
+  phase,
+}: {
+  color: string;
+  offset: [number, number];
+  phase: number;
+}) {
+  const geometry = useMemo(() => {
+    const value = new THREE.PlaneGeometry(0.2, RIBBON_LENGTH, 1, 14);
+    value.rotateX(Math.PI / 2);
+    value.translate(0, 0, RIBBON_LENGTH / 2);
+    return value;
+  }, []);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  const tick = useRef(-1);
+  useFrame(({ clock }) => {
+    const now = Math.floor(clock.elapsedTime * 12);
+    if (now === tick.current) return;
+    tick.current = now;
+    const position = geometry.getAttribute("position");
+    for (let index = 0; index < position.count; index++) {
+      const along = position.getZ(index) / RIBBON_LENGTH;
+      const wave = Math.sin(along * 7 - now * 0.9 + phase) * 0.22 * along;
+      const twist = Math.sin(along * 4 - now * 0.5 + phase) * 0.5 * along;
+      const side = index % 2 === 0 ? -1 : 1;
+      position.setX(index, side * 0.1 * Math.cos(twist) + Math.cos(phase) * wave * 0.5);
+      position.setY(index, wave + side * 0.1 * Math.sin(twist));
+    }
+    position.needsUpdate = true;
+    geometry.computeVertexNormals();
+  });
+  return (
+    <mesh geometry={geometry} position={[offset[0], offset[1], 0.05]} frustumCulled={false}>
+      <meshStandardMaterial
+        map={feltTexture()}
+        color={color}
+        roughness={1}
+        side={THREE.DoubleSide}
+      />
+    </mesh>
+  );
+}
+
 function EngineExhaust({ color }: { color: string }) {
-  const glow = glowTexture();
   return (
     <group position={[0, 0, 1.92]}>
       <mesh rotation={[Math.PI / 2, 0, 0]}>
         <cylinderGeometry args={[0.47, 0.47, 0.2, 8, 1, true]} />
         <meshStandardMaterial
-          color="#c9b6ff"
-
-          roughness={0.95}
+          map={cardTexture()}
+          color={LILAC}
+          roughness={1}
           flatShading
           side={THREE.DoubleSide}
         />
       </mesh>
       <mesh position={[0, 0, 0.02]}>
-        <circleGeometry args={[0.36, 8]} />
-        <meshBasicMaterial color={color} toneMapped={false} />
+        <circleGeometry args={[0.4, 8]} />
+        <meshStandardMaterial map={feltTexture()} color={color} roughness={1} />
       </mesh>
-      <mesh position={[0, 0, 0.04]}>
-        <circleGeometry args={[0.17, 8]} />
-        <meshBasicMaterial color="#ffffff" toneMapped={false} />
-      </mesh>
-      <sprite position={[0, 0, 0.3]} scale={[2.1, 2.1, 1]}>
-        <spriteMaterial
-          map={glow}
-          color={color}
-          transparent
-          opacity={0.85}
-          depthWrite={false}
-          toneMapped={false}
-        />
-      </sprite>
-      <sprite position={[0, 0, 0.9]} scale={[1.1, 1.1, 1]}>
-        <spriteMaterial
-          map={glow}
-          color="#ffffff"
-          transparent
-          opacity={0.45}
-          depthWrite={false}
-          toneMapped={false}
-        />
-      </sprite>
+      <Ribbon color={color} offset={[0, 0.12]} phase={0.3} />
+      <Ribbon color={BUTTER} offset={[-0.16, -0.08]} phase={2.1} />
+      <Ribbon color={CARD} offset={[0.16, -0.08]} phase={4.4} />
     </group>
   );
 }
 
 /** Twin canted tail fins: the entry camera glides between them, never through. */
 function TailFin({ side }: { side: -1 | 1 }) {
-  const glow = glowTexture();
   return (
     <group position={[side * 1.0, 0.5, 3.45]} rotation={[-0.24, 0, -side * 0.38]}>
       <mesh position={[0, 0.62, 0]}>
         <boxGeometry args={[0.12, 1.3, 1.15]} />
-        <meshStandardMaterial
-          color="#fff3e8"
-          emissive="#000000"
-          emissiveIntensity={0.3}
-
-          roughness={0.95}
-          flatShading
-        />
+        <meshStandardMaterial map={cardTexture()} color={CARD} roughness={1} flatShading />
       </mesh>
       <mesh position={[0, 0.62, 0.6]}>
-        <boxGeometry args={[0.13, 1.18, 0.06]} />
-        <meshBasicMaterial color={side === -1 ? "#7fd1b9" : "#ff8fb0"} toneMapped={false} />
+        <boxGeometry args={[0.14, 1.18, 0.1]} />
+        <meshStandardMaterial map={feltTexture()} color={side === -1 ? MINT : PINK} roughness={1} />
       </mesh>
-      <mesh position={[0, 1.33, -0.3]} rotation={[0, 0, Math.PI / 4]}>
-        <octahedronGeometry args={[0.1, 0]} />
-        <meshBasicMaterial color="#ffd36e" toneMapped={false} />
+      <mesh position={[0, 1.36, -0.3]}>
+        <icosahedronGeometry args={[0.11, 0]} />
+        <meshStandardMaterial color={BUTTER} roughness={0.5} flatShading />
       </mesh>
-      <sprite position={[0, 1.33, -0.3]} scale={[0.7, 0.7, 1]}>
-        <spriteMaterial
-          map={glow}
-          color="#ffd36e"
-          transparent
-          opacity={0.7}
-          depthWrite={false}
-          toneMapped={false}
-        />
-      </sprite>
     </group>
   );
 }
@@ -147,70 +223,61 @@ function TailFin({ side }: { side: -1 | 1 }) {
  */
 function CanopyPanel({ side }: { side: -1 | 1 }) {
   const inward = -side;
+  const tulle = useMemo(() => {
+    const texture = netTexture().clone();
+    texture.repeat.set(2.5, 4.5);
+    texture.needsUpdate = true;
+    return texture;
+  }, []);
+  useEffect(() => () => tulle.dispose(), [tulle]);
   return (
     <>
       <mesh position={[inward * 0.8, 0, 0.55]}>
         <boxGeometry args={[1.6, 0.045, 2.85]} />
         <meshStandardMaterial
-          color="#fff3e8"
-          emissive="#000000"
-          emissiveIntensity={0.18}
-
-          roughness={0.95}
-          transparent
-          opacity={0.2}
-          depthWrite={false}
+          map={tulle}
+          color={CARD}
+          alphaTest={0.45}
+          roughness={1}
+          side={THREE.DoubleSide}
         />
       </mesh>
       <mesh position={[inward * 0.8, 0.06, -0.86]}>
         <boxGeometry args={[1.6, 0.07, 0.1]} />
-        <meshStandardMaterial color="#fff3e8" roughness={0.95} />
+        <meshStandardMaterial map={cardTexture()} color={CARD} roughness={1} />
       </mesh>
       <mesh position={[inward * 0.8, 0.06, 1.96]}>
         <boxGeometry args={[1.6, 0.07, 0.1]} />
-        <meshStandardMaterial color="#fff3e8" roughness={0.95} />
+        <meshStandardMaterial map={cardTexture()} color={CARD} roughness={1} />
       </mesh>
     </>
   );
 }
 
 /**
- * Runtime-built courier craft: broad PS2-era silhouette outside, readable
- * cockpit framing inside. The camera enters between the twin fins and under the
- * raised gull-wing canopy, so no hull mesh needs to pop out of existence during
- * the POV handoff.
+ * Runtime-built courier craft, folded from card: broad silhouette outside,
+ * readable cockpit framing inside. The camera enters between the twin fins and
+ * under the raised gull-wing canopy, so no hull mesh needs to pop out of
+ * existence during the POV handoff. The scene's own lamp lights it; it carries
+ * no lights of its own.
  */
 export function Spaceship({ rootRef, canopyLeftRef, canopyRightRef }: SpaceshipProps) {
+  const card = cardTexture();
+  const felt = feltTexture();
   return (
     <group ref={rootRef}>
-      <pointLight position={[0, 3.2, 4.1]} color="#fff1e0" intensity={8} distance={11} />
-      <pointLight position={[0, 1.5, -2.2]} color="#ff8fb0" intensity={4.5} distance={8} />
       <group name="exterior-hull">
         <mesh position={[0, -0.08, 0.25]} rotation={[Math.PI / 2, 0, 0]}>
           <cylinderGeometry args={[1.16, 0.52, 6.6, 8, 2, true]} />
-          <meshStandardMaterial
-            color="#eab0a8"
-            emissive="#000000"
-            emissiveIntensity={0.22}
-
-            roughness={0.95}
-            flatShading
-          />
+          <meshStandardMaterial map={card} color={CARD} roughness={1} flatShading />
         </mesh>
         <mesh position={[0, -0.72, 0.35]}>
           <boxGeometry args={[1.35, 0.34, 5.25]} />
-          <meshStandardMaterial color="#d98f96" roughness={0.95} flatShading />
+          <meshStandardMaterial map={card} color={ROSE} roughness={1} flatShading />
         </mesh>
         <mesh position={[0, -0.05, -3.2]} scale={[0.62, 0.48, 1.05]}>
           <icosahedronGeometry args={[0.78, 1]} />
-          <meshStandardMaterial
-            color="#fff3e8"
-            emissive="#000000"
-            emissiveIntensity={0.24}
-
-            roughness={0.95}
-            flatShading
-          />
+          <meshStandardMaterial map={felt} color={PINK} roughness={1} flatShading />
         </mesh>
         <Wing side={-1} />
         <Wing side={1} />
@@ -219,22 +286,9 @@ export function Spaceship({ rootRef, canopyLeftRef, canopyRightRef }: SpaceshipP
           <group key={side} position={[side * 1.52, -0.42, 1.05]}>
             <mesh rotation={[Math.PI / 2, 0, 0]}>
               <cylinderGeometry args={[0.43, 0.52, 3.7, 8, 1]} />
-              <meshStandardMaterial
-                color="#eab0a8"
-                emissive={side === -1 ? "#eab0a8" : "#eab0a8"}
-                emissiveIntensity={0.34}
-
-                roughness={0.95}
-                flatShading
-              />
+              <meshStandardMaterial map={card} color={BUTTER} roughness={1} flatShading />
             </mesh>
-            <EngineExhaust color={side === -1 ? "#7fd1b9" : "#ff8fb0"} />
-            <pointLight
-              position={[0, 0, 2.12]}
-              color={side === -1 ? "#7fd1b9" : "#ff8fb0"}
-              intensity={5}
-              distance={4.5}
-            />
+            <EngineExhaust color={side === -1 ? MINT : PINK} />
           </group>
         ))}
 
@@ -244,64 +298,59 @@ export function Spaceship({ rootRef, canopyLeftRef, canopyRightRef }: SpaceshipP
       </group>
 
       <group name="cockpit-interior">
-        <pointLight position={[0, 2.05, 2.35]} color="#7fd1b9" intensity={3.5} distance={5} />
+        {/* Dashboard: a felt pad on a card shelf. */}
         <mesh position={[0, 0.66, 1.02]} rotation={[-0.28, 0, 0]}>
           <boxGeometry args={[3.35, 0.24, 1.42]} />
-          <meshStandardMaterial color="#d98f96" roughness={0.95} flatShading />
+          <meshStandardMaterial map={card} color={ROSE} roughness={1} flatShading />
         </mesh>
         <mesh position={[0, 0.8, 0.78]} rotation={[-0.28, 0, 0]}>
           <boxGeometry args={[2.7, 0.045, 0.86]} />
-          <meshStandardMaterial
-            color="#eab0a8"
-            emissive="#000000"
-            emissiveIntensity={0.45}
-
-            roughness={0.95}
-            flatShading
-          />
+          <meshStandardMaterial map={felt} color={LILAC} roughness={1} />
         </mesh>
-        <ConsoleLights />
+        <ConsoleButtons />
 
         {([-1, 1] as const).map((side) => (
           <group key={side}>
             <mesh position={[side * 1.67, 0.68, 1.75]} rotation={[-0.12, 0, side * 0.08]}>
               <boxGeometry args={[0.48, 0.38, 2.8]} />
-              <meshStandardMaterial color="#d98f96" roughness={0.95} flatShading />
+              <meshStandardMaterial map={card} color={ROSE} roughness={1} flatShading />
             </mesh>
             <mesh position={[side * 1.64, 1.75, -0.18]} rotation={[0.08, 0, side * -0.19]}>
               <boxGeometry args={[0.14, 2.25, 0.16]} />
-              <meshStandardMaterial color="#fff3e8" roughness={0.95} />
+              <meshStandardMaterial map={card} color={CARD} roughness={1} />
             </mesh>
           </group>
         ))}
         <mesh position={[0, 2.72, -0.42]}>
           <boxGeometry args={[3.15, 0.14, 0.18]} />
-          <meshStandardMaterial color="#fff3e8" roughness={0.95} />
+          <meshStandardMaterial map={card} color={CARD} roughness={1} />
         </mesh>
 
+        {/* The wheel: a wooden ring on a clay column. */}
         <group position={[0, 1.2, 1.63]} rotation={[Math.PI / 2, 0, 0]}>
           <mesh>
-            <torusGeometry args={[0.32, 0.045, 5, 10]} />
-            <meshStandardMaterial color="#ffffff" roughness={0.95} flatShading />
+            <torusGeometry args={[0.32, 0.05, 6, 12]} />
+            <meshStandardMaterial map={card} color={CARD} roughness={1} flatShading />
           </mesh>
           <mesh position={[0, 0, 0.2]} rotation={[Math.PI / 2, 0, 0]}>
             <cylinderGeometry args={[0.045, 0.06, 0.42, 6]} />
-            <meshStandardMaterial color="#c9b6ff" roughness={0.95} />
+            <meshStandardMaterial color={MINT} roughness={0.6} flatShading />
           </mesh>
         </group>
 
+        {/* The seat: a cushion. */}
         <group position={[0, 0.3, 3.45]}>
           <mesh position={[0, 0.5, 0.18]} rotation={[-0.1, 0, 0]}>
             <boxGeometry args={[0.86, 0.95, 0.3]} />
-            <meshStandardMaterial color="#eab0a8" roughness={0.64} flatShading />
+            <meshStandardMaterial map={felt} color={PINK} roughness={1} />
           </mesh>
           <mesh position={[0, 1.1, 0.26]} rotation={[-0.1, 0, 0]}>
             <boxGeometry args={[0.52, 0.24, 0.24]} />
-            <meshStandardMaterial color="#c9b6ff" roughness={0.5} flatShading />
+            <meshStandardMaterial map={felt} color={LILAC} roughness={1} />
           </mesh>
           <mesh position={[0, 0.06, -0.12]}>
             <boxGeometry args={[0.82, 0.14, 0.62]} />
-            <meshStandardMaterial color="#eab0a8" roughness={0.64} flatShading />
+            <meshStandardMaterial map={felt} color={PINK} roughness={1} />
           </mesh>
         </group>
 
@@ -312,20 +361,10 @@ export function Spaceship({ rootRef, canopyLeftRef, canopyRightRef }: SpaceshipP
           <CanopyPanel side={1} />
         </group>
 
-        <mesh position={[0, 1.18, 0.18]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.47, 0.018, 4, 24]} />
-          <meshBasicMaterial color="#7fd1b9" transparent opacity={0.42} toneMapped={false} />
-        </mesh>
-        <mesh position={[0, 1.18, 0.18]} rotation={[0, 0, Math.PI / 4]}>
-          <planeGeometry args={[0.55, 0.55]} />
-          <meshBasicMaterial
-            color="#7fd1b9"
-            wireframe
-            transparent
-            opacity={0.2}
-            depthWrite={false}
-            toneMapped={false}
-          />
+        {/* The sight: one loop of thread, so nothing sits across the view. */}
+        <mesh position={[0, 1.18, 0.18]}>
+          <torusGeometry args={[0.47, 0.007, 4, 28]} />
+          <meshBasicMaterial color={CARD} toneMapped={false} />
         </mesh>
       </group>
     </group>
