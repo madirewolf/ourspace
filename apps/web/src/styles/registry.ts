@@ -6,14 +6,14 @@
  * separate dial: they decide what surrounds your things, styles decide what
  * it is made of. Structure (the map, title cards, words) never changes.
  */
-export type StyleId = "soft" | "night" | "plain";
+export type StyleId = "soft" | "doodle" | "night" | "plain";
 
 export interface StyleInfo {
   id: StyleId;
   name: string;
   line: string;
   /** Which living backdrop draws behind pages, if any. */
-  backdrop: "soft" | "night" | null;
+  backdrop: "soft" | "doodle" | "night" | null;
   /** Offered in the interface. Unfinished styles stay reachable by ?style=. */
   listed: boolean;
 }
@@ -26,12 +26,21 @@ export const STYLES: Record<StyleId, StyleInfo> = {
     backdrop: "soft",
     listed: true,
   },
+  doodle: {
+    id: "doodle",
+    name: "Doodle",
+    line: "ballpoint and highlighter in a notebook margin",
+    backdrop: "doodle",
+    listed: true,
+  },
+  // Unlisted until it is rebuilt to redraw everything, 3D included, the way
+  // Doodle does. Still reachable with ?style=night.
   night: {
     id: "night",
     name: "Night Garden",
     line: "a moonlit garden of glowing leaves and fireflies",
     backdrop: "night",
-    listed: true,
+    listed: false,
   },
   plain: {
     id: "plain",

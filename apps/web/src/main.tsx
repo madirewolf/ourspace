@@ -13,9 +13,12 @@ import "@fontsource-variable/nunito/wght.css";
 import "./index.css";
 import "./styles/soft.style.css";
 import "./styles/night.style.css";
+import "./styles/doodle.style.css";
 import "./profile/worlds/worlds.css";
 import { SoftBackdrop } from "./components/SoftBackdrop";
 import { NightBackdrop } from "./components/NightBackdrop";
+import { DoodleBackdrop } from "./components/DoodleBackdrop";
+import { StyleFilters } from "./styles/StyleFilters";
 import { installPaperPop } from "./components/paperPop";
 import { installMotion } from "./motion";
 import { installStyle, useStyleInfo } from "./styles/useStyle";
@@ -69,6 +72,7 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
+    <StyleFilters />
     <StyleBackdrop />
     <App />
   </StrictMode>,
@@ -79,5 +83,6 @@ function StyleBackdrop() {
   const backdrop = useStyleInfo().backdrop;
   if (backdrop === "soft") return <SoftBackdrop />;
   if (backdrop === "night") return <NightBackdrop />;
+  if (backdrop === "doodle") return <DoodleBackdrop />;
   return null;
 }

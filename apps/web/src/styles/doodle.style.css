@@ -1,0 +1,883 @@
+/*
+ * Doodle: the whole app drawn in ballpoint pen in the margins of a school
+ * notebook. Every edge is a hand-drawn line that boils (re-traced a few
+ * times a second, like a flipbook), colour comes from highlighters, notes
+ * are taped in, and the 3D scenes are redrawn as pencil sketches with
+ * hatched shadows by the filters in StyleFilters.tsx.
+ *
+ * Scoped to html[data-style="doodle"] by styleScope.ts. The notebook page
+ * is components/DoodleBackdrop.tsx.
+ */
+
+:root {
+  --void: #fbf8ef;
+  --paper: #fffdf6;
+  --panel: #fffdf6;
+  --panel-2: #fff7d6;
+  --ink: #23212f;
+  --muted: #55526a;
+  --line: #23212f;
+  --rule: #a9cbe9;
+  --margin: #ec9a9a;
+  --hi-yellow: #fff06a;
+  --hi-pink: #ffa6d2;
+  --hi-green: #a8f29a;
+  --hi-blue: #9fdcff;
+  --hi-orange: #ffc47a;
+  --acid: var(--hi-yellow);
+  --cyan: #2b7fd4;
+  --mint: var(--hi-green);
+  --pink: #e0408a;
+  --butter: var(--hi-yellow);
+  --lilac: #8e7bff;
+  --tomato: #e0453a;
+  --accent: #2b7fd4;
+  --clay-shadow: rgba(35, 33, 47, 0.9);
+  --shadow: 4px 5px 0 var(--ink);
+  --lump: 4px 5px 0 var(--ink);
+  --radius: 14px;
+  --scribble-r: 255px 18px 225px 16px / 16px 225px 18px 255px;
+  --scribble-r2: 18px 225px 16px 255px / 255px 16px 225px 18px;
+  --display: "Gochi Hand", "Comic Sans MS", "Chalkboard SE", cursive;
+  --hand: "Gochi Hand", "Comic Sans MS", "Chalkboard SE", cursive;
+  --body: "Gochi Hand", "Comic Sans MS", "Chalkboard SE", cursive;
+  --label: "Gochi Hand", "Comic Sans MS", "Chalkboard SE", cursive;
+  --tape: rgba(255, 236, 150, 0.62);
+  color-scheme: light;
+}
+
+body {
+  background: var(--void);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 1.08rem;
+  letter-spacing: 0.01em;
+}
+body::before,
+body::after {
+  display: none;
+}
+::selection {
+  background: var(--hi-yellow);
+  color: var(--ink);
+}
+
+/* Screens let the notebook show through instead of painting their own sky. */
+.visitor-shell,
+.gateway-shell,
+.circles-shell,
+.room-hero,
+.setup-shell {
+  background: transparent !important;
+}
+
+/* ---- The notebook page ---------------------------------------------------- */
+
+.doodle-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--ink);
+}
+.doodle-paper {
+  position: absolute;
+  inset: 0;
+  background:
+    /* margin, two red lines */
+    linear-gradient(
+      90deg,
+      transparent 86px,
+      var(--margin) 86px,
+      var(--margin) 88px,
+      transparent 88px,
+      transparent 92px,
+      var(--margin) 92px,
+      var(--margin) 93px,
+      transparent 93px
+    ),
+    /* the blue rules */
+    repeating-linear-gradient(180deg, transparent 0 33px, var(--rule) 33px 34.4px) 0 96px / 100%
+      calc(100% - 96px) no-repeat,
+    /* pulp: soft fibres and the odd fleck */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0.2 0 0 0 0 0.18 0 0 0 0 0.12 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(130% 90% at 50% 40%, #fffdf5 40%, #f3ecd8 100%);
+}
+.doodle-rings {
+  position: absolute;
+  left: 22px;
+  top: 40px;
+  bottom: 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.doodle-rings i {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 40%, #d9d2bd, #b8af97 70%);
+  box-shadow: inset 2px 2px 3px rgba(0, 0, 0, 0.25);
+}
+.doodle-bit {
+  position: absolute;
+  opacity: 0.62;
+  animation: doodle-boil 0.5s steps(1) infinite;
+}
+.doodle-sun {
+  width: 120px;
+  right: 7vw;
+  top: 13vh;
+  color: #e2a400;
+}
+.doodle-spiral {
+  width: 96px;
+  right: 5vw;
+  bottom: 30vh;
+}
+.doodle-stars {
+  width: 150px;
+  right: 18vw;
+  bottom: 16vh;
+  color: #2b7fd4;
+}
+.doodle-cloud {
+  width: 180px;
+  left: 30vw;
+  top: 4vh;
+  color: #6c7fa6;
+}
+.doodle-arrow {
+  width: 210px;
+  right: 3vw;
+  top: 46vh;
+  color: #e0408a;
+}
+.doodle-note {
+  font-family: var(--hand);
+  font-size: 22px;
+  fill: currentColor;
+  stroke: none;
+}
+.doodle-cube {
+  width: 86px;
+  right: 26vw;
+  top: 3vh;
+}
+.doodle-ring {
+  width: 150px;
+  right: 30vw;
+  top: 66vh;
+  opacity: 0.4;
+  animation: none;
+}
+.doodle-stain {
+  fill: none;
+  stroke: #b78a4a;
+  stroke-width: 7;
+  stroke-dasharray: 260 16 40 22;
+  opacity: 0.45;
+}
+.doodle-stain.thin {
+  stroke-width: 2;
+  stroke-dasharray: none;
+}
+
+/* The walker crosses the bottom of the page, slowly, on a flipbook stride. */
+.doodle-walker {
+  position: absolute;
+  bottom: 14px;
+  left: 0;
+  width: 54px;
+  height: 81px;
+  animation: doodle-walk 70s linear infinite;
+  opacity: 0.8;
+}
+.doodle-frame {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  animation: doodle-frame 0.72s steps(1) infinite;
+}
+.doodle-frame.f1 {
+  animation-delay: -0.54s;
+}
+.doodle-frame.f2 {
+  animation-delay: -0.36s;
+}
+.doodle-frame.f3 {
+  animation-delay: -0.18s;
+}
+@keyframes doodle-frame {
+  0% {
+    opacity: 1;
+  }
+  25% {
+    opacity: 0;
+  }
+}
+@keyframes doodle-walk {
+  from {
+    transform: translateX(-80px);
+  }
+  to {
+    transform: translateX(calc(100vw + 80px));
+  }
+}
+
+/* The boil: three tracings of every line, swapped a few times a second. */
+@keyframes doodle-boil {
+  0% {
+    filter: url(#doodle-boil-0);
+  }
+  33% {
+    filter: url(#doodle-boil-1);
+  }
+  66% {
+    filter: url(#doodle-boil-2);
+  }
+}
+@keyframes doodle-sketch {
+  0% {
+    filter: url(#doodle-sketch-0);
+  }
+  33% {
+    filter: url(#doodle-sketch-1);
+  }
+  66% {
+    filter: url(#doodle-sketch-2);
+  }
+}
+
+/* ---- 3D scenes, redrawn as pencil sketches ------------------------------- */
+
+canvas:not(.soft-backdrop):not(.night-backdrop) {
+  filter: url(#doodle-sketch-0);
+  animation: doodle-sketch 0.5s steps(1) infinite;
+}
+
+/* ---- Type: ballpoint, highlighted ---------------------------------------- */
+
+h1,
+h2,
+h3,
+.display {
+  font-family: var(--display);
+  font-weight: 400;
+  font-style: normal;
+  letter-spacing: 0;
+  text-transform: none;
+  text-shadow: none;
+  color: var(--ink);
+}
+h1.display,
+.room-identity h1,
+.hero-copy h1,
+.visitor-identity h1 {
+  line-height: 0.95;
+  background: none;
+  -webkit-text-fill-color: currentColor;
+}
+/* A highlighter swipe sits behind the big names. */
+.room-identity h1,
+.visitor-identity h1,
+h1.display {
+  display: inline;
+  padding: 0 0.12em;
+  background: linear-gradient(
+      100deg,
+      transparent 0.3em,
+      var(--hi-yellow) 0.4em,
+      var(--hi-yellow) calc(100% - 0.3em),
+      transparent calc(100% - 0.15em)
+    )
+    0 62% / 100% 0.5em no-repeat;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.profile-kicker,
+.builder-label,
+.room-identity > span,
+.welcome,
+.eyebrow {
+  font-family: var(--hand);
+  text-transform: none;
+  letter-spacing: 0.02em;
+  color: var(--pink);
+  text-shadow: none;
+}
+p,
+small {
+  color: var(--muted);
+  font-family: var(--body);
+}
+a {
+  color: var(--cyan);
+  text-decoration: underline wavy;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+
+.wordmark {
+  font-family: var(--display);
+  font-weight: 400;
+  font-style: normal;
+  color: var(--ink);
+  text-shadow: none;
+  letter-spacing: 0;
+}
+.wordmark span {
+  color: var(--pink);
+}
+.wordmark i {
+  color: var(--cyan);
+}
+
+/* ---- Paper: notes cut out and taped down, outlined in pen ---------------- */
+
+.card,
+.module,
+.visitor-module,
+.auth-dialog,
+.discovery-preview,
+.gateway-values article,
+.room-sheet,
+.circles,
+.world-picker,
+.flight-status,
+.rave-now,
+.visitor-soundbar,
+.compass-card,
+.title-card {
+  position: relative;
+  color: var(--ink);
+  background: var(--paper) !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border: 2.4px solid var(--ink) !important;
+  outline: 0 !important;
+  border-radius: var(--scribble-r) !important;
+  box-shadow: 5px 6px 0 -1px var(--ink) !important;
+}
+.module:nth-child(3n + 1),
+.visitor-module:nth-child(3n + 1),
+.card:nth-child(3n + 1) {
+  border-radius: var(--scribble-r2) !important;
+  rotate: -0.5deg;
+}
+.module:nth-child(3n + 2),
+.visitor-module:nth-child(3n + 2) {
+  rotate: 0.6deg;
+}
+.module::after,
+.visitor-module::after,
+.card::after {
+  display: none !important;
+}
+/* Tape on the top edge. */
+.module::before,
+.visitor-module::before,
+.card::before,
+.title-card::before {
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  top: -13px !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
+  width: 92px !important;
+  height: 24px !important;
+  translate: -50% 0;
+  rotate: -3deg;
+  background: var(--tape) !important;
+  border: 0 !important;
+  border-radius: 2px !important;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.06) !important;
+  clip-path: polygon(
+    0 8%,
+    6% 0,
+    12% 10%,
+    18% 2%,
+    100% 0,
+    96% 30%,
+    100% 58%,
+    95% 100%,
+    10% 100%,
+    4% 92%,
+    0 70%,
+    5% 44%
+  );
+  opacity: 1 !important;
+  z-index: 2;
+  pointer-events: none;
+  animation: none !important;
+}
+.module:nth-child(2n)::before,
+.visitor-module:nth-child(2n)::before {
+  left: 82% !important;
+  rotate: 5deg;
+  background: rgba(166, 220, 255, 0.6) !important;
+}
+
+.site-nav,
+.profile-nav {
+  border-bottom: 0;
+}
+.nav-status {
+  color: var(--muted);
+  font-family: var(--hand);
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+.nav-status > span {
+  background: var(--hi-green);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+/* ---- Buttons: boxes drawn round a word, coloured in with highlighter ----- */
+
+.btn,
+.room-chip,
+.add-module-button,
+.tab,
+.nav-link,
+.compass-tab {
+  font-family: var(--hand);
+  font-weight: 400;
+  font-size: 1.12em;
+  text-transform: none;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  background: var(--paper);
+  border: 2.2px solid var(--ink) !important;
+  border-radius: var(--scribble-r) !important;
+  box-shadow: 3px 4px 0 -1px var(--ink) !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transition:
+    transform 140ms steps(2),
+    box-shadow 140ms steps(2),
+    background 140ms steps(2);
+}
+.nav-link {
+  background: transparent;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  text-decoration: underline wavy var(--pink);
+  text-underline-offset: 5px;
+}
+.btn:nth-of-type(2n),
+.room-chip:nth-of-type(2n) {
+  border-radius: var(--scribble-r2) !important;
+}
+.btn:hover,
+.btn:focus-visible,
+.room-chip:hover,
+.room-chip:focus-visible,
+.tab:hover,
+.add-module-button:hover,
+.compass-tab:hover {
+  color: var(--ink);
+  background: var(--hi-blue);
+  transform: rotate(-1.2deg) translate(-1px, -1px);
+  box-shadow: 5px 6px 0 -1px var(--ink) !important;
+}
+.btn:active {
+  transform: translate(2px, 3px);
+  box-shadow: 0 0 0 0 var(--ink) !important;
+}
+.btn.primary,
+.btn-primary {
+  color: var(--ink);
+  background:
+    repeating-linear-gradient(-62deg, transparent 0 9px, rgba(255, 255, 255, 0.35) 9px 12px),
+    var(--hi-yellow);
+  text-shadow: none;
+}
+.btn.primary:hover,
+.btn.primary:focus-visible {
+  color: var(--ink);
+  background:
+    repeating-linear-gradient(-62deg, transparent 0 9px, rgba(255, 255, 255, 0.35) 9px 12px),
+    var(--hi-pink);
+}
+.btn.ghost {
+  background: var(--paper);
+}
+.btn.danger {
+  color: var(--tomato);
+}
+.btn[disabled],
+.btn:disabled {
+  opacity: 0.45;
+  box-shadow: none !important;
+  border-style: dashed !important;
+}
+.room-chip small,
+.room-chip span:first-child {
+  color: var(--pink);
+}
+
+/* Pen lines boil on the things you touch: buttons, notes and headings. */
+.btn,
+.room-chip,
+.compass-tab,
+.title-card,
+.tab,
+.add-module-button,
+h1,
+.wordmark {
+  animation: doodle-boil 0.5s steps(1) infinite;
+}
+
+/* ---- Photos are stuck in, not framed ------------------------------------- */
+
+.module img,
+.visitor-module img,
+.room-sheet img {
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  filter: saturate(0.85) contrast(1.04);
+}
+
+/* ---- Tags, tiles and fields ---------------------------------------------- */
+
+.craft-tags span,
+.craft,
+.visitor-location {
+  font-family: var(--hand);
+  font-size: 1.02em;
+  text-transform: none;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  background: var(--hi-green);
+  border: 2px solid var(--ink);
+  border-radius: var(--scribble-r2);
+  box-shadow: none;
+}
+.craft-tags span:nth-child(3n + 2) {
+  background: var(--hi-pink);
+}
+.craft-tags span:nth-child(3n) {
+  background: var(--hi-blue);
+}
+
+.circles-tile {
+  font-family: var(--hand);
+  color: var(--ink);
+  background: var(--paper);
+  border: 2.2px solid var(--ink);
+  border-radius: var(--scribble-r);
+  box-shadow: 3px 4px 0 -1px var(--ink);
+  transition: transform 140ms steps(2);
+}
+.circles-tile:nth-child(2n) {
+  border-radius: var(--scribble-r2);
+}
+.circles-tile:hover {
+  transform: rotate(-1deg) translateY(-2px);
+}
+.circles-tile.picked {
+  background:
+    repeating-linear-gradient(-55deg, transparent 0 8px, rgba(255, 255, 255, 0.4) 8px 11px),
+    var(--hi-yellow);
+}
+.circles-progress i,
+.circles-progress span {
+  background: transparent;
+  border: 2px solid var(--ink);
+}
+.circles-progress i.done,
+.circles-progress .done {
+  background: var(--hi-pink);
+}
+
+input,
+textarea,
+select,
+.field input,
+.field textarea,
+.prefixed-input {
+  font-family: var(--hand);
+  font-size: 1.1em;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-bottom: 2.2px solid var(--ink);
+  border-radius: 0;
+  box-shadow: none;
+}
+input:focus,
+textarea:focus {
+  outline: 0;
+  background: rgba(255, 240, 106, 0.35);
+}
+textarea {
+  border: 2.2px solid var(--ink);
+  border-radius: var(--scribble-r2);
+}
+
+/* ---- The map and the title card, as notes in the margin ------------------ */
+
+.compass-tab {
+  background: var(--paper);
+  rotate: 2deg;
+}
+.compass-card {
+  rotate: -1deg;
+}
+.compass-here,
+.compass-card strong,
+.title-card strong {
+  font-family: var(--display);
+  font-weight: 400;
+  font-style: normal;
+}
+.compass-rose {
+  color: var(--ink);
+  --compass-needle: #e0408a;
+}
+.compass-card li button {
+  font-family: var(--hand);
+}
+.compass-card li button[aria-current] {
+  background: linear-gradient(transparent 30%, var(--hi-yellow) 30% 88%, transparent 88%);
+  box-shadow: none;
+}
+.compass-card small,
+.title-card small {
+  font-family: var(--hand);
+  font-style: normal;
+  color: var(--pink);
+}
+.compass-you {
+  border-top: 2px dashed var(--ink);
+}
+.compass-styles {
+  border-top: 2px dashed var(--ink);
+}
+.compass-styles button {
+  font-family: var(--hand);
+}
+.compass-styles button[aria-checked="true"] {
+  color: var(--ink);
+  background: var(--hi-yellow);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+/* The intertitle is a sticky note slapped down, then peeled off. */
+.title-card {
+  background: #fff59a !important;
+  border-radius: 3px 3px 26px 3px / 3px 3px 12px 3px !important;
+  box-shadow:
+    5px 6px 0 -1px var(--ink),
+    inset -10px -12px 18px -14px rgba(120, 100, 0, 0.35) !important;
+  rotate: -2deg;
+  animation:
+    doodle-note 2.6s steps(1, end) forwards,
+    doodle-boil 0.5s steps(1) infinite;
+}
+.title-card strong {
+  background: none;
+  color: var(--ink);
+  -webkit-text-fill-color: currentColor;
+}
+@keyframes doodle-note {
+  0% {
+    opacity: 0;
+    transform: scale(1.25) rotate(6deg);
+  }
+  6% {
+    opacity: 1;
+    transform: scale(1.06) rotate(-2deg);
+  }
+  12% {
+    transform: scale(1) rotate(0deg);
+  }
+  84% {
+    opacity: 1;
+    transform: none;
+  }
+  90% {
+    opacity: 1;
+    transform: translateY(-6px) rotate(4deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-40px) rotate(10deg);
+  }
+}
+
+/* ---- Arrival: the page is flipped to, like a flipbook --------------------- */
+
+main,
+.circles-shell,
+.visitor-shell {
+  animation: doodle-arrive 0.5s steps(4, end) both;
+}
+@keyframes doodle-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(10px) rotate(-0.6deg);
+  }
+}
+
+/* ---- The front door ------------------------------------------------------ */
+
+.hero-copy h1 {
+  text-transform: none;
+  font-weight: 400;
+  line-height: 0.95;
+  color: var(--ink);
+}
+.hero-copy h1 em {
+  font-style: normal;
+  color: var(--ink);
+  -webkit-text-fill-color: currentColor;
+  text-shadow: none;
+  filter: none;
+  background: linear-gradient(transparent 52%, var(--hi-pink) 52% 90%, transparent 90%);
+}
+.portal-window {
+  color: var(--ink);
+  background: var(--paper) !important;
+  border: 2.4px solid var(--ink) !important;
+  border-radius: var(--scribble-r2) !important;
+  box-shadow: 6px 7px 0 -1px var(--ink) !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.portal-window * {
+  border-color: var(--ink) !important;
+}
+.window-bar {
+  color: var(--ink);
+  font-family: var(--hand);
+  background: var(--hi-blue) !important;
+  border-bottom: 2px solid var(--ink) !important;
+}
+.portal-orbit {
+  border: 2px dashed var(--ink) !important;
+}
+.portal-screen,
+.portal-copy {
+  background: transparent !important;
+}
+.mini-module {
+  color: var(--ink);
+  background: var(--paper) !important;
+  border: 2px solid var(--ink) !important;
+  border-radius: var(--scribble-r) !important;
+  box-shadow: 3px 3px 0 -1px var(--ink) !important;
+}
+.mini-module.hot {
+  background: var(--hi-yellow) !important;
+}
+.sticker {
+  font-family: var(--hand) !important;
+  background: var(--hi-pink) !important;
+  color: var(--ink) !important;
+  border: 2px solid var(--ink) !important;
+  box-shadow: none !important;
+}
+.gateway-ticker {
+  font-family: var(--hand) !important;
+  color: var(--ink) !important;
+  background: var(--paper) !important;
+  border-top: 2px dashed var(--ink);
+  box-shadow: none !important;
+}
+
+/* ---- Phones: a narrower margin, fewer things in it ------------------------ */
+
+@media (max-width: 640px) {
+  .doodle-paper {
+    background-position:
+      -80px 0,
+      0 96px,
+      0 0,
+      0 0;
+  }
+  .doodle-rings {
+    display: none;
+  }
+  .doodle-cube,
+  .doodle-spiral,
+  .doodle-arrow,
+  .doodle-ring {
+    display: none;
+  }
+  .doodle-sun {
+    width: 80px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doodle-bit,
+  .doodle-frame,
+  .btn,
+  .room-chip,
+  .compass-tab,
+  .tab,
+  .add-module-button,
+  h1,
+  .wordmark,
+  main,
+  .circles-shell,
+  .visitor-shell {
+    animation: none;
+  }
+  .doodle-walker {
+    animation: none;
+    left: 40%;
+  }
+  .doodle-frame.f0 {
+    opacity: 1;
+  }
+  canvas:not(.soft-backdrop):not(.night-backdrop) {
+    animation: none;
+  }
+  .title-card {
+    animation: doodle-note 2.6s steps(1, end) forwards;
+  }
+}
+
+/* A filtered canvas paints like a positioned layer; keep words above it. */
+.room-identity,
+.hero-copy,
+.visitor-identity {
+  position: relative;
+  z-index: 2;
+}
+
+/* Labels in the 3D scenes and the world's speech: scraps of paper. */
+.room-tag,
+.world-bubble,
+.world-caption,
+.world-oars {
+  font-family: var(--hand) !important;
+  color: var(--ink) !important;
+  background: var(--paper) !important;
+  border: 2px solid var(--ink) !important;
+  border-radius: var(--scribble-r2) !important;
+  box-shadow: 3px 4px 0 -1px var(--ink) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  text-shadow: none !important;
+}
+.room-tag *,
+.world-caption *,
+.world-bubble * {
+  color: var(--ink) !important;
+  font-family: var(--hand) !important;
+}
+.room-tag.lit {
+  background: var(--hi-yellow) !important;
+  rotate: -2deg;
+}
+.world-hint {
+  font-family: var(--hand);
+  color: var(--ink);
+}
