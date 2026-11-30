@@ -684,9 +684,9 @@ function Speakers({ look }: { look: Look }) {
       if (!ring) return;
       const age = ringAge.current[index] ?? 99;
       ringAge.current[index] = age + 1;
-      ring.visible = age < 9;
+      ring.visible = age < 7;
       if (!ring.visible) return;
-      ring.scale.setScalar(0.42 + age * 0.07);
+      ring.scale.setScalar(0.42 + age * 0.045);
       ring.position.z = 0.62 + age * 0.22;
       ring.rotation.z = age * 0.35 + index;
     });
@@ -717,10 +717,7 @@ function Speakers({ look }: { look: Look }) {
                 rings.current[(side < 0 ? 0 : RINGS) + index] = node;
               }}
             >
-              <meshLambertMaterial
-                color={look.felt[(index + 1) % look.felt.length] ?? CREAM}
-                side={THREE.DoubleSide}
-              />
+              <meshLambertMaterial color={CREAM} side={THREE.DoubleSide} />
             </mesh>
           ))}
           {CONES.map((spec, index) => (
