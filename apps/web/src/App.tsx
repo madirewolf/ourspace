@@ -53,6 +53,17 @@ function Screens() {
   );
   useEffect(() => useBackdrop.setState({ hidden: covered }), [covered]);
 
+  // Each screen settles the backdrop's layers into its own arrangement, and the
+  // sheets slide there when you move between screens.
+  const layout = creating
+    ? 1
+    : screen.name === "visitor"
+      ? 3 + ([...screen.username].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 5)
+      : !profile || signedOut
+        ? 0
+        : 2;
+  useEffect(() => useBackdrop.setState({ layout }), [layout]);
+
   // Other people's spaces are public: a shared link opens without an account.
   if (screen.name === "visitor") return <VisitorProfilePage username={screen.username} />;
   if (screen.name === "visitorGallery") {
