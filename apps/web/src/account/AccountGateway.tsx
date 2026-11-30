@@ -99,6 +99,8 @@ export function AccountGateway({ profile, onCreate }: AccountGatewayProps) {
               <div className="pixel-person" aria-hidden="true">
                 <span className="pixel-hair" />
                 <span className="pixel-head" />
+                <span className="pixel-arm left" />
+                <span className="pixel-arm right" />
                 <span className="pixel-body" />
                 <span className="pixel-leg left" />
                 <span className="pixel-leg right" />
