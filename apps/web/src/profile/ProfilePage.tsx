@@ -155,7 +155,7 @@ export function ProfilePage() {
         </button>
         <div className="profile-nav-actions">
           <span className="nav-status">
-            <span /> @{profile.username} {cloudEnabled ? SYNC_LABEL[sync] : "online"}
+            <span /> @{profile.username} {cloudEnabled ? SYNC_LABEL[sync] : "at home"}
           </span>
           <button type="button" className="nav-link" onClick={logOut}>
             log out ↗
@@ -206,8 +206,8 @@ export function ProfilePage() {
         )}
         {storageFull && !cloudEnabled && (
           <div className="storage-banner" role="alert">
-            ⚠ Browser storage is full—new changes are not being saved. Remove some images to keep
-            your page safe.
+            ⚠ Browser storage is full, so new changes are not being saved. Remove some images to
+            keep your page safe.
           </div>
         )}
 
@@ -290,7 +290,7 @@ export function ProfilePage() {
             <span className="module-code">the ship is ready</span>
             <h2>Leave your page. Find a person.</h2>
             <p>
-              Jump off your moodboard and pilot through creator worlds—friends, kindred signals,
+              Hop off your page and fly through other people’s worlds: friends, kindred spirits,
               complete opposites, or whoever the universe sends.
             </p>
           </div>
@@ -301,7 +301,7 @@ export function ProfilePage() {
           >
             Launch into orbit ↗
           </button>
-          <small className="launch-orbit-hint">continuous flight · no loading tunnel</small>
+          <small className="launch-orbit-hint">one long flight, no waiting rooms</small>
         </section>
 
         {favorite && (
@@ -350,7 +350,9 @@ export function ProfilePage() {
 
         <div className="module-stack-label">
           <span>what lives here</span>
-          <b>{profile.modules.length} {profile.modules.length === 1 ? "thing" : "things"}</b>
+          <b>
+            {profile.modules.length} {profile.modules.length === 1 ? "thing" : "things"}
+          </b>
         </div>
         {profile.modules.map((module, index) => (
           <section

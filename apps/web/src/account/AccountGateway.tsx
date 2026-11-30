@@ -49,7 +49,7 @@ export function AccountGateway({ profile, onCreate }: AccountGatewayProps) {
           <i>★</i>
         </a>
         <div className="nav-status">
-          <span /> {cloudEnabled ? "signal online" : "local signal online"}
+          <span /> {cloudEnabled ? "doors open" : "saved on this device"}
         </div>
       </nav>
 
@@ -64,7 +64,7 @@ export function AccountGateway({ profile, onCreate }: AccountGatewayProps) {
             <em>Your space.</em>
           </h1>
           <p>
-            Build a tiny digital home for everything you make. No feed to please—just your avatar,
+            Build a tiny digital home for everything you make. No feed to please. Just your avatar,
             your rooms, and the people who came to see your work.
           </p>
           <div className="hero-actions">
