@@ -203,6 +203,24 @@ export function paperConfetti() {
   window.setTimeout(() => layer.remove(), 3500);
 }
 
+/**
+ * Poking the page itself: bare paper or cloth puckers where it is pressed,
+ * three uneven rings that spread and settle. Only on the flat pages, and only
+ * where nothing else is listening for the press.
+ */
+const NOT_BARE = "a, button, input, textarea, select, label, canvas, audio, video, img, summary";
+
+function poke(x: number, y: number) {
+  const mark = document.createElement("span");
+  mark.className = "paper-poke";
+  mark.setAttribute("aria-hidden", "true");
+  mark.style.left = `${x}px`;
+  mark.style.top = `${y}px`;
+  mark.style.rotate = `${Math.round(Math.random() * 360)}deg`;
+  document.body.appendChild(mark);
+  window.setTimeout(() => mark.remove(), 700);
+}
+
 /** A thread sewn down the edge of the page as you scroll: one stitch at a time. */
 function scrollThread(): HTMLElement {
   const thread = document.createElement("div");
@@ -220,7 +238,18 @@ export function installFeel(): () => void {
 
   const onDown = (event: PointerEvent) => {
     const el = pressable(event.target);
-    if (!el) return;
+    if (!el) {
+      const bare =
+        root.dataset.scene === "page" &&
+        event.target instanceof Element &&
+        !event.target.closest(NOT_BARE) &&
+        !window.getSelection()?.toString();
+      if (bare && !reduce.matches) {
+        poke(event.clientX, event.clientY);
+        play("poke");
+      }
+      return;
+    }
     held = el;
     play("press");
     if (soundOn()) navigator.vibrate?.(8);
