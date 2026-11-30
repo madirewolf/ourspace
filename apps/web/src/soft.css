@@ -1272,3 +1272,33 @@ html[data-transition="fade"]::view-transition-new(root) {
   font: 400 1rem var(--hand);
   rotate: -3deg;
 }
+
+/* Phone sign-up: two-up swatches so the next button stays in reach. */
+@media (max-width: 680px) {
+  .setup-preview-row {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .setup-preview-row span {
+    padding: 10px 12px 12px;
+  }
+  .crafts {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .craft {
+    min-height: 124px;
+    padding: 12px;
+  }
+  .craft-emoji {
+    width: 34px;
+    height: 34px;
+    font-size: 1rem;
+  }
+  .craft-label {
+    font-size: 1.05rem;
+  }
+  .profile-avatar::after {
+    display: none;
+  }
+}
