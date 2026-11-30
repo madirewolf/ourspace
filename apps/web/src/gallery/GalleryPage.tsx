@@ -23,7 +23,7 @@ import {
   tornSheet,
   type GalleryColors,
 } from "./paperRoom";
-import { Canopy, Mobiles } from "./Canopy";
+import { Canopy, Mobiles, Scraps } from "./Canopy";
 import "./gallery.css";
 
 /**
@@ -44,6 +44,16 @@ const ROOM_W = 7.4;
 const WALL_H = 4.2;
 const ROOM_FRONT = 3.4;
 const WALK_SPEED = 3.1;
+
+/** Stop-motion ease: 0..1 in a handful of held steps, never a smooth glide. */
+function stepped(value: number, steps = 6): number {
+  const t = THREE.MathUtils.clamp(value, 0, 1);
+  const eased = 1 - (1 - t) ** 3;
+  return Math.round(eased * steps) / steps;
+}
+
+/** Seconds since the room was first shown; the entrance is timed off it. */
+type Clock = React.MutableRefObject<number>;
 
 function roomLength(count: number): number {
   return Math.ceil(count / 2) * ART_SPACING + 5.4;
@@ -182,7 +192,15 @@ function TitlePlaque({
  * standing off each wall at different depths, quilted felt underfoot. Each
  * surface family is one merged mesh.
  */
-function RoomShell({ length, colors }: { length: number; colors: GalleryColors }) {
+function RoomShell({
+  length,
+  colors,
+  intro,
+}: {
+  length: number;
+  colors: GalleryColors;
+  intro: Clock;
+}) {
   const surfaces = useMemo(
     () => ({
       collage: collageTexture(colors),
@@ -289,15 +307,19 @@ function RoomShell({ length, colors }: { length: number; colors: GalleryColors }
   const layers = useRef<(THREE.Mesh | null)[]>([]);
   const tick = useRef(-1);
   useFrame(({ clock }) => {
-    const now = Math.floor(clock.elapsedTime * 6);
+    const rising = intro.current < 2;
+    const now = Math.floor(clock.elapsedTime * (rising ? 12 : 6));
     if (now === tick.current) return;
     tick.current = now;
     layers.current.forEach((mesh, index) => {
       if (!mesh) return;
-      const slow = Math.round(Math.sin(now * 0.11 + index * 2.1) * 2) / 2;
+      const beat = rising ? now / 2 : now;
+      const slow = Math.round(Math.sin(beat * 0.11 + index * 2.1) * 2) / 2;
       // Every so often a layer slips for a single frame, like a bad splice.
-      const slip = (now + index * 17) % 53 === 0 ? 0.035 : 0;
-      mesh.position.y = slow * 0.028 + slip;
+      const slip = !rising && (now + index * 17) % 53 === 0 ? 0.035 : 0;
+      // On the way in, each hill is pushed up from under the floor, back one first.
+      const up = stepped((intro.current - 0.1 - index * 0.22) / 0.7, 5);
+      mesh.position.y = slow * 0.028 + slip - (1 - up) * 1.35;
     });
   });
 
@@ -454,14 +476,31 @@ function Hang({
   textures,
   colors,
   near,
+  intro,
   onPick,
 }: {
   items: PhotoItem[];
   textures: (THREE.CanvasTexture | null)[];
   colors: GalleryColors;
   near: number | null;
+  intro: Clock;
   onPick: (index: number) => void;
 }) {
+  // Each cloth unrolls from its rod as the room opens, nearest work first.
+  const rolls = useRef<(THREE.Group | null)[]>([]);
+  const unrolled = useRef(false);
+  useFrame(() => {
+    if (unrolled.current) return;
+    let done = true;
+    rolls.current.forEach((group, index) => {
+      if (!group) return;
+      const open = Math.max(0.04, stepped((intro.current - 0.55 - index * 0.14) / 0.55, 5));
+      if (open < 1) done = false;
+      group.scale.y = open;
+      group.position.y = (PIECE_H / 2) * (1 - open);
+    });
+    unrolled.current = done && intro.current > 0.6;
+  });
   // Same material program as a loaded work, so swapping in the image never recompiles.
   const placeholder = useMemo(() => {
     const canvas = document.createElement("canvas");
@@ -656,7 +695,12 @@ function Hang({
               document.body.style.cursor = "";
             }}
           >
-            <group position={[0, 0, 0.03]}>
+            <group
+              position={[0, 0, 0.03]}
+              ref={(group) => {
+                rolls.current[index] = group;
+              }}
+            >
               {/* The work you stand by stirs, as if it felt you come close. */}
               <ClothPiece
                 w={PIECE_W}
@@ -682,13 +726,26 @@ interface SceneProps {
   held: number | null;
   /** Bumped by the page to send the visitor to a work (prev / next). */
   goTo: { index: number; stamp: number } | null;
+  /** True once the first frame is on screen: the entrance starts here. */
+  shown: boolean;
   onNear: (index: number | null) => void;
   onHold: (index: number) => void;
 }
 
 const START_Z = 1.6;
 
-function Scene({ items, textures, title, owner, colors, held, goTo, onNear, onHold }: SceneProps) {
+function Scene({
+  items,
+  textures,
+  title,
+  owner,
+  colors,
+  held,
+  goTo,
+  shown,
+  onNear,
+  onHold,
+}: SceneProps) {
   const profile = useApp((s) => s.profile);
   const camera = useThree((s) => s.camera);
   const keys = useKeys();
@@ -705,7 +762,15 @@ function Scene({ items, textures, title, owner, colors, held, goTo, onNear, onHo
   const target = useRef<{ x: number; z: number; face?: number; hold?: number } | null>(null);
   const stillFor = useRef(0);
   const heldRef = useRef(held);
-  heldRef.current = held;
+  const movingRef = useRef(false);
+  const intro = useRef(
+    typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? 9
+      : 0,
+  );
+  useEffect(() => {
+    heldRef.current = held;
+  }, [held]);
 
   const length = roomLength(items.length);
   const canopy = useMemo(
@@ -737,6 +802,7 @@ function Scene({ items, textures, title, owner, colors, held, goTo, onNear, onHo
   useFrame((state, delta) => {
     const k = keys.current;
     const dt = Math.min(delta, 0.1);
+    if (shown) intro.current += dt;
     let vx = 0;
     let vz = 0;
     if (heldRef.current === null) {
@@ -768,6 +834,7 @@ function Scene({ items, textures, title, owner, colors, held, goTo, onNear, onHo
     }
     const isMoving = vx !== 0 || vz !== 0;
     if (isMoving !== moving) setMoving(isMoving);
+    movingRef.current = isMoving;
     stillFor.current = isMoving ? 0 : stillFor.current + dt;
 
     if (isMoving) {
@@ -857,9 +924,16 @@ function Scene({ items, textures, title, owner, colors, held, goTo, onNear, onHo
       <directionalLight position={[-5, 9, 3]} intensity={0.85} color="#fff0da" />
       <directionalLight position={[0, 3, 8]} intensity={0.3} color="#dfe6ff" />
 
-      <RoomShell length={length} colors={colors} />
+      <RoomShell length={length} colors={colors} intro={intro} />
       <Canopy length={length} front={ROOM_FRONT} width={ROOM_W} top={WALL_H} colors={canopy} />
-      <Mobiles length={length} top={WALL_H - 0.5} colors={colors.felt} />
+      <Mobiles
+        length={length}
+        top={WALL_H - 0.5}
+        colors={colors.felt}
+        intro={intro}
+        visitor={player}
+      />
+      <Scraps visitor={player} moving={movingRef} colors={colors.felt} />
       <TitleSheet colors={colors} z={-length + 0.26} />
       <TitlePlaque title={title} owner={owner} count={items.length} z={-length + 0.3} />
       <group position={[0, WALL_H - 0.55, -length + 0.34]}>
@@ -867,7 +941,14 @@ function Scene({ items, textures, title, owner, colors, held, goTo, onNear, onHo
       </group>
       <Plant position={[-ROOM_W / 2 + 1.0, 0, -length + 1.0]} seed={1} colors={colors} />
       <Plant position={[ROOM_W / 2 - 1.0, 0, -length + 1.0]} seed={2} colors={colors} />
-      <Hang items={items} textures={textures} colors={colors} near={nearState} onPick={pick} />
+      <Hang
+        items={items}
+        textures={textures}
+        colors={colors}
+        near={nearState}
+        intro={intro}
+        onPick={pick}
+      />
 
       {/* Tap or click the felt to walk there. */}
       <mesh
@@ -986,6 +1067,15 @@ export function GalleryPage({
     },
     [items.length],
   );
+  // The tour: walk the visitor to the next (or first) work.
+  const tour = useCallback(
+    (by: number) => {
+      if (items.length === 0) return;
+      const next = near === null ? 0 : (near + by + items.length) % items.length;
+      setGoTo({ index: next, stamp: Date.now() });
+    },
+    [items.length, near],
+  );
   const touch = useMemo(
     () => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches,
     [],
@@ -1070,6 +1160,7 @@ export function GalleryPage({
           colors={colors}
           held={held}
           goTo={goTo}
+          shown={shown}
           onNear={handleNear}
           onHold={hold}
         />
@@ -1089,14 +1180,45 @@ export function GalleryPage({
           {total > items.length ? ` · showing first ${items.length} of ${total}` : ""}
         </div>
         <div
-          className={`gallery-caption${near !== null && held === null ? " visible" : ""}`}
+          className={`gallery-caption tour${shown && held === null ? " visible" : ""}`}
           aria-live="polite"
         >
-          <span className="gallery-caption-index">
-            No. {pad(labelled + 1)} <span aria-hidden="true">/</span> {pad(items.length)}
-          </span>
-          <span className="gallery-caption-title">{caption}</span>
-          <span className="gallery-caption-owner">{profile.name}</span>
+          {near !== null && items.length > 1 && (
+            <button
+              type="button"
+              className="gallery-tour-step"
+              aria-label="Walk to the previous work"
+              onClick={() => tour(-1)}
+            >
+              ←
+            </button>
+          )}
+          {near !== null ? (
+            <div className="gallery-caption-text">
+              <span className="gallery-caption-index">
+                No. {pad(labelled + 1)} <span aria-hidden="true">/</span> {pad(items.length)}
+              </span>
+              <span className="gallery-caption-title">{caption}</span>
+              <span className="gallery-caption-owner">{profile.name}</span>
+            </div>
+          ) : (
+            <div className="gallery-caption-text">
+              <span className="gallery-caption-index">
+                {items.length} {items.length === 1 ? "work" : "works"} by {profile.name}
+              </span>
+              <span className="gallery-caption-title">{module.title}</span>
+            </div>
+          )}
+          {items.length > 0 && (near === null || items.length > 1) && (
+            <button
+              type="button"
+              className={`gallery-tour-step${near === null ? " start" : ""}`}
+              aria-label={near === null ? "Walk to the first work" : "Walk to the next work"}
+              onClick={() => tour(1)}
+            >
+              {near === null ? "Take the tour →" : "→"}
+            </button>
+          )}
         </div>
       </div>
       {heldItem && held !== null && (

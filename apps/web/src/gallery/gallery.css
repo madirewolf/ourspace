@@ -165,3 +165,61 @@
     animation: none;
   }
 }
+
+/* The caption doubles as the tour: arrows walk you to the next work. */
+.paper-gallery .gallery-caption.tour {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 14px 16px;
+}
+.paper-gallery .gallery-caption-text {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+  padding: 0 6px;
+}
+.gallery-tour-step {
+  pointer-events: auto;
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--gallery-felt-a, #ff8fb0);
+  color: #fff !important;
+  font:
+    400 1.05rem "Bagel Fat One",
+    "Arial Rounded MT Bold",
+    sans-serif;
+  cursor: pointer;
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--gallery-deep, #4a1f2b) 55%, transparent);
+  transition: transform 90ms steps(2);
+}
+.gallery-tour-step:hover {
+  transform: translateY(-2px) rotate(-3deg);
+}
+.gallery-tour-step:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--gallery-deep, #4a1f2b) 55%, transparent);
+}
+.gallery-tour-step:focus-visible {
+  outline: 3px solid var(--gallery-deep, #4a1f2b);
+  outline-offset: 2px;
+}
+.gallery-tour-step.start {
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .paper-gallery .gallery-caption.tour {
+    gap: 6px;
+    padding: 12px 10px;
+  }
+  .paper-gallery .gallery-caption-title {
+    font-size: 1.25rem;
+  }
+}

@@ -165,10 +165,16 @@ export function Mobiles({
   length,
   top,
   colors,
+  intro,
+  visitor,
 }: {
   length: number;
   top: number;
   colors: string[];
+  /** Seconds since the room was shown: the mobiles are let down on their threads. */
+  intro: React.MutableRefObject<number>;
+  /** The visitor: walking under a mobile sets it spinning. */
+  visitor: React.RefObject<THREE.Group | null>;
 }) {
   const { shapes, items, threads } = useMemo(() => {
     const rng = createRng("ourspace:gallery:mobiles");
@@ -211,21 +217,36 @@ export function Mobiles({
     [shapes, threads],
   );
   const refs = useRef<(THREE.Mesh | null)[]>([]);
+  const whole = useRef<THREE.Group>(null);
+  /** Extra spin per mobile, from a flick or from someone walking under it. */
+  const spin = useRef<number[]>([]);
+  const turned = useRef<number[]>([]);
   const tick = useRef(-1);
   useFrame(({ clock }) => {
-    const now = Math.floor(clock.elapsedTime * 8);
+    const now = Math.floor(clock.elapsedTime * 10);
     if (now === tick.current) return;
     tick.current = now;
-    const t = now / 8;
+    const t = now / 10;
+    if (whole.current) {
+      const down = Math.min(1, Math.max(0, (intro.current - 0.9) / 0.7));
+      whole.current.position.y = (1 - Math.round((1 - (1 - down) ** 3) * 5) / 5) * 1.6;
+    }
+    const who = visitor.current?.position;
     items.forEach((item, index) => {
       const mesh = refs.current[index];
       if (!mesh) return;
-      mesh.rotation.y = 1.3 * Math.sin(t * 0.55 + item.phase);
-      mesh.rotation.z = 0.12 * Math.sin(t * 0.9 + item.phase * 2);
+      if (who && Math.hypot(who.x - item.x, who.z - item.z) < 1.1) {
+        spin.current[index] = Math.max(spin.current[index] ?? 0, 0.55);
+      }
+      const extra = spin.current[index] ?? 0;
+      turned.current[index] = (turned.current[index] ?? 0) + extra;
+      spin.current[index] = extra * 0.9 < 0.01 ? 0 : extra * 0.9;
+      mesh.rotation.y = 1.3 * Math.sin(t * 0.55 + item.phase) + (turned.current[index] ?? 0);
+      mesh.rotation.z = 0.12 * Math.sin(t * 0.9 + item.phase * 2) + extra * 0.25;
     });
   });
   return (
-    <group>
+    <group ref={whole}>
       <mesh geometry={threads}>
         <meshBasicMaterial color="#fffaf0" />
       </mesh>
@@ -237,10 +258,120 @@ export function Mobiles({
           }}
           geometry={shapes[item.shape]}
           position={[item.x, item.y, item.z]}
+          onClick={(event) => {
+            event.stopPropagation();
+            spin.current[index] = 1.4;
+          }}
+          onPointerOver={() => {
+            document.body.style.cursor = "pointer";
+          }}
+          onPointerOut={() => {
+            document.body.style.cursor = "";
+          }}
         >
           <meshStandardMaterial color={item.color} roughness={1} side={THREE.DoubleSide} />
         </mesh>
       ))}
     </group>
+  );
+}
+
+const SCRAPS = 28;
+
+/**
+ * Paper scraps kicked up by the visitor's feet. They hop and settle in
+ * stop-motion steps (12 a second), then are swept away.
+ */
+export function Scraps({
+  visitor,
+  moving,
+  colors,
+}: {
+  visitor: React.RefObject<THREE.Group | null>;
+  moving: React.MutableRefObject<boolean>;
+  colors: string[];
+}) {
+  const mesh = useRef<THREE.InstancedMesh>(null);
+  const geometry = useMemo(() => new THREE.PlaneGeometry(0.11, 0.075), []);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  const bits = useMemo(
+    () =>
+      Array.from({ length: SCRAPS }, () => ({
+        age: 99,
+        x: 0,
+        y: -1,
+        z: 0,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        turn: 0,
+        roll: 0,
+      })),
+    [],
+  );
+  const next = useRef(0);
+  const tick = useRef(-1);
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+  useEffect(() => {
+    const target = mesh.current;
+    if (!target) return;
+    const color = new THREE.Color();
+    for (let index = 0; index < SCRAPS; index++) {
+      color.set(index % 4 === 3 ? "#fffdf6" : (colors[index % colors.length] ?? "#ffffff"));
+      target.setColorAt(index, color);
+    }
+    if (target.instanceColor) target.instanceColor.needsUpdate = true;
+  }, [colors]);
+  useFrame(({ clock }) => {
+    const now = Math.floor(clock.elapsedTime * 12);
+    if (now === tick.current) return;
+    tick.current = now;
+    const target = mesh.current;
+    if (!target) return;
+    const step = 1 / 12;
+    const who = visitor.current;
+    if (who && moving.current && now % 2 === 0) {
+      const bit = bits[next.current % SCRAPS];
+      next.current++;
+      if (bit) {
+        // Pseudo-random but repeatable: scraps fly out behind the heels.
+        const a = now * 2.399;
+        const back = who.rotation.y + Math.PI + Math.sin(a) * 0.9;
+        bit.age = 0;
+        bit.x = who.position.x + Math.sin(a * 1.7) * 0.12;
+        bit.y = 0.06;
+        bit.z = who.position.z + Math.cos(a * 1.3) * 0.12;
+        bit.vx = Math.sin(back) * (0.5 + 0.4 * Math.abs(Math.sin(a * 3.1)));
+        bit.vz = Math.cos(back) * (0.5 + 0.4 * Math.abs(Math.sin(a * 3.1)));
+        bit.vy = 1.5 + 0.9 * Math.abs(Math.cos(a * 2.3));
+        bit.turn = a;
+        bit.roll = Math.sin(a * 5.1) * 6;
+      }
+    }
+    bits.forEach((bit, index) => {
+      if (bit.age < 4) {
+        bit.age += step;
+        if (bit.y > 0.012 || bit.vy > 0) {
+          bit.vy -= 5.2 * step;
+          bit.x += bit.vx * step;
+          bit.y = Math.max(0.012, bit.y + bit.vy * step);
+          bit.z += bit.vz * step;
+          bit.turn += bit.roll * step;
+        }
+      }
+      const landed = bit.y <= 0.0125;
+      const fade = bit.age > 3.2 ? Math.max(0, 1 - (bit.age - 3.2) / 0.8) : 1;
+      dummy.position.set(bit.x, bit.age < 4 ? bit.y : -1, bit.z);
+      dummy.rotation.set(landed ? -Math.PI / 2 : bit.turn, bit.turn * 0.7, landed ? bit.turn : 0);
+      dummy.scale.setScalar(fade);
+      dummy.updateMatrix();
+      target.setMatrixAt(index, dummy.matrix);
+    });
+    target.instanceMatrix.needsUpdate = true;
+  });
+  return (
+    <instancedMesh ref={mesh} args={[geometry, undefined, SCRAPS]} frustumCulled={false}>
+      <meshStandardMaterial roughness={1} side={THREE.DoubleSide} />
+    </instancedMesh>
   );
 }
