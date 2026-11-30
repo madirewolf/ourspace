@@ -2,7 +2,14 @@ import { create } from "zustand";
 import { persist, type StateStorage, createJSONStorage } from "zustand/middleware";
 import { DEFAULT_ORBIT } from "./discovery/catalog";
 import { isPublicScreen } from "./routes";
-import type { AvatarDoc, ModuleDoc, MoodItem, PhotoItem, ProfileDoc } from "@ourspace/core";
+import type {
+  AvatarDoc,
+  CircleAnswers,
+  ModuleDoc,
+  MoodItem,
+  PhotoItem,
+  ProfileDoc,
+} from "@ourspace/core";
 import { replaceSrcs } from "./backend/mediaRefs";
 
 export type Screen =
@@ -10,6 +17,7 @@ export type Screen =
   | { name: "gallery"; moduleId: string }
   | { name: "rave"; moduleId: string }
   | { name: "discovery"; resume?: boolean }
+  | { name: "circles" }
   | { name: "visitor"; username: string }
   | { name: "visitorGallery"; username: string; moduleId: string }
   | { name: "visitorRave"; username: string; moduleId: string }
@@ -133,6 +141,17 @@ interface AppState {
   reelTabs: string[];
   setReelTab: (topic: string, kept: boolean) => void;
   setFollowing: (username: string, following: boolean) => void;
+  /** Friend-matching taps. Kept on this device for now (see circles/README). */
+  circleAnswers: CircleAnswers | null;
+  /** Private "meet again?" answers for this round, keyed by circle member id. */
+  circleVotes: Record<string, boolean>;
+  /** Answers from earlier rounds. They shape the next circles, never the current one. */
+  circlePastVotes: Record<string, boolean>;
+  /** Which matching round this person is on; a new round reshuffles circles. */
+  circleRound: number;
+  setCircleAnswers: (answers: CircleAnswers | null) => void;
+  voteMeetAgain: (memberId: string, again: boolean | null) => void;
+  nextCircleRound: () => void;
   setScreen: (screen: Screen) => void;
   updateDiscovery: (patch: Partial<DiscoveryNavState>) => void;
   signIn: () => void;
@@ -180,6 +199,29 @@ export const useApp = create<AppState>()(
           const without = s.orbit.filter((name) => name !== username);
           return { orbit: following ? [...without, username] : without };
         }),
+      circleAnswers: null,
+      circleVotes: {},
+      circlePastVotes: {},
+      circleRound: 1,
+      setCircleAnswers: (circleAnswers) =>
+        set(
+          circleAnswers
+            ? { circleAnswers }
+            : { circleAnswers, circleVotes: {}, circlePastVotes: {}, circleRound: 1 },
+        ),
+      voteMeetAgain: (memberId, again) =>
+        set((s) => {
+          const circleVotes = { ...s.circleVotes };
+          if (again === null) delete circleVotes[memberId];
+          else circleVotes[memberId] = again;
+          return { circleVotes };
+        }),
+      nextCircleRound: () =>
+        set((s) => ({
+          circleRound: s.circleRound + 1,
+          circlePastVotes: { ...s.circlePastVotes, ...s.circleVotes },
+          circleVotes: {},
+        })),
       setScreen: (screen) => set({ screen }),
       updateDiscovery: (patch) => set((state) => ({ discovery: { ...state.discovery, ...patch } })),
       signIn: () => set({ signedOut: false, screen: { name: "profile" } }),
@@ -276,6 +318,10 @@ export const useApp = create<AppState>()(
         orbit: s.orbit,
         reelTabs: s.reelTabs,
         ownerId: s.ownerId,
+        circleAnswers: s.circleAnswers,
+        circleVotes: s.circleVotes,
+        circlePastVotes: s.circlePastVotes,
+        circleRound: s.circleRound,
       }),
     },
   ),

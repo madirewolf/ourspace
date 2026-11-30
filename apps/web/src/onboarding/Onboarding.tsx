@@ -1,3 +1,4 @@
+import { CraftIcon } from "./CraftIcon";
 import { useState } from "react";
 import {
   CRAFTS,
@@ -40,7 +41,7 @@ export function assembleProfile(
       module.items = [1, 2, 3].map((n) => ({
         id: makeId(),
         src: sampleArt(`${username}:${module.title}:${n}`),
-        caption: `Sample piece ${n} — replace me`,
+        caption: `Sample piece ${n}`,
       }));
     }
     if (module.kind === "moodboard") {
@@ -128,7 +129,7 @@ export function Onboarding({
   };
   const back = () => {
     const previous = STEPS[stepIndex - 1];
-    if (previous) withTransition(() => setStep(previous));
+    if (previous) withTransition(() => setStep(previous), "back");
   };
 
   const finish = () => {
@@ -156,7 +157,9 @@ export function Onboarding({
           our<span>space</span>
           <i>★</i>
         </button>
-        <span>ACCOUNT SETUP // {String(stepIndex + 1).padStart(2, "0")}</span>
+        <span>
+          {stepIndex === 0 ? "moving in" : `moving in, step ${stepIndex} of ${STEPS.length - 1}`}
+        </span>
       </nav>
       <div className="onboarding-card">
         <div className="progress" aria-label={`Step ${stepIndex + 1} of ${STEPS.length}`}>
@@ -168,14 +171,14 @@ export function Onboarding({
 
         {step === "welcome" && (
           <div className="step intro-step">
-            <div className="eyebrow">NEW_USER_PROTOCOL</div>
+            <div className="eyebrow">hello, new neighbor</div>
             <h1 className="display">
               Build your corner
               <br />
               of the internet.
             </h1>
             <p className="lede">
-              Make a low-poly version of yourself, tell us what you create, and we’ll assemble your
+              Sculpt a clay version of yourself, tell us what you create, and we’ll assemble your
               first profile. Every part can be remixed later.
             </p>
             <div className="setup-preview-row">
@@ -199,7 +202,7 @@ export function Onboarding({
                 </button>
               )}
               <button type="button" className="btn primary" onClick={next}>
-                Initialize profile ↗
+                Let’s build it ↗
               </button>
             </div>
           </div>
@@ -207,7 +210,7 @@ export function Onboarding({
 
         {step === "identity" && (
           <div className="step">
-            <div className="eyebrow">01 // NAME YOUR SPACE</div>
+            <div className="eyebrow">step 1: name your space</div>
             <h2 className="display">Who’s moving in?</h2>
             <p className="lede">This is how visitors will find and remember you.</p>
             <div className="form-grid">
@@ -256,9 +259,9 @@ export function Onboarding({
 
         {step === "avatar" && avatar && (
           <div className="step wide">
-            <div className="eyebrow">02 // CHOOSE YOUR FORM</div>
-            <h2 className="display">Build your low-poly you.</h2>
-            <p className="lede">Sharper silhouettes, visible polygons, main-character energy.</p>
+            <div className="eyebrow">step 2: make a little you</div>
+            <h2 className="display">Sculpt a little you.</h2>
+            <p className="lede">Roll it, pinch it, make it yours. You can reshape it any time.</p>
             <AvatarBuilder value={avatar} onChange={setAvatar} />
             <StepActions back={back} next={next} />
           </div>
@@ -266,7 +269,7 @@ export function Onboarding({
 
         {step === "crafts" && (
           <div className="step">
-            <div className="eyebrow">03 // SELECT YOUR PRACTICE</div>
+            <div className="eyebrow">step 3: what you make</div>
             <h2 className="display">What do you make?</h2>
             <p className="lede">
               Pick everything that applies. Archetypes are starting points, never cages.
@@ -280,7 +283,9 @@ export function Onboarding({
                   onClick={() => toggleCraft(craft.id)}
                 >
                   <span className="craft-index">0{index + 1}</span>
-                  <span className="craft-emoji">{craft.emoji}</span>
+                  <span className="craft-emoji">
+                    <CraftIcon id={craft.id} />
+                  </span>
                   <span className="craft-label">{craft.label}</span>
                   <span className="craft-blurb">{craft.blurb}</span>
                 </button>
@@ -292,7 +297,7 @@ export function Onboarding({
 
         {step === "sound" && (
           <div className="step sound-step">
-            <div className="eyebrow">04 // SET YOUR PROFILE SIGNAL</div>
+            <div className="eyebrow">step 4: pick your song</div>
             <h2 className="display">What’s playing in your space?</h2>
             <p className="lede">
               Optional, but encouraged. Pin a favorite song now or upload tracks from your page
@@ -314,7 +319,7 @@ export function Onboarding({
                 </label>
                 <label className="field">
                   <span>
-                    Direct audio URL <small>(optional)</small>
+                    Link to the song file <small>(optional)</small>
                   </span>
                   <input
                     type="url"
@@ -324,8 +329,8 @@ export function Onboarding({
                   />
                 </label>
                 <p className="field-note">
-                  This becomes your profile song and the first track in your rave room. Browser
-                  autoplay rules may ask visitors to press play.
+                  This becomes your profile song and the first track in your sound room. No link
+                  yet? Skip it and upload a song later.
                 </p>
               </div>
             </div>
@@ -335,7 +340,7 @@ export function Onboarding({
 
         {step === "about" && (
           <div className="step">
-            <div className="eyebrow">05 // TRANSMIT SOMETHING HUMAN</div>
+            <div className="eyebrow">step 5: say something human</div>
             <h2 className="display">Leave a note at the door.</h2>
             <p className="lede">
               Who are you, what are you making, and what do you hope people notice?

@@ -1,4 +1,5 @@
-import { lazy, Suspense, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { useBackdrop } from "./components/SoftBackdrop";
 import { AccountGateway } from "./account/AccountGateway";
 import { Onboarding } from "./onboarding/Onboarding";
 import { ProfilePage } from "./profile/ProfilePage";
@@ -19,6 +20,9 @@ const DiscoveryPage = lazy(() =>
   import("./discovery/DiscoveryPage").then((m) => ({ default: m.DiscoveryPage })),
 );
 const ReelsPage = lazy(() => import("./reels/ReelsPage").then((m) => ({ default: m.ReelsPage })));
+const CirclesPage = lazy(() =>
+  import("./circles/CirclesPage").then((m) => ({ default: m.CirclesPage })),
+);
 const VisitorProfilePage = lazy(() =>
   import("./discovery/VisitorProfilePage").then((m) => ({ default: m.VisitorProfilePage })),
 );
@@ -46,6 +50,23 @@ function Screens() {
   const [creating, setCreating] = useState(false);
   const ownerId = useApp((s) => s.ownerId);
   const session = useSession();
+
+  // Full-screen 3D scenes cover the paper backdrop, so let it rest there.
+  const covered = ["gallery", "rave", "discovery", "visitorGallery", "visitorRave"].includes(
+    screen.name,
+  );
+  useEffect(() => useBackdrop.setState({ hidden: covered }), [covered]);
+
+  // Each screen settles the backdrop's layers into its own arrangement, and the
+  // sheets slide there when you move between screens.
+  const layout = creating
+    ? 1
+    : screen.name === "visitor"
+      ? 3 + ([...screen.username].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 5)
+      : !profile || signedOut
+        ? 0
+        : 2;
+  useEffect(() => useBackdrop.setState({ layout }), [layout]);
 
   // Other people's spaces are public: a shared link opens without an account.
   // So are reels: anyone may watch; sharing needs a space.
@@ -109,6 +130,7 @@ function Screens() {
   if (screen.name === "gallery") return <GalleryPage moduleId={screen.moduleId} />;
   if (screen.name === "rave") return <RavePage moduleId={screen.moduleId} />;
   if (screen.name === "discovery") return <DiscoveryPage resume={screen.resume} />;
+  if (screen.name === "circles") return <CirclesPage />;
   return <ProfilePage />;
 }
 

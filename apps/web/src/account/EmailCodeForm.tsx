@@ -60,9 +60,7 @@ export function EmailCodeForm({ intent }: { intent: "login" | "create" }) {
     return (
       <form onSubmit={(e) => void submitEmail(e)}>
         <div className="auth-icon">↳</div>
-        <p className="eyebrow">
-          {intent === "create" ? "CLAIM YOUR SPACE" : "RETURN TO YOURSPACE"}
-        </p>
+        <p className="eyebrow">{intent === "create" ? "claim your space" : "welcome back"}</p>
         <h2 id="login-title">{intent === "create" ? "First, your email" : "Log in"}</h2>
         <p className="auth-copy">
           We'll email you a sign-in link or code. No password to remember, and your space follows

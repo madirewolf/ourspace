@@ -198,7 +198,7 @@ export function MusicView({ module, editing }: { module: MusicModule; editing: b
               {track.src ? (
                 <audio controls src={track.src} preload="metadata" />
               ) : (
-                <span className="track-missing">signal unavailable — re-add the file</span>
+                <span className="track-missing">no sound yet, add the file again</span>
               )}
               {editing && (
                 <div className="track-tools">
@@ -241,7 +241,7 @@ export function MusicView({ module, editing }: { module: MusicModule; editing: b
           className="btn primary"
           onClick={() => setScreen({ name: "rave", moduleId: module.id })}
         >
-          Enter the rave ↗
+          Enter the sound room ↗
         </button>
         {editing && (
           <button type="button" className="btn small" onClick={open}>
@@ -252,7 +252,7 @@ export function MusicView({ module, editing }: { module: MusicModule; editing: b
       {editing && (
         <div className="track-linker">
           <div className="track-linker-head">
-            <span>ADD_STREAM_URL</span>
+            <span>add a song by link</span>
             <small>Use a direct .mp3, .wav, or .ogg link.</small>
           </div>
           <input
@@ -279,7 +279,7 @@ export function MusicView({ module, editing }: { module: MusicModule; editing: b
           <p className="module-notice quiet">
             {cloudEnabled
               ? "Uploaded songs are saved to your account."
-              : "Uploaded files stay for this session until real accounts arrive."}{" "}
+              : "Uploaded songs play until you close this tab. Saving them comes with accounts."}{" "}
             ★ marks the song that plays on your profile.
           </p>
         </div>

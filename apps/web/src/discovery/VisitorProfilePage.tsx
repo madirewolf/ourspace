@@ -12,6 +12,11 @@ import { useNavigate } from "../navigation";
 import { ShareLinkButton } from "../components/ShareLinkButton";
 import { useDocumentTitle } from "../components/useDocumentTitle";
 import { useApp } from "../store";
+import { readableOn } from "../art/palette";
+import { useArtPalette } from "../art/useArtPalette";
+import { useBackdropPalette } from "../components/SoftBackdrop";
+import { RoomHero, useProfileView } from "../profile/room/RoomHero";
+import { scrollToModule } from "../profile/room/scrollToModule";
 
 function favoriteTrack(modules: ModuleDoc[]): { track: TrackItem; module: MusicModule } | null {
   for (const module of modules) {
@@ -29,6 +34,9 @@ export function VisitorProfilePage({ username }: { username: string }) {
   const following = useApp((s) => s.orbit.includes(username));
   const setFollowing = useApp((s) => s.setFollowing);
   const creator = lookup.status === "found" ? lookup.creator : null;
+  const palette = useArtPalette(creator?.profile ?? null);
+  useBackdropPalette(creator ? palette : null);
+  const [view, setView, canRoom] = useProfileView();
   // Someone who arrived from a shared link has no orbit to return to yet.
   const leave = useCallback(
     () => setScreen(hasOwnSpace ? { name: "discovery", resume: true } : { name: "profile" }),
@@ -53,7 +61,7 @@ export function VisitorProfilePage({ username }: { username: string }) {
       <div className="visitor-shell">
         <main className="visitor-profile visitor-missing">
           <section className="card">
-            <div className="profile-kicker">EMPTY ORBIT // @{username}</div>
+            <div className="profile-kicker">nobody home at @{username}</div>
             <h1 className="display">Nobody lives here yet.</h1>
             <p>
               There is no space at @{username}. The link may have a typo, or this person changed
@@ -70,16 +78,33 @@ export function VisitorProfilePage({ username }: { username: string }) {
 
   const profile = creator.profile;
   const favorite = favoriteTrack(profile.modules);
-  const accent = neonAccent(creator.planetAccent);
+  const accent = palette.fromArt ? palette.accent : neonAccent(creator.planetAccent);
+  const enterModule = (module: ModuleDoc) => {
+    if (module.kind === "photos")
+      setScreen({ name: "visitorGallery", username, moduleId: module.id });
+    if (module.kind === "music") setScreen({ name: "visitorRave", username, moduleId: module.id });
+  };
+  const followButton = hasOwnSpace && (
+    <button
+      type="button"
+      className={`btn ${following ? "ghost" : "primary"}${view === "room" ? " small" : ""}`}
+      onClick={() => setFollowing(username, !following)}
+    >
+      {following ? "✓ In your orbit" : "+ Add to orbit"}
+    </button>
+  );
 
   return (
-    <div className="visitor-shell" style={{ ["--accent" as string]: accent }}>
+    <div
+      className="visitor-shell"
+      style={{ ["--accent" as string]: accent, ["--on-accent" as string]: readableOn(accent) }}
+    >
       <nav className="visitor-nav">
         <button type="button" className="visitor-back" onClick={leave}>
           {hasOwnSpace ? "← Back to orbit" : "← ourspace"}
         </button>
         <div className="visitor-location">
-          <span /> YOU ARE HERE // @{profile.username}
+          <span /> you are visiting @{profile.username}
         </div>
         <button
           type="button"
@@ -90,47 +115,78 @@ export function VisitorProfilePage({ username }: { username: string }) {
         </button>
       </nav>
 
+      {view === "room" && (
+        <RoomHero
+          profile={profile}
+          palette={palette}
+          onEnter={enterModule}
+          onRead={(module) => scrollToModule(module.id)}
+        >
+          <div className="profile-kicker">
+            the world of {/^[aeiou]/i.test(creator.vibe) ? "an" : "a"} {creator.vibe.toLowerCase()}
+          </div>
+          <h1 className="display">{profile.name}</h1>
+          <div className="preview-crafts craft-tags">
+            {profile.crafts.map((craft) => (
+              <span key={craft}>{CRAFTS.find((item) => item.id === craft)?.label ?? craft}</span>
+            ))}
+          </div>
+          {profile.about && <p className="about">{profile.about}</p>}
+          <div className="room-tools">
+            {followButton}
+            <ShareLinkButton username={username} name={profile.name} className="btn small ghost" />
+            <button type="button" className="btn small ghost" onClick={() => setView("read")}>
+              ☰ Read view
+            </button>
+          </div>
+        </RoomHero>
+      )}
+
       <main className="visitor-profile">
-        <header className="visitor-hero card">
-          <div
-            className="visitor-planet-mark"
-            style={{
-              ["--planet" as string]: creator.planetColor,
-              ["--planet-accent" as string]: creator.planetAccent,
-            }}
-          >
-            <i />
-            <span />
-          </div>
-          <div className="visitor-avatar">
-            <AvatarStage doc={profile.avatar} turntable />
-          </div>
-          <div className="visitor-identity">
-            <div className="profile-kicker">CREATOR WORLD // {creator.vibe.toUpperCase()}</div>
-            <h1 className="display">{profile.name}</h1>
-            <div className="username">@{profile.username}</div>
-            <p>{profile.about}</p>
-            <div className="preview-crafts">
-              {profile.crafts.map((craft) => (
-                <span key={craft}>{CRAFTS.find((item) => item.id === craft)?.label ?? craft}</span>
-              ))}
+        {view === "read" && (
+          <header className="visitor-hero card">
+            <div
+              className="visitor-planet-mark"
+              style={{
+                ["--planet" as string]: creator.planetColor,
+                ["--planet-accent" as string]: creator.planetAccent,
+              }}
+            >
+              <i />
+              <span />
             </div>
-            <div className="visitor-signal">◎ {creator.signal}</div>
-          </div>
-          <div className="visitor-actions">
-            {hasOwnSpace && (
-              <button
-                type="button"
-                className={`btn ${following ? "ghost" : "primary"}`}
-                onClick={() => setFollowing(username, !following)}
-              >
-                {following ? "✓ In your orbit" : "+ Add to orbit"}
-              </button>
-            )}
-            <ShareLinkButton username={username} name={profile.name} />
-            <small>Read-only visit · their space stays theirs</small>
-          </div>
-        </header>
+            <div className="visitor-avatar">
+              <AvatarStage doc={profile.avatar} turntable />
+            </div>
+            <div className="visitor-identity">
+              <div className="profile-kicker">
+                the world of {/^[aeiou]/i.test(creator.vibe) ? "an" : "a"}{" "}
+                {creator.vibe.toLowerCase()}
+              </div>
+              <h1 className="display">{profile.name}</h1>
+              <div className="username">@{profile.username}</div>
+              <p>{profile.about}</p>
+              <div className="preview-crafts">
+                {profile.crafts.map((craft) => (
+                  <span key={craft}>
+                    {CRAFTS.find((item) => item.id === craft)?.label ?? craft}
+                  </span>
+                ))}
+              </div>
+              <div className="visitor-signal">◎ {creator.signal}</div>
+            </div>
+            <div className="visitor-actions">
+              {followButton}
+              <ShareLinkButton username={username} name={profile.name} />
+              {canRoom && (
+                <button type="button" className="btn ghost" onClick={() => setView("room")}>
+                  ▦ Room view
+                </button>
+              )}
+              <small>Read-only visit · their space stays theirs</small>
+            </div>
+          </header>
+        )}
 
         {favorite && (
           <section className="visitor-soundbar card">
@@ -139,10 +195,10 @@ export function VisitorProfilePage({ username }: { username: string }) {
               <span>♪</span>
             </div>
             <div>
-              <small>THIS WORLD IS PLAYING</small>
+              <small>playing in this world</small>
               <strong>{favorite.track.title}</strong>
             </div>
-            <span className="track-missing">signal preview · audio not attached</span>
+            <span className="track-missing">a preview, no sound attached yet</span>
             <button
               type="button"
               className="btn tiny"
@@ -156,11 +212,17 @@ export function VisitorProfilePage({ username }: { username: string }) {
         )}
 
         <div className="visitor-module-count">
-          <span>INSIDE @{profile.username}</span>
-          <b>{String(profile.modules.length).padStart(2, "0")} ROOMS</b>
+          <span>inside @{profile.username}</span>
+          <b>
+            {profile.modules.length} {profile.modules.length === 1 ? "thing" : "things"}
+          </b>
         </div>
         {profile.modules.map((module, index) => (
-          <section key={module.id} className={`card visitor-module module-${module.kind}`}>
+          <section
+            key={module.id}
+            id={`module-${module.id}`}
+            className={`card visitor-module module-${module.kind}`}
+          >
             <div className="module-head">
               <div className="module-title-wrap">
                 <span className="module-index">{String(index + 1).padStart(2, "0")}</span>
@@ -205,7 +267,7 @@ export function VisitorProfilePage({ username }: { username: string }) {
                         {track.title}
                         {track.id === module.favoriteTrackId && <small>PROFILE SONG</small>}
                       </span>
-                      <span className="track-missing">remote signal</span>
+                      <span className="track-missing">theirs to play</span>
                     </li>
                   ))}
                 </ul>
@@ -217,7 +279,7 @@ export function VisitorProfilePage({ username }: { username: string }) {
                       setScreen({ name: "visitorRave", username, moduleId: module.id })
                     }
                   >
-                    Enter their rave ↗
+                    Enter their sound room ↗
                   </button>
                 </div>
               </>
@@ -251,7 +313,7 @@ export function VisitorProfilePage({ username }: { username: string }) {
 
         <footer className="visitor-footer">
           <button type="button" onClick={leave}>
-            {hasOwnSpace ? "← keep exploring the constellation" : "← make a space of your own"}
+            {hasOwnSpace ? "← keep wandering" : "← make a space of your own"}
           </button>
           <span>you visited @{profile.username} without changing a thing</span>
         </footer>

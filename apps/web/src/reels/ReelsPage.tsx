@@ -7,6 +7,7 @@ import { useSession } from "../backend/session";
 import { useDocumentTitle } from "../components/useDocumentTitle";
 import { fetchReels, removeReel, type Author, type Reel } from "./reelsData";
 import { ShareReelForm } from "./ShareReelForm";
+import "./reels.css";
 
 /**
  * Reels you choose. A viewer picks a topic and sees only that topic's reels,

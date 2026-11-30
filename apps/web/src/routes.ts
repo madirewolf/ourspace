@@ -5,6 +5,7 @@ import type { Screen } from "./store";
  *
  *   /                          your own space (or the account gateway)
  *   /discover                  the discovery orbit
+ *   /circles                   your friend circle
  *   /@username                 a person's space (yours if it is your username)
  *   /@username/room/:moduleId  their walkable photo gallery
  *   /@username/sound/:moduleId their sound room
@@ -35,6 +36,8 @@ export function screenToPath(screen: Screen, ownUsername: string | null): string
       return ownUsername ? profilePath(ownUsername) : "/";
     case "discovery":
       return "/discover";
+    case "circles":
+      return "/circles";
     case "gallery":
       return ownUsername
         ? `${profilePath(ownUsername)}/room/${encodeURIComponent(screen.moduleId)}`
@@ -64,6 +67,7 @@ export function pathToScreen(pathname: string, ownUsername: string | null): Scre
     const topic = parts.length === 2 ? normalizeUsername(parts[1] ?? "") : null;
     return topic ? { name: "reels", topic } : null;
   }
+  if (parts.length === 1 && parts[0] === "circles") return { name: "circles" };
 
   const head = parts[0] ?? "";
   if (!head.startsWith("@")) return null;

@@ -39,6 +39,11 @@ describe("routes", () => {
     expect(pathToScreen("/", null)).toEqual({ name: "profile" });
   });
 
+  it("maps the friend circle page both ways", () => {
+    expect(pathToScreen("/circles", "me")).toEqual({ name: "circles" });
+    expect(screenToPath({ name: "circles" }, "me")).toBe("/circles");
+  });
+
   it("rejects unknown or malformed paths", () => {
     expect(pathToScreen("/nope", null)).toBeNull();
     expect(pathToScreen("/@", null)).toBeNull();
