@@ -70,3 +70,26 @@ export {
   type CircleRound,
 } from "./matching";
 export { sampleNeighbours, type SamplePerson } from "./matchingSamples";
+export {
+  REEL_TOPICS,
+  REEL_LIMITS,
+  reelTopic,
+  reelDraftProblems,
+  formatReelLength,
+  parseYouTubeId,
+  reelLinkProblems,
+  type ReelTopic,
+  type ReelDraft,
+  type ReelLinkDraft,
+} from "./reels";
+export {
+  ROUND_SIZES,
+  DEFAULT_ROUND_SIZE,
+  makerKey,
+  hasWatchChoices,
+  rankForWatch,
+  type WatchCandidate,
+  type WatchChoices,
+  type WatchReason,
+  type WatchPick,
+} from "./watch";

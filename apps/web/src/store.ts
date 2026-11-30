@@ -10,6 +10,7 @@ import type {
   PhotoItem,
   ProfileDoc,
 } from "@ourspace/core";
+import { DEFAULT_ROUND_SIZE } from "@ourspace/core";
 import { replaceSrcs } from "./backend/mediaRefs";
 
 export type Screen =
@@ -20,7 +21,25 @@ export type Screen =
   | { name: "circles" }
   | { name: "visitor"; username: string }
   | { name: "visitorGallery"; username: string; moduleId: string }
-  | { name: "visitorRave"; username: string; moduleId: string };
+  | { name: "visitorRave"; username: string; moduleId: string }
+  | { name: "reels"; topic?: string };
+
+/** A saved video: enough to show it again without asking the server. */
+export interface SavedReel {
+  id: string;
+  ownerId: string | null;
+  username: string;
+  name: string;
+  topic: string;
+  title: string;
+  note: string;
+  src: string;
+  path: string;
+  youtubeId: string | null;
+  credit: string;
+  durationSeconds: number | null;
+  createdAt: string;
+}
 
 export type DiscoveryMode = "all" | "friends" | "similar" | "opposite" | "random" | "new";
 
@@ -136,6 +155,15 @@ interface AppState {
   /** Usernames in your orbit (people you follow). Saved locally until the
    * accounts backend stores follows; see data/directory.ts. */
   orbit: string[];
+  /** Reel topics this viewer chose to keep as tabs, in their order. */
+  reelTabs: string[];
+  setReelTab: (topic: string, kept: boolean) => void;
+  /** Videos this viewer saved. Kept on this device for now. */
+  savedReels: SavedReel[];
+  setReelSaved: (reel: SavedReel, saved: boolean) => void;
+  /** How many videos the viewer wants per round on Watch. */
+  reelRound: number;
+  setReelRound: (size: number) => void;
   setFollowing: (username: string, following: boolean) => void;
   /** Friend-matching taps. Kept on this device for now (see circles/README). */
   circleAnswers: CircleAnswers | null;
@@ -182,6 +210,22 @@ export const useApp = create<AppState>()(
         randomSeed: 0,
       },
       orbit: DEFAULT_ORBIT,
+      savedReels: [],
+      setReelSaved: (reel, saved) =>
+        set((s) => {
+          const without = s.savedReels.filter((r) => r.id !== reel.id);
+          return { savedReels: saved ? [reel, ...without] : without };
+        }),
+      reelRound: DEFAULT_ROUND_SIZE,
+      setReelRound: (reelRound) => set({ reelRound }),
+      reelTabs: [],
+      setReelTab: (topic, kept) =>
+        set((s) => {
+          if (kept === s.reelTabs.includes(topic)) return s;
+          return {
+            reelTabs: kept ? [...s.reelTabs, topic] : s.reelTabs.filter((t) => t !== topic),
+          };
+        }),
       setFollowing: (username, following) =>
         set((s) => {
           const without = s.orbit.filter((name) => name !== username);
@@ -225,7 +269,8 @@ export const useApp = create<AppState>()(
           // An account loading in the background must not pull someone out of
           // a space they opened from a shared link (unless it is their own).
           screen:
-            isPublicScreen(s.screen) && s.screen.username !== profile?.username
+            (isPublicScreen(s.screen) && s.screen.username !== profile?.username) ||
+            s.screen.name === "reels"
               ? s.screen
               : { name: "profile" },
         })),
@@ -303,6 +348,10 @@ export const useApp = create<AppState>()(
         profile: s.profile ? stripSessionUrls(s.profile) : null,
         signedOut: s.signedOut,
         orbit: s.orbit,
+        reelTabs: s.reelTabs,
+        // Session blob videos can't be replayed after a reload, so don't keep them.
+        savedReels: s.savedReels.filter((r) => !r.src.startsWith("blob:")),
+        reelRound: s.reelRound,
         ownerId: s.ownerId,
         circleAnswers: s.circleAnswers,
         circleVotes: s.circleVotes,
