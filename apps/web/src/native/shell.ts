@@ -32,6 +32,10 @@ export function installNativeShell() {
   void App.addListener("appUrlOpen", (event: URLOpenListenerEvent) => {
     void finishSignIn(event.url);
   });
+  // A sign-in link can also start the app from closed.
+  void App.getLaunchUrl().then((launch) => {
+    if (launch?.url) void finishSignIn(launch.url);
+  });
 }
 
 async function finishSignIn(link: string) {
