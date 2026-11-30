@@ -1302,3 +1302,25 @@ html[data-transition="fade"]::view-transition-new(root) {
     display: none;
   }
 }
+
+/* The @ sits inside the same soft field as the name. */
+.prefixed-input {
+  border: 2px solid rgba(74, 31, 43, 0.14);
+  border-radius: 14px;
+  background: #fffaf2;
+  overflow: hidden;
+}
+.prefixed-input:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent), transparent 78%);
+}
+.prefixed-input input,
+.prefixed-input input:focus {
+  border: 0;
+  box-shadow: none;
+  outline: 0;
+  background: transparent;
+}
+.prefixed-input b {
+  font: 400 1.2rem var(--display);
+}

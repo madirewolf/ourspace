@@ -21,11 +21,14 @@ export const DEFAULT_BACKDROP: BackdropColors = ["#fff1e4", "#b9a4ff", "#7fd1b9"
 interface BackdropState {
   colors: BackdropColors;
   hidden: boolean;
+  /** Which arrangement of the layers to settle into; each screen picks its own. */
+  layout: number;
 }
 
 export const useBackdrop = create<BackdropState>(() => ({
   colors: DEFAULT_BACKDROP,
   hidden: false,
+  layout: 0,
 }));
 
 const VERT = `
@@ -46,6 +49,7 @@ uniform vec3 uPaper;
 uniform vec3 uCloth;
 uniform vec3 uMesh;
 uniform vec3 uHi;
+uniform float uLayout;
 
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -108,6 +112,11 @@ void main() {
   vec2 away = (uv - m) / max(md, 0.001);
   float sc = uScroll;
   float seed = uSeed;
+  // each screen settles the same layers into its own arrangement
+  float L = uLayout;
+  // (gently on phones, where the paper has to stay under the words)
+  float roomy = 0.25 + 0.75 * smoothstep(0.6, 1.2, aspect);
+  vec2 shift = vec2(sin(L * 2.1), cos(L * 1.7)) * roomy;
 
   // clay base
   vec3 clay = mix(vec3(0.97, 0.80, 0.74), vec3(0.93, 0.62, 0.58), uv.y * 0.2 + (1.0 - uv.y) * 0.6);
@@ -115,8 +124,8 @@ void main() {
   vec3 col = clay;
 
   // 1. big paper sheet from the top left
-  vec2 o1 = vec2(0.62 * aspect + 0.02 * sin(t * 0.21), 0.3 + sc * 0.08 + 0.015 * sin(t * 0.17));
-  float a1 = 2.75 + 0.04 * sin(t * 0.13);
+  vec2 o1 = vec2((0.62 + 0.07 * shift.x) * aspect + 0.02 * sin(t * 0.21), 0.3 + 0.1 * shift.y + sc * 0.08 + 0.015 * sin(t * 0.17));
+  float a1 = 2.75 + 0.22 * roomy * sin(L * 1.3) + 0.04 * sin(t * 0.13);
   float d1 = tear(uv, o1, a1, 0.16, seed + 1.0);
   float s1 = tear(uv + vec2(-0.012, 0.016), o1, a1, 0.16, seed + 1.0);
   vec3 paper1 = uPaper * (0.94 + 0.08 * fbm(uv * vec2(140.0, 18.0) + seed));
@@ -128,8 +137,8 @@ void main() {
   wv += away * sin(md * 46.0 - t * 7.0) * exp(-md * 5.0) * 0.012 * uTouch;
   // on a phone the cloth keeps to the edge so text stays on paper
   float edge = mix(1.02, 0.8, smoothstep(0.6, 1.2, aspect));
-  vec2 o2 = vec2(aspect * edge + 0.02 * sin(t * 0.19), 0.42 - sc * 0.12);
-  float a2 = 3.4 + 0.05 * sin(t * 0.11);
+  vec2 o2 = vec2(aspect * (edge + 0.035 * shift.y) + 0.02 * sin(t * 0.19), 0.42 + 0.12 * shift.x - sc * 0.12);
+  float a2 = 3.4 + 0.16 * roomy * (sin(L * 0.9 + 1.0) - 0.84) + 0.05 * sin(t * 0.11);
   float d2 = -tear(wv, o2, a2, 0.10, seed + 2.0);
   float s2 = -tear(wv + vec2(0.014, 0.018), o2, a2, 0.10, seed + 2.0);
   vec2 w = wv * 150.0;
@@ -147,12 +156,26 @@ void main() {
   col = mix(col, uHi, stitchBand * dash * step(0.0, d2) * 0.85);
 
   // 3. butter paper scrap at the bottom
-  vec2 o3 = vec2(aspect * 0.35 + 0.015 * sin(t * 0.23), 0.12 + sc * 0.2);
-  float a3 = 1.45 + 0.05 * sin(t * 0.15);
+  vec2 o3 = vec2(aspect * 0.35 + 0.015 * sin(t * 0.23), 0.12 + 0.05 * shift.x + sc * 0.2);
+  float a3 = 1.45 + 0.14 * sin(L * 1.9) + 0.05 * sin(t * 0.15);
   float d3 = tear(uv, o3, a3, 0.2, seed + 3.0);
   float s3 = tear(uv + vec2(-0.01, 0.02), o3, a3, 0.2, seed + 3.0);
   vec3 paper3 = uHi * (0.93 + 0.1 * fbm(uv * vec2(20.0, 160.0) + seed * 2.0));
   col = layer(col, paper3, -d3, -s3);
+
+  // a scrap of gingham ribbon down the right edge, edges cut with pinking shears
+  float ra = 1.4 + 0.22 * sin(L * 1.1);
+  vec2 rc = vec2(aspect + 0.035 - 0.105 * roomy, 0.5 + 0.08 * shift.x + sc * 0.3);
+  vec2 rp = mat2(cos(ra), -sin(ra), sin(ra), cos(ra)) * (uv - rc);
+  rp.y += 0.006 * sin(rp.x * 16.0 + t * 1.1);
+  float pink = abs(fract(rp.x * 34.0) - 0.5) * 0.012;
+  float cut = 0.19 - abs(rp.x) + abs(fract(rp.y * 34.0) - 0.5) * 0.012;
+  float rd = min(0.034 + pink - abs(rp.y), cut);
+  float rs = min(0.034 + pink - abs(rp.y + 0.014), cut);
+  vec2 chk = step(0.5, fract(rp * 26.0));
+  vec3 ribbon = mix(vec3(1.0, 0.97, 0.93), vec3(1.0, 0.36, 0.54), (chk.x + chk.y) * 0.5);
+  ribbon *= 0.9 + 0.1 * sin(rp.x * 420.0) * sin(rp.y * 420.0);
+  col = layer(col, ribbon, rd, rs);
 
   // 4. a loose mesh net drifting across, knotted diamonds
   vec2 mv = uv - vec2(0.0, sc * 0.3);
@@ -164,6 +187,26 @@ void main() {
   float region = smoothstep(0.48, 0.62, fbm(mv * 1.3 + vec2(t * 0.03, seed)));
   float knot = smoothstep(0.12, 0.0, length(g - 0.5));
   col = mix(col, uMesh * 0.7, (line * 0.7 + knot * 0.4) * region * 0.45);
+
+  // three clay buttons on a loose thread, sewn near the bottom right
+  float thY = 0.2 + 0.05 * shift.y + sc * 0.26;
+  for (int i = 0; i < 3; i++) {
+    float fi = float(i);
+    vec2 bc = vec2(aspect * (0.74 + 0.09 * fi) + 0.03 * shift.x, thY + 0.035 * sin(fi * 2.3 + L));
+    float bd = distance(uv, bc);
+    float br = 0.024 - 0.003 * fi;
+    float bsh = smoothstep(br + 0.012, br - 0.004, distance(uv, bc + vec2(0.006, -0.009)));
+    col *= 1.0 - 0.22 * bsh * step(br, bd);
+    vec3 bcol = i == 1 ? uHi : (i == 0 ? vec3(1.0, 0.36, 0.54) : uMesh);
+    bcol *= 0.92 + 0.16 * smoothstep(br, 0.0, distance(uv, bc + vec2(-0.008, 0.008)));
+    bcol *= 1.0 - 0.18 * smoothstep(br * 0.62, br * 0.7, bd) * smoothstep(br * 0.8, br * 0.7, bd);
+    float holes = min(distance(uv, bc + vec2(br * 0.28, 0.0)), distance(uv, bc - vec2(br * 0.28, 0.0)));
+    bcol = mix(bcol, vec3(0.29, 0.12, 0.17), smoothstep(br * 0.17, br * 0.11, holes));
+    col = mix(col, bcol, smoothstep(br, br - 0.003, bd));
+  }
+  float thx = clamp((uv.x - aspect * 0.5) / (aspect * 0.5), 0.0, 1.0);
+  float thread = abs(uv.y - (thY - 0.03 + 0.03 * sin(uv.x * 9.0 + L + t * 0.4) * thx));
+  col = mix(col, vec3(1.0, 0.97, 0.93), smoothstep(0.0035, 0.0015, thread) * step(aspect * 0.52, uv.x) * step(uv.x, aspect * 0.74) * 0.9);
 
   // a soft dent of light where the layers are pressed
   col = mix(col, col * 0.93 + vec3(0.07), press * 0.8);
@@ -239,6 +282,7 @@ export function SoftBackdrop() {
     const uSeed = u("uSeed");
     const uMouse = u("uMouse");
     const uTouch = u("uTouch");
+    const uLayout = u("uLayout");
     const uCols = [u("uPaper"), u("uCloth"), u("uMesh"), u("uHi")];
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -248,6 +292,8 @@ export function SoftBackdrop() {
     let last = 0;
     let raf = 0;
     let colors = useBackdrop.getState().colors;
+    // Eased toward the screen's arrangement, so sheets slide into place on navigation.
+    let layout = useBackdrop.getState().layout;
     // Pointer in 0..1, origin bottom left; eased so the layers lag like real material.
     const pointer = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5, touch: 0, lastMove: 0 };
     const hover = window.matchMedia("(hover: hover)");
@@ -290,6 +336,9 @@ export function SoftBackdrop() {
       gl.uniform1f(uScroll, Math.min(1, window.scrollY / docH));
       gl.uniform1f(uGlitch, glitching ? 1 : 0);
       gl.uniform1f(uSeed, seed);
+      const wanted = useBackdrop.getState().layout;
+      layout = reduce.matches ? wanted : layout + (wanted - layout) * 0.3;
+      gl.uniform1f(uLayout, layout);
       pointer.x += (pointer.tx - pointer.x) * 0.35;
       pointer.y += (pointer.ty - pointer.y) * 0.35;
       const active = now - pointer.lastMove < 1800 && pointer.lastMove > 0 ? 1 : 0;
