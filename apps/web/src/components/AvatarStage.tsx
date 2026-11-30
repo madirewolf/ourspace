@@ -16,7 +16,7 @@ import { Prewarm } from "./Prewarm";
 import { glowTexture } from "./glowTexture";
 
 const FRAMES = {
-  full: { fov: 29, from: [0, 1.4, 5.05], look: 1.0 },
+  full: { fov: 29, from: [0, 1.4, 5.35], look: 0.95 },
   bust: { fov: 26, from: [0, 0.02, 3.2], look: -0.1 },
 } as const;
 
@@ -273,7 +273,7 @@ export function AvatarStage({ doc, turntable = false, zoom = "full", facing }: A
 
   return (
     <Canvas
-      camera={{ fov: FRAMES[zoom].fov, position: [0, 1.4, 5.05] }}
+      camera={{ fov: FRAMES[zoom].fov, position: [0, 1.4, 5.35] }}
       dpr={[1, 2]}
       frameloop={warm ? "always" : "never"}
       gl={{ alpha: true, antialias: true }}

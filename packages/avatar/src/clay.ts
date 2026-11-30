@@ -44,7 +44,7 @@ function thumbprints(): THREE.CanvasTexture | null {
     const light = random() > 0.5;
     wrap(random() * size, random() * size, r, (x, y) => {
       const gradient = context.createRadialGradient(x, y, 0, x, y, r);
-      gradient.addColorStop(0, light ? "rgba(255,255,255,0.16)" : "rgba(0,0,0,0.18)");
+      gradient.addColorStop(0, light ? "rgba(255,255,255,0.3)" : "rgba(0,0,0,0.32)");
       gradient.addColorStop(1, "rgba(128,128,128,0)");
       context.fillStyle = gradient;
       context.fillRect(x - r, y - r, r * 2, r * 2);
@@ -59,7 +59,7 @@ function thumbprints(): THREE.CanvasTexture | null {
     const turn = random() * Math.PI;
     wrap(cx, cy, 30, (x, y) => {
       for (let ring = 3; ring < 26; ring += 2.6) {
-        context.strokeStyle = `rgba(255,255,255,${0.1 * (1 - ring / 28)})`;
+        context.strokeStyle = `rgba(255,255,255,${0.3 * (1 - ring / 28)})`;
         context.beginPath();
         context.ellipse(x, y, ring, ring * squash, turn, 0.3, Math.PI * 1.7);
         context.stroke();
@@ -68,7 +68,7 @@ function thumbprints(): THREE.CanvasTexture | null {
   }
   // Pits and grit.
   for (let i = 0; i < 520; i++) {
-    context.fillStyle = random() > 0.5 ? "rgba(0,0,0,0.11)" : "rgba(255,255,255,0.09)";
+    context.fillStyle = random() > 0.5 ? "rgba(0,0,0,0.25)" : "rgba(255,255,255,0.2)";
     context.beginPath();
     context.arc(random() * size, random() * size, 0.5 + random() * 1.3, 0, Math.PI * 2);
     context.fill();
@@ -92,7 +92,7 @@ export function clayMaterial(color: string): THREE.MeshStandardMaterial {
     color,
     roughness: 0.74,
     bumpMap: thumbprints(),
-    bumpScale: 1.6,
+    bumpScale: 5,
   });
 }
 
@@ -103,7 +103,7 @@ export function makeClay(doc: AvatarDoc, dissolve: boolean): ClayMaterials {
       color,
       roughness: 0.74,
       bumpMap,
-      bumpScale: 1.6,
+      bumpScale: 5,
       alphaHash: dissolve,
     });
   // Eyes are glazed beads: glossy, no thumbprints.
@@ -123,6 +123,7 @@ export function makeClay(doc: AvatarDoc, dissolve: boolean): ClayMaterials {
     mouth: clay(mix(doc.skin, "#6d1f33", 0.78)),
     blush: clay(mix(doc.skin, "#ff5578", 0.45)),
     leaf: clay("#57a773"),
+    ink: clay("#3a2a33"),
     gold: new THREE.MeshStandardMaterial({
       color: "#f2b84b",
       roughness: 0.38,
