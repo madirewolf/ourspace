@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { useApp, type Screen } from "./store";
 import { pathToScreen, screenToPath } from "./routes";
@@ -13,6 +14,27 @@ import { creaseOverlay } from "./motion/creases";
 export type { TransitionKind };
 
 let pending = 0;
+// Resolves when the screen change in flight has finished drawing.
+let settled: Promise<void> = Promise.resolve();
+
+/**
+ * False while a screen transition is still playing, then true. Heavy screens
+ * (the 3D rooms) wait for it before building their scene, so compiling shaders
+ * and uploading textures never steals frames from the crumple in front of them.
+ */
+export function useTransitionSettled(): boolean {
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void settled.then(() => {
+      if (live) setDone(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  return done;
+}
 
 export function withTransition(update: () => void, kind: TransitionKind = "fade") {
   const apply = () => flushSync(update);
@@ -35,6 +57,10 @@ export function withTransition(update: () => void, kind: TransitionKind = "fade"
     apply();
     if (creases) document.body.appendChild(creases);
   });
+  settled = transition.finished.then(
+    () => undefined,
+    () => undefined,
+  );
   void transition.finished.finally(() => {
     creases?.remove();
     if (token === pending) delete root.dataset.transition;

@@ -74,6 +74,30 @@ float fbm(vec2 p) {
   return v;
 }
 
+// Ridged noise: sharp creases like paper that was balled up and smoothed out.
+float ridge(vec2 p) {
+  float v = 0.0;
+  float a = 0.5;
+  for (int i = 0; i < 3; i++) {
+    v += a * (1.0 - abs(noise(p) * 2.0 - 1.0));
+    p = p * 2.13 + 3.1;
+    a *= 0.5;
+  }
+  return v;
+}
+// Light falling across those creases: one side of each fold lit, the other in shade.
+float creaseLight(vec2 p) {
+  return ridge(p) - ridge(p + vec2(0.05, 0.04));
+}
+// Fibres and specks pressed into handmade paper.
+float fibres(vec2 uv, float seed) {
+  vec2 a = mat2(0.8, -0.6, 0.6, 0.8) * uv;
+  vec2 b = mat2(0.5, 0.87, -0.87, 0.5) * uv;
+  float f = noise(a * vec2(220.0, 9.0) + seed) + noise(b * vec2(9.0, 200.0) - seed);
+  float speck = step(0.992, hash(floor(uv * 190.0) + seed));
+  return (f - 1.0) * 0.04 - speck * 0.12;
+}
+
 // Signed distance-ish to a torn edge. Positive is inside the sheet.
 float tear(vec2 uv, vec2 o, float ang, float rough, float seed) {
   vec2 n = vec2(cos(ang), sin(ang));
@@ -121,6 +145,15 @@ void main() {
   // clay base
   vec3 clay = mix(vec3(0.97, 0.80, 0.74), vec3(0.93, 0.62, 0.58), uv.y * 0.2 + (1.0 - uv.y) * 0.6);
   clay *= 0.96 + 0.06 * fbm(uv * 9.0 + seed);
+  // the clay keeps fingerprints and little pits from being pressed flat
+  vec2 cell = floor(uv * 2.6);
+  vec2 pc = (cell + 0.2 + 0.6 * vec2(hash(cell + seed), hash(cell + seed + 7.0))) / 2.6;
+  float pd = distance(uv, pc);
+  vec2 pr = uv - pc;
+  float whorl = sin((pd + 0.012 * sin(atan(pr.y, pr.x) * 3.0)) * 520.0);
+  clay *= 1.0 - 0.035 * whorl * smoothstep(0.075, 0.02, pd);
+  clay *= 1.0 - 0.07 * step(0.985, hash(floor(uv * 120.0) + seed * 3.0));
+  clay *= 1.0 + 0.06 * creaseLight(uv * 3.0 + seed);
   vec3 col = clay;
 
   // 1. big paper sheet from the top left
@@ -129,6 +162,7 @@ void main() {
   float d1 = tear(uv, o1, a1, 0.16, seed + 1.0);
   float s1 = tear(uv + vec2(-0.012, 0.016), o1, a1, 0.16, seed + 1.0);
   vec3 paper1 = uPaper * (0.94 + 0.08 * fbm(uv * vec2(140.0, 18.0) + seed));
+  paper1 *= 1.0 + 0.22 * creaseLight(uv * 4.0 + seed) + fibres(uv, seed);
   col = layer(col, paper1, d1, s1);
 
   // 2. woven cloth panel from the right, rippling in the wind
@@ -147,7 +181,10 @@ void main() {
   float over = step(0.5, fract((floor(w.x) + floor(w.y)) * 0.5));
   float weave = mix(warp, weft, over);
   float fold = 0.88 + 0.12 * sin(wv.x * 9.0 + wv.y * 4.0 + t * 0.9);
-  vec3 cloth = mix(uCloth, uPaper, 0.35) * (0.84 + 0.2 * weave) * fold;
+  // uneven slubs in the yarn and a soft nap catching light
+  float slub = noise(vec2(floor(w.x) * 0.37, w.y * 0.08)) * (1.0 - over) + noise(vec2(w.x * 0.08, floor(w.y) * 0.41)) * over;
+  float nap = fbm(wv * 38.0 + seed);
+  vec3 cloth = mix(uCloth, uPaper, 0.35) * (0.8 + 0.2 * weave + 0.1 * slub + 0.08 * (nap - 0.5)) * fold;
   col = layer(col, cloth, d2, s2);
 
   // stitching along the cloth edge
@@ -161,7 +198,21 @@ void main() {
   float d3 = tear(uv, o3, a3, 0.2, seed + 3.0);
   float s3 = tear(uv + vec2(-0.01, 0.02), o3, a3, 0.2, seed + 3.0);
   vec3 paper3 = uHi * (0.93 + 0.1 * fbm(uv * vec2(20.0, 160.0) + seed * 2.0));
+  // laid paper: fine ribs with a chain line every so often
+  vec2 lp = mat2(cos(a3), -sin(a3), sin(a3), cos(a3)) * uv;
+  paper3 *= 0.97 + 0.03 * sin(lp.x * 520.0) - 0.05 * smoothstep(0.004, 0.0, abs(fract(lp.y * 11.0) - 0.5) * 0.09);
+  paper3 *= 1.0 + 0.1 * creaseLight(uv * 8.0 - seed) + fibres(uv + 3.0, seed);
   col = layer(col, paper3, -d3, -s3);
+
+  // a crumpled sheet of tissue paper laid over the top, letting things show through
+  vec2 o5 = vec2(aspect * (0.16 + 0.05 * shift.y) + 0.012 * sin(t * 0.18), 0.84 + 0.12 * (1.0 - roomy) + 0.05 * shift.x - sc * 0.1);
+  float a5 = -1.75 + 0.18 * sin(L * 1.6) + 0.04 * sin(t * 0.12);
+  float d5 = tear(uv, o5, a5, 0.22, seed + 5.0);
+  float tissueLight = creaseLight(uv * 9.0 + seed * 1.3);
+  vec3 tissue = mix(col, mix(uMesh, vec3(1.0), 0.55) * (1.0 + 0.3 * tissueLight), 0.24 + 0.1 * tissueLight);
+  float tCover = smoothstep(0.0, 0.003, d5);
+  col = mix(col, tissue, tCover);
+  col = mix(col, vec3(1.0), smoothstep(0.008, 0.0, d5) * tCover * 0.35);
 
   // a scrap of gingham ribbon down the right edge, edges cut with pinking shears
   float ra = 1.4 + 0.22 * sin(L * 1.1);
@@ -215,7 +266,7 @@ void main() {
 
   // soft light and a touch of grain
   col *= 0.92 + 0.1 * (1.0 - length((frag / uRes) - vec2(0.3, 0.8)) * 0.6);
-  col += (hash(frag + uTime) - 0.5) * 0.025;
+  col += (hash(frag + uTime) - 0.5) * 0.035;
   gl_FragColor = vec4(col, 1.0);
 }
 `;
@@ -288,6 +339,10 @@ export function SoftBackdrop() {
     let glitchUntil = 0;
     let nextGlitch = performance.now() + 2500 + Math.random() * 3000;
     let last = 0;
+    let lastDraw = performance.now();
+    // While the sheets slide to a new screen's arrangement the backdrop draws on
+    // every frame, so the slide is smooth; the paper itself still boils at FPS.
+    let gliding = false;
     let raf = 0;
     let colors = useBackdrop.getState().colors;
     // Eased toward the screen's arrangement, so sheets slide into place on navigation.
@@ -335,7 +390,12 @@ export function SoftBackdrop() {
       gl.uniform1f(uGlitch, glitching ? 1 : 0);
       gl.uniform1f(uSeed, seed);
       const wanted = useBackdrop.getState().layout;
-      layout = reduce.matches ? wanted : layout + (wanted - layout) * 0.3;
+      // Time based, so the slide keeps its pace whether we draw at 10 or 60 fps.
+      const ease = 1 - Math.exp(-Math.min(now - lastDraw, 100) * 0.0036);
+      lastDraw = now;
+      layout = reduce.matches ? wanted : layout + (wanted - layout) * Math.min(1, ease);
+      if (Math.abs(wanted - layout) < 0.002) layout = wanted;
+      gliding = layout !== wanted;
       gl.uniform1f(uLayout, layout);
       pointer.x += (pointer.tx - pointer.x) * 0.35;
       pointer.y += (pointer.ty - pointer.y) * 0.35;
@@ -364,7 +424,8 @@ export function SoftBackdrop() {
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
       if (useBackdrop.getState().hidden || document.hidden) return;
-      if (now - last < 1000 / FPS) return;
+      const moving = gliding || useBackdrop.getState().layout !== layout;
+      if (!moving && now - last < 1000 / FPS) return;
       last = now;
       draw(now);
     };

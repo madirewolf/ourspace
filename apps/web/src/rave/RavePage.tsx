@@ -21,7 +21,7 @@ import { useApp, type Screen } from "../store";
 import { Prewarm } from "../components/Prewarm";
 import { useArtPalette } from "../art/useArtPalette";
 import { clayRoom } from "../art/palette";
-import { useNavigate } from "../navigation";
+import { useNavigate, useTransitionSettled } from "../navigation";
 import { SoftSoundScene } from "./SoftRoom";
 import { listenTo, markPlaying, readable, startMusicBox, stopMusicBox, wake } from "./sound";
 
@@ -117,6 +117,7 @@ export function RavePage({
   const profile = profileOverride ?? localProfile;
   const [warm, setWarm] = useState(false);
   const [shown, setShown] = useState(false);
+  const settled = useTransitionSettled();
   const handleWarm = useCallback(() => setWarm(true), []);
   const handleShown = useCallback(() => setShown(true), []);
   const goBack = useCallback(
@@ -161,16 +162,18 @@ export function RavePage({
 
   return (
     <main className={`rave${shown ? " warm" : ""}`} onPointerDown={wake}>
-      <Canvas
-        className="room-canvas"
-        frameloop={warm ? "always" : "never"}
-        camera={{ fov: 50, position: [0, 3.4, 6.6] }}
-        dpr={[1, 1.75]}
-      >
-        <SoftSoundScene module={module} profile={profile} palette={palette} guest={guest} />
-        <CameraRig />
-        <Prewarm onReady={handleWarm} onShown={handleShown} />
-      </Canvas>
+      {settled && (
+        <Canvas
+          className="room-canvas"
+          frameloop={warm ? "always" : "never"}
+          camera={{ fov: 50, position: [0, 3.4, 6.6] }}
+          dpr={[1, 1.75]}
+        >
+          <SoftSoundScene module={module} profile={profile} palette={palette} guest={guest} />
+          <CameraRig />
+          <Prewarm onReady={handleWarm} onShown={handleShown} />
+        </Canvas>
+      )}
       <p className="room-loading" aria-hidden={shown}>
         warming up the booth…
       </p>

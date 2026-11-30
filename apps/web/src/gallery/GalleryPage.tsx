@@ -10,7 +10,7 @@ import { glowTexture } from "../components/glowTexture";
 import { merge, place, tiledPlane, tint, type Vec3 } from "../components/geometry";
 import { Bunting } from "../components/Bunting";
 import { occlusionTexture } from "./roomTextures";
-import { useNavigate } from "../navigation";
+import { useNavigate, useTransitionSettled } from "../navigation";
 import { useArtPalette } from "../art/useArtPalette";
 import { createRng } from "@ourspace/core";
 import {
@@ -1115,6 +1115,7 @@ export function GalleryPage({
 }) {
   const localProfile = useApp((s) => s.profile);
   const setScreen = useNavigate();
+  const settled = useTransitionSettled();
   const profile = profileOverride ?? localProfile;
   const goBack = useCallback(
     () => setScreen(returnScreen ?? { name: "profile" }),
@@ -1235,28 +1236,30 @@ export function GalleryPage({
         } as React.CSSProperties
       }
     >
-      <Canvas
-        className="room-canvas"
-        role="img"
-        aria-label={`${module.title}: a walk-in room with ${items.length} ${items.length === 1 ? "work" : "works"} by ${profile.name}. Use the tour buttons to move between works.`}
-        frameloop={warm ? "always" : "never"}
-        camera={{ fov: 48, position: [0, 2.75, START_Z + 5.0] }}
-        dpr={[1, 1.75]}
-      >
-        <Scene
-          items={items}
-          textures={textures ?? []}
-          title={module.title}
-          owner={profile.name}
-          colors={colors}
-          held={held}
-          goTo={goTo}
-          shown={shown}
-          onNear={handleNear}
-          onHold={hold}
-        />
-        {textures && <Prewarm onReady={handleWarm} onShown={handleShown} />}
-      </Canvas>
+      {settled && (
+        <Canvas
+          className="room-canvas"
+          role="img"
+          aria-label={`${module.title}: a walk-in room with ${items.length} ${items.length === 1 ? "work" : "works"} by ${profile.name}. Use the tour buttons to move between works.`}
+          frameloop={warm ? "always" : "never"}
+          camera={{ fov: 48, position: [0, 2.75, START_Z + 5.0] }}
+          dpr={[1, 1.75]}
+        >
+          <Scene
+            items={items}
+            textures={textures ?? []}
+            title={module.title}
+            owner={profile.name}
+            colors={colors}
+            held={held}
+            goTo={goTo}
+            shown={shown}
+            onNear={handleNear}
+            onHold={hold}
+          />
+          {textures && <Prewarm onReady={handleWarm} onShown={handleShown} />}
+        </Canvas>
+      )}
       <div className="room-loading" aria-hidden={shown}>
         hanging the work…
       </div>
