@@ -86,6 +86,16 @@ export type ClayMaterials = Record<Clay, THREE.MeshStandardMaterial>;
 const mix = (a: string, b: string, t: number) =>
   `#${new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString()}`;
 
+/** A clay material with the shared thumbprint surface, for props beside an avatar. */
+export function clayMaterial(color: string): THREE.MeshStandardMaterial {
+  return new THREE.MeshStandardMaterial({
+    color,
+    roughness: 0.74,
+    bumpMap: thumbprints(),
+    bumpScale: 1.6,
+  });
+}
+
 export function makeClay(doc: AvatarDoc, dissolve: boolean): ClayMaterials {
   const bumpMap = thumbprints();
   const clay = (color: string) =>

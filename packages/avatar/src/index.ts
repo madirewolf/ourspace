@@ -1,3 +1,5 @@
+export { buildFigure, headHeight } from "./figure";
+export { clayMaterial, DEFAULT_ACCENT } from "./clay";
 export { Avatar, type AvatarGait, type AvatarMotion, type AvatarProps } from "./Avatar";
 export {
   SKIN_TONES,
