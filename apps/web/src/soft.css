@@ -171,12 +171,12 @@ h3 {
 }
 .btn.primary {
   background: var(--accent);
-  color: #fff;
-  text-shadow: 0 2px 0 rgba(74, 31, 43, 0.25);
+  color: var(--on-accent, #fff);
+  text-shadow: none;
   box-shadow: var(--lump);
 }
 .btn.primary:hover {
-  color: #fff;
+  color: var(--on-accent, #fff);
 }
 .btn.ghost {
   background: rgba(255, 246, 236, 0.7);
@@ -1631,5 +1631,27 @@ html[data-transition="fade"]::view-transition-new(root) {
   .rave.warm::after {
     transform: none;
     opacity: 0;
+  }
+}
+
+/* The "now playing" ribbon only shows when there is something to play. */
+.profile-soundtrack:not(.has-sound)::after {
+  display: none;
+}
+/* Phone landing: the handwritten line wraps before it reaches the cloth. */
+@media (max-width: 680px) {
+  .gateway-hero .eyebrow {
+    max-width: 15rem;
+    line-height: 1.25;
+  }
+}
+/* Wide screens: the name keeps to its own column so it never sits on the room. */
+@media (min-width: 1000px) {
+  .room-identity {
+    max-width: 330px;
+  }
+  .room-identity h1 {
+    font-size: clamp(2.4rem, 4vw, 3.6rem);
+    line-height: 0.98;
   }
 }

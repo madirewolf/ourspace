@@ -1,3 +1,4 @@
+import { readableOn } from "../../art/palette";
 import * as THREE from "three";
 import { createRng, randRange } from "@ourspace/core";
 import { finish, grain, makeCanvas } from "../../components/paint";
@@ -173,7 +174,8 @@ export function signTexture(handle: string, accent: string): THREE.CanvasTexture
   // Rolled-clay letters: a soft drop, a cream outline, then the color.
   context.fillStyle = "rgba(122, 46, 52, 0.35)";
   context.fillText(handle, width / 2 + 4, height / 2 + 12, width - 80);
-  context.strokeStyle = "#fff6ec";
+  // Pale colors get an ink outline so the name still reads on a pale wall.
+  context.strokeStyle = readableOn(accent) === "#fff8ef" ? "#fff6ec" : "#4a1f2b";
   context.lineWidth = 20;
   context.strokeText(handle, width / 2, height / 2, width - 80);
   context.fillStyle = accent;

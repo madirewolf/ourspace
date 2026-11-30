@@ -12,6 +12,7 @@ import { useNavigate } from "../navigation";
 import { ShareLinkButton } from "../components/ShareLinkButton";
 import { useDocumentTitle } from "../components/useDocumentTitle";
 import { useApp } from "../store";
+import { readableOn } from "../art/palette";
 import { useArtPalette } from "../art/useArtPalette";
 import { useBackdropPalette } from "../components/SoftBackdrop";
 import { RoomHero, useProfileView } from "../profile/room/RoomHero";
@@ -94,7 +95,10 @@ export function VisitorProfilePage({ username }: { username: string }) {
   );
 
   return (
-    <div className="visitor-shell" style={{ ["--accent" as string]: accent }}>
+    <div
+      className="visitor-shell"
+      style={{ ["--accent" as string]: accent, ["--on-accent" as string]: readableOn(accent) }}
+    >
       <nav className="visitor-nav">
         <button type="button" className="visitor-back" onClick={leave}>
           {hasOwnSpace ? "← Back to orbit" : "← ourspace"}

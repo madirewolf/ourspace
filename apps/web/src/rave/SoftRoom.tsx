@@ -28,6 +28,7 @@ import {
   linenTexture,
   mix,
   patchworkTexture,
+  skirtTexture,
   tulleTexture,
 } from "./softTextures";
 import { BANDS, hear, hearing, pluck } from "./sound";
@@ -132,6 +133,13 @@ function useStep(draw: () => void) {
   });
 }
 
+/** Soft shadows that sit things on the floor: the stage and both speaker stacks. */
+const SHADOWS: Array<[number, number, number, number]> = [
+  [0, STAGE_FRONT + 0.1, STAGE_HALF_W * 2 + 1.6, 1.5],
+  [-5.25, -2.9, 2.6, 2.6],
+  [5.25, -2.9, 2.6, 2.6],
+];
+
 /** Quilted walls, felt floor, clay stage, yarn piping, dowel rail, posters. */
 function Shell({
   look,
@@ -151,6 +159,7 @@ function Shell({
       quilt: patchworkTexture(look.patches, CREAM),
       floor: feltTexture(look.floor, "floor"),
       posters: posterAtlas(title, handle),
+      skirt: skirtTexture(look.stage, CREAM),
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [key, title, handle],
@@ -265,6 +274,22 @@ function Shell({
       <mesh geometry={geometry.stage}>
         <meshStandardMaterial color={look.stage} roughness={0.95} />
       </mesh>
+      <mesh position={[0, STAGE_H / 2, STAGE_FRONT + 0.004]}>
+        <planeGeometry args={[STAGE_HALF_W * 2, STAGE_H]} />
+        <meshLambertMaterial map={surfaces.skirt} />
+      </mesh>
+      {SHADOWS.map(([x, z, w, d], index) => (
+        <mesh key={index} position={[x, 0.012 + index * 0.001, z]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[w, d]} />
+          <meshBasicMaterial
+            map={glowTexture()}
+            color="#2a0f1e"
+            transparent
+            opacity={0.34}
+            depthWrite={false}
+          />
+        </mesh>
+      ))}
       {posters && (
         <mesh geometry={geometry.posters}>
           <meshLambertMaterial map={surfaces.posters} />
@@ -675,7 +700,7 @@ function Speakers({ look }: { look: Look }) {
   const lastBeat = useRef(0);
   const nextRing = useRef(0);
   useStep(() => {
-    if (hearing.beat !== lastBeat.current && hearing.kick > 0.3) {
+    if (hearing.beat !== lastBeat.current && hearing.kick > 0.5) {
       lastBeat.current = hearing.beat;
       for (const side of [0, 1]) ringAge.current[side * RINGS + nextRing.current] = 0;
       nextRing.current = (nextRing.current + 1) % RINGS;
@@ -1107,7 +1132,11 @@ function Valances({ look }: { look: Look }) {
   useStep(() => {
     groups.current.forEach((mesh, index) => {
       // Each sheet shivers a little on the beat, the nearest one most.
-      if (mesh) mesh.position.y = CEIL - 0.02 - hearing.kick * 0.03 * (3 - index);
+      if (!mesh) return;
+      mesh.position.y = CEIL - 0.02 - hearing.kick * 0.03 * (3 - index);
+      // Now and then a sheet slips sideways for two frames, like a bumped stop-motion set.
+      const slip = (hearing.step + index * 37) % 140 < 2;
+      mesh.position.x = slip ? (index % 2 ? 0.22 : -0.22) : 0;
     });
   });
   return (
@@ -1129,7 +1158,7 @@ function Valances({ look }: { look: Look }) {
 }
 
 /** Paper lanterns on two strings across the room. */
-function Lanterns() {
+function Lanterns({ look }: { look: Look }) {
   const built = useMemo(() => {
     const bulbs: THREE.Vector3[] = [];
     const wire: number[] = [];
@@ -1150,7 +1179,7 @@ function Lanterns() {
     return {
       bulbs,
       wire: wireGeometry,
-      bulb: new THREE.IcosahedronGeometry(0.1, 0),
+      bulb: new THREE.IcosahedronGeometry(0.105, 0),
     };
   }, []);
   useEffect(
@@ -1163,16 +1192,24 @@ function Lanterns() {
   const bulbMesh = useRef<THREE.InstancedMesh>(null);
   const matrix = useMemo(() => new THREE.Matrix4(), []);
   const color = useMemo(() => new THREE.Color(), []);
+  const paper = useMemo(() => new THREE.Color("#fff6e2"), []);
+  const scale = useMemo(() => new THREE.Vector3(), []);
   useStep(() => {
     const mesh = bulbMesh.current;
     if (!mesh) return;
     built.bulbs.forEach((position, index) => {
       // The loudness runs along the string, lantern to lantern.
       const band = hearing.bands[index % BANDS] ?? 0;
-      matrix.makeScale(1, 1.25, 1);
+      // Each lantern swells a little with its own slice of the sound.
+      const swell = 1 + band * 0.35;
+      matrix.makeRotationY(index * 1.3 + hearing.step * 0.05);
+      matrix.scale(scale.set(swell, 1.3 * swell, swell));
       matrix.setPosition(position.x, position.y, position.z);
       mesh.setMatrixAt(index, matrix);
-      mesh.setColorAt(index, color.set("#ffd9a0").lerp(color.clone().set("#fffbe8"), band));
+      mesh.setColorAt(
+        index,
+        color.set(look.felt[index % look.felt.length] ?? CREAM).lerp(paper, 0.62 + band * 0.3),
+      );
     });
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
@@ -1184,7 +1221,7 @@ function Lanterns() {
         <lineBasicMaterial color="#a8867c" />
       </lineSegments>
       <instancedMesh ref={bulbMesh} args={[built.bulb, undefined, built.bulbs.length]}>
-        <meshBasicMaterial toneMapped={false} />
+        <meshLambertMaterial emissive="#ffb86b" emissiveIntensity={0.42} flatShading />
       </instancedMesh>
     </>
   );
@@ -1276,7 +1313,7 @@ export function SoftSoundScene({
       <PatchFloor look={look} />
       <Lamps look={look} />
       <PaperBall look={look} />
-      <Lanterns />
+      <Lanterns look={look} />
       {guest && <Guest profile={guest} />}
       <Valances look={look} />
       <group position={[0, CEIL - 0.25, BACK_Z + 0.5]}>
