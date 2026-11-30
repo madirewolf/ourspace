@@ -24,10 +24,10 @@ interface ProfileRow {
 
 /**
  * The profiles.world column (migration 20261130100000_profile_worlds.sql).
- * Off until that migration is applied to the live database: with it off a
- * chosen world lives only on this device, and the room shows to visitors.
+ * Applied to the live database on 2026-11-30, so each person's world choice
+ * is saved with their profile. Turn off only if the column is ever removed.
  */
-export const WORLD_COLUMN = false;
+export const WORLD_COLUMN = true;
 
 const COLUMNS = `id, username, name, about, avatar, crafts, modules,${WORLD_COLUMN ? " world," : ""} updated_at`;
 

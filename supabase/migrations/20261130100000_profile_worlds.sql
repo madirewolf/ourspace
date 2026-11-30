@@ -1,6 +1,6 @@
 -- Profile worlds: which template a profile is shown as (room, river, planet,
--- and more later). DRAFT: not applied to the live database yet; the owner
--- approves live database changes. After applying, set WORLD_COLUMN = true in
+-- and more later). Applied to the live database on 2026-11-30 with the
+-- owner's approval; WORLD_COLUMN = true in
 -- apps/web/src/backend/profiles.ts.
 --
 -- Stored as a small JSON document so templates can carry their own settings,
