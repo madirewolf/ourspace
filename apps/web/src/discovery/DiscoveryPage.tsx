@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { Avatar, type AvatarGait, type AvatarMotion } from "@ourspace/avatar";
 import { CRAFTS, createRng, lerp, smoothstep, type ProfileDoc } from "@ourspace/core";
@@ -9,6 +9,8 @@ import { useApp, type DiscoveryMode } from "../store";
 import { DISCOVERY_CREATORS, sharedCraftCount, type DiscoveryCreator } from "./catalog";
 import { Spaceship } from "./Spaceship";
 import { Confetti, CrossStitches, NetVeil, PaperClouds, PaperSky, SoftWorld } from "./SoftWorlds";
+import { cardTexture, crumpleTexture, feltTexture } from "./softTextures";
+import { worldPlace } from "./worlds";
 import { useNavigate } from "../navigation";
 import {
   ARRIVE,
@@ -27,21 +29,12 @@ import {
 } from "./flightPath";
 
 const MODES: Array<{ id: DiscoveryMode; label: string; mark: string }> = [
-  { id: "all", label: "All worlds", mark: "∞" },
+  { id: "all", label: "Everyone", mark: "∞" },
   { id: "friends", label: "Friends", mark: "♥" },
-  { id: "similar", label: "Same wave", mark: "≈" },
-  { id: "opposite", label: "Opposites", mark: "↯" },
+  { id: "similar", label: "Like me", mark: "≈" },
+  { id: "opposite", label: "Unlike me", mark: "↯" },
   { id: "random", label: "Surprise me", mark: "?" },
-  { id: "new", label: "New signals", mark: "+" },
-];
-
-const PLANET_POSITIONS: Array<[number, number, number]> = [
-  [-4.2, 2.1, -8.5],
-  [-1.35, 0.75, -10.8],
-  [3.1, 2.15, -9.7],
-  [-3.2, -1.25, -12.5],
-  [0.75, -1.1, -11.8],
-  [4.25, -0.35, -13.3],
+  { id: "new", label: "New here", mark: "+" },
 ];
 
 function seededOrder(value: string): number {
@@ -54,12 +47,13 @@ function seededOrder(value: string): number {
 }
 
 const COCKPIT_EYE_POINT = new THREE.Vector3(...COCKPIT_EYE);
+const WORLD_SCRATCH = new THREE.Vector3();
 
 const STREAK_COUNT = 64;
 const STREAK_NEAR = -1;
 const STREAK_FAR = -13;
 const STREAK_SPAN = STREAK_NEAR - STREAK_FAR;
-const STREAK_COLOR = new THREE.Color("#ffffff");
+const STREAK_COLOR = new THREE.Color("#fff8ef");
 const FORWARD = new THREE.Vector3(0, 0, -1);
 
 /**
@@ -160,42 +154,53 @@ const LEDGE_POSITION: [number, number, number] = [
   TAKEOFF_POINT[2],
 ];
 const LEDGE_TILES = [
-  { x: -4.25, color: "#b9a4ff", glow: "#b9a4ff", tilt: 0.05 },
-  { x: -2.55, color: "#7fd1b9", glow: "#7fd1b9", tilt: -0.04 },
-  { x: -0.85, color: "#ffb26b", glow: "#ffb26b", tilt: 0.06 },
-  { x: 0.85, color: "#8fb8f0", glow: "#8fb8f0", tilt: -0.05 },
-  { x: 2.55, color: "#ff9fbe", glow: "#ff9fbe", tilt: 0.04 },
-  { x: 4.25, color: "#ffd36e", glow: "#ffd36e", tilt: -0.06 },
+  { x: -4.25, color: "#b79cf5", tilt: 0.05 },
+  { x: -2.55, color: "#7fd6b8", tilt: -0.04 },
+  { x: -0.85, color: "#ff8a5c", tilt: 0.06 },
+  { x: 0.85, color: "#8fb8f0", tilt: -0.05 },
+  { x: 2.55, color: "#ff8fb0", tilt: 0.04 },
+  { x: 4.25, color: "#ffd36e", tilt: -0.06 },
 ];
 const LEDGE_NOTES = [-4.6, -2.9, -1.2, 0.5, 2.2, 3.9];
 
 /**
- * Your profile as a floating slab: the moodboard you just left is the runway.
+ * Your profile as a slab of card: the moodboard you just left is the runway,
+ * its squares cut from coloured paper and held down with tape.
  * Top face at y = 0, the running line along z = 0, the edge at x = +5.3.
  */
 function MoodboardLedge() {
+  const card = cardTexture();
+  const paper = crumpleTexture();
   return (
     <group position={LEDGE_POSITION}>
       <mesh position={[0, -0.21, 0.6]}>
         <boxGeometry args={[LEDGE_HALF_WIDTH * 2, 0.42, 4.4]} />
-        <meshStandardMaterial
-          color="#fff3e8"
-          emissive="#f0a59a"
-          emissiveIntensity={0.12}
-          roughness={1}
-          flatShading
-        />
+        <meshStandardMaterial map={card} color="#f6e7d8" roughness={1} flatShading />
       </mesh>
-      {LEDGE_TILES.map((tile) => (
-        <mesh key={tile.x} position={[tile.x, 0.012, 0.35]} rotation={[-Math.PI / 2, 0, tile.tilt]}>
-          <planeGeometry args={[1.42, 2.2]} />
-          <meshStandardMaterial
-            color={tile.color}
-            emissive={tile.glow}
-            emissiveIntensity={0.18}
-            roughness={0.82}
-          />
-        </mesh>
+      {/* A second sheet under the first, showing along the edges. */}
+      <mesh position={[-0.15, -0.5, 0.75]} rotation={[0, 0.02, 0]}>
+        <boxGeometry args={[LEDGE_HALF_WIDTH * 2 - 0.2, 0.16, 4.7]} />
+        <meshStandardMaterial map={card} color="#f7a8b4" roughness={1} flatShading />
+      </mesh>
+      {LEDGE_TILES.map((tile, index) => (
+        <group
+          key={tile.x}
+          position={[tile.x, 0.012, 0.35]}
+          rotation={[-Math.PI / 2, 0, tile.tilt]}
+        >
+          <mesh>
+            <planeGeometry args={[1.42, 2.2]} />
+            <meshStandardMaterial map={paper} color={tile.color} roughness={1} />
+          </mesh>
+          {/* Washi tape across one corner. */}
+          <mesh
+            position={[index % 2 ? 0.55 : -0.55, 0.98, 0.004]}
+            rotation={[0, 0, index % 2 ? -0.7 : 0.7]}
+          >
+            <planeGeometry args={[0.5, 0.16]} />
+            <meshStandardMaterial color="#fff8ef" roughness={1} transparent opacity={0.85} />
+          </mesh>
+        </group>
       ))}
       {LEDGE_NOTES.map((x, index) => (
         <mesh
@@ -203,26 +208,23 @@ function MoodboardLedge() {
           position={[x, 0.2, -1.42]}
           rotation={[-0.12, index % 2 ? 0.08 : -0.06, index % 2 ? 0.12 : -0.08]}
         >
-          <boxGeometry args={[0.78, 0.38, 0.05]} />
+          <boxGeometry args={[0.78, 0.38, 0.03]} />
           <meshStandardMaterial
+            map={paper}
             color={index % 2 ? "#ffd36e" : "#ff8fb0"}
-            emissive={index % 2 ? "#ffd36e" : "#ff8fb0"}
-            emissiveIntensity={0.35}
-            flatShading
+            roughness={1}
           />
         </mesh>
       ))}
-      {/* The edge of your page: a cyan lip marks where the run ends. */}
+      {/* The edge of your page: a strip of felt marks where the run ends. */}
       <mesh position={[LEDGE_HALF_WIDTH, 0.03, 0.6]}>
         <boxGeometry args={[0.14, 0.12, 4.4]} />
-        <meshStandardMaterial color="#7fd1b9" emissive="#7fd1b9" emissiveIntensity={0.3} />
+        <meshStandardMaterial map={feltTexture()} color="#7fd6b8" roughness={1} />
       </mesh>
       <mesh position={[0, -0.03, 2.8]}>
         <boxGeometry args={[LEDGE_HALF_WIDTH * 2, 0.08, 0.06]} />
-        <meshStandardMaterial color="#ff5c8a" emissive="#ff5c8a" emissiveIntensity={0.3} />
+        <meshStandardMaterial map={feltTexture()} color="#ff5c8a" roughness={1} />
       </mesh>
-      {/* Lifted clear of the running line: a rim of cyan on the leap, not a white-out. */}
-      <pointLight position={[4.4, 2.6, 1.9]} color="#fff1e0" intensity={2} distance={7} />
     </group>
   );
 }
@@ -297,10 +299,12 @@ function FlightScene({
       head: new THREE.Vector3(),
       seatTurn: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI),
       lightTarget: new THREE.Vector3(),
+      gaze: new THREE.Vector2(),
       accent: new THREE.Color(),
     }),
     [],
   );
+  const tall = useThree((state) => state.size.width / state.size.height < 0.8);
   const selectedIndex = creators.findIndex((creator) => creator.id === selectedId);
   const accent = creators[selectedIndex]?.planetAccent ?? "#ffffff";
 
@@ -370,10 +374,18 @@ function FlightScene({
           COCKPIT_EYE[2],
         ),
       );
+      // Once parked, the pilot's head follows the pointer and leans a little
+      // toward whoever is picked, so looking around feels like wandering.
+      const picked = WORLD_SCRATCH.set(...worldPlace(Math.max(0, selectedIndex), tall));
+      const settled = smoothstep(0.85, 1, lens.cockpit);
+      const wantX = (state.pointer.x * 1.9 + picked.x * 0.3) * settled;
+      const wantY = (state.pointer.y * 1.0 + picked.y * 0.22) * settled;
+      rig.gaze.x = THREE.MathUtils.damp(rig.gaze.x, wantX, 3.2, delta);
+      rig.gaze.y = THREE.MathUtils.damp(rig.gaze.y, wantY, 3.2, delta);
       shipGroup.localToWorld(
         rig.cockpitLook.set(
-          COCKPIT_LOOK[0] + Math.sin(time * 0.22) * 0.06,
-          COCKPIT_LOOK[1],
+          COCKPIT_LOOK[0] + Math.sin(time * 0.22) * 0.06 + rig.gaze.x,
+          COCKPIT_LOOK[1] + rig.gaze.y,
           COCKPIT_LOOK[2],
         ),
       );
@@ -464,7 +476,8 @@ function FlightScene({
           <SoftWorld
             key={creator.id}
             creator={creator}
-            position={PLANET_POSITIONS[index % PLANET_POSITIONS.length] as [number, number, number]}
+            position={worldPlace(index, tall)}
+            size={tall ? 0.74 : 1}
             selected={creator.id === selectedId}
             onSelect={() => onSelect(creator.id)}
           />
@@ -476,11 +489,11 @@ function FlightScene({
 
 function reasonFor(creator: DiscoveryCreator, ownCrafts: string[], mode: DiscoveryMode): string {
   const shared = sharedCraftCount(ownCrafts, creator.profile.crafts);
-  if (mode === "friends") return "already in your orbit";
+  if (mode === "friends") return "already a friend";
   if (mode === "similar") return `${shared} shared practice${shared === 1 ? "" : "s"}`;
-  if (mode === "opposite") return "outside your usual atmosphere";
-  if (mode === "new") return "a fresh signal on ourspace";
-  if (mode === "random") return "the universe picked this one";
+  if (mode === "opposite") return "nothing like your usual";
+  if (mode === "new") return "just arrived on ourspace";
+  if (mode === "random") return "pulled out of a hat";
   return creator.vibe;
 }
 
@@ -631,29 +644,33 @@ export function DiscoveryPage({ resume = false }: { resume?: boolean }) {
             <span className="flight-pulse" />
             <b>
               {phase === "depart"
-                ? "VECTOR LOCKED"
+                ? "deep breath"
                 : phase === "sprint"
-                  ? "LEAVING PROFILE"
+                  ? "running off your page"
                   : phase === "leap"
-                    ? "EDGE CLEARED"
+                    ? "jump!"
                     : phase === "fall"
-                      ? "GRAVITY ASSIST"
+                      ? "falling through the paper sky"
                       : phase === "catch"
-                        ? "SHIP INTERCEPT"
+                        ? "caught you"
                         : phase === "merge"
-                          ? "ENTERING COCKPIT"
-                          : "ORBIT STABLE"}
+                          ? "settling in"
+                          : "wander freely"}
             </b>
           </div>
           <small>
-            {arrived ? "A / D TO TUNE · ENTER TO VISIT · ESC HOME" : "one long glide, hold tight"}
+            {arrived
+              ? "arrow keys to wander · enter to visit · esc to go home"
+              : "one long glide, hold tight"}
           </small>
         </header>
 
         <aside className="discovery-filters" aria-label="Discovery filters">
           <div className="cockpit-panel-head">
             <span>find a mood</span>
-            <b>{String(creators.length).padStart(2, "0")} SIGNALS</b>
+            <b>
+              {creators.length} {creators.length === 1 ? "person" : "people"} nearby
+            </b>
           </div>
           <label className="discovery-search">
             <span>⌕</span>
@@ -690,10 +707,10 @@ export function DiscoveryPage({ resume = false }: { resume?: boolean }) {
               <span>a peek inside</span>
               <b>
                 {orbit.includes(selected.profile.username)
-                  ? "IN YOUR ORBIT"
+                  ? "a friend"
                   : selected.relation === "new"
-                    ? "NEW"
-                    : "STRANGER"}
+                    ? "new here"
+                    : "someone new to you"}
               </b>
             </div>
             <div className="preview-person">
@@ -701,7 +718,7 @@ export function DiscoveryPage({ resume = false }: { resume?: boolean }) {
                 <AvatarStage doc={selected.profile.avatar} turntable />
               </div>
               <div>
-                <small>now visiting</small>
+                <small>you found</small>
                 <h1>{selected.profile.name}</h1>
                 <p>@{selected.profile.username}</p>
               </div>
@@ -731,7 +748,7 @@ export function DiscoveryPage({ resume = false }: { resume?: boolean }) {
                 className="btn primary visit-world"
                 onClick={() => setScreen({ name: "visitor", username: selected.profile.username })}
               >
-                Enter @{selected.profile.username} ↗
+                Visit @{selected.profile.username}
               </button>
               <button
                 type="button"

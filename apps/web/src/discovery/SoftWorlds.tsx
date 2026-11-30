@@ -5,6 +5,7 @@ import { createRng } from "@ourspace/core";
 import { ClothPiece } from "../components/ClothPiece";
 import { imageTexture } from "../profile/room/roomArt";
 import type { DiscoveryCreator } from "./catalog";
+import { hash, worldKind, type WorldKind } from "./worlds";
 import {
   cloudTexture,
   crossTexture,
@@ -34,15 +35,6 @@ const STEPS = 12;
 
 function stepped(time: number, steps = STEPS): number {
   return Math.floor(time * steps) / steps;
-}
-
-function hash(value: string): number {
-  let result = 2166136261;
-  for (let index = 0; index < value.length; index++) {
-    result ^= value.charCodeAt(index);
-    result = Math.imul(result, 16777619);
-  }
-  return result >>> 0;
 }
 
 /** Any colour pulled into the clay range: same hue, soft and bright. */
@@ -94,11 +86,14 @@ export function PaperClouds() {
     return Array.from({ length: CLOUD_COUNT }, (_, index) => {
       const far = index < 6;
       const width = far ? 5 + rng() * 4 : 3 + rng() * 3;
+      const position: [number, number, number] = far
+        ? [-13 + index * 5.2 + rng() * 2, -3.5 + rng() * 8.5, -17 - rng() * 8]
+        : [-17 + rng() * 26, 1 + rng() * 15, -7 - rng() * 9];
+      // Nothing may hang between the cockpit and the worlds.
+      if (!far && Math.abs(position[0]) < 7 && position[1] < 6.5) position[1] += 7;
       return {
         // The first few sit behind the worlds; the rest line the way down.
-        position: (far
-          ? [-13 + index * 5.2 + rng() * 2, -3.5 + rng() * 8.5, -17 - rng() * 8]
-          : [-17 + rng() * 26, 1 + rng() * 15, -7 - rng() * 9]) as [number, number, number],
+        position,
         width,
         variant: index % 4,
         tint: CLAY[index % CLAY.length]!,
@@ -178,7 +173,7 @@ export function NetVeil() {
         map={map}
         color={CREAM}
         transparent
-        opacity={0.42}
+        opacity={0.26}
         depthWrite={false}
         toneMapped={false}
         side={THREE.DoubleSide}
@@ -280,16 +275,6 @@ export function CrossStitches({ fieldRef }: { fieldRef: React.RefObject<THREE.Po
 }
 
 // ---------------------------------------------------------------- worlds
-
-const WORLD_KINDS = ["yarn", "crumple", "quilt", "net", "felt", "marble"] as const;
-type WorldKind = (typeof WORLD_KINDS)[number];
-
-/** A person keeps the same kind of world whatever filter is on. */
-export function worldKind(id: string): WorldKind {
-  // The seed is chosen so the six sample people each get a different kind. The
-  // low bits of this hash barely mix, so take higher ones.
-  return WORLD_KINDS[(hash(`world110:${id}`) >>> 11) % WORLD_KINDS.length]!;
-}
 
 const RADIUS = 0.9;
 
@@ -613,11 +598,14 @@ function useWorkTexture(src: string | null): THREE.Texture | null {
 export function SoftWorld({
   creator,
   position,
+  size = 1,
   selected,
   onSelect,
 }: {
   creator: DiscoveryCreator;
   position: [number, number, number];
+  /** Smaller on a phone, where the gap between the panels is narrow. */
+  size?: number;
   selected: boolean;
   onSelect: () => void;
 }) {
@@ -649,7 +637,7 @@ export function SoftWorld({
       body.current.rotation.z = Math.sin(time * 0.5 + phase) * 0.06;
     }
     if (group.current) {
-      const target = selected ? 1.26 : hovered ? 1.1 : 1;
+      const target = size * (selected ? 1.26 : hovered ? 1.1 : 1);
       const scale = THREE.MathUtils.lerp(group.current.scale.x, target, 1 - Math.exp(-8 * delta));
       group.current.scale.setScalar(scale);
       // A slow pendulum: the world swings from a thread far above.
