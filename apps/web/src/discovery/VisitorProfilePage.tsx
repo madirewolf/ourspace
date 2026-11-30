@@ -70,7 +70,7 @@ export function VisitorProfilePage({ username }: { username: string }) {
               their name.
             </p>
             <button type="button" className="btn primary" onClick={leave}>
-              {hasOwnSpace ? "← Back to orbit" : "Make your own space ↗"}
+              {hasOwnSpace ? "← Back to wandering" : "Make your own space ↗"}
             </button>
           </section>
         </main>
@@ -209,7 +209,7 @@ export function VisitorProfilePage({ username }: { username: string }) {
             at: "start" as const,
             title: favorite.track.title,
             line: "their song",
-            label: "PLAYING IN THIS WORLD",
+            label: "PLAYING IN THIS SPACE",
             body: (
               <div className="world-song">
                 <p className="room-sheet-empty">A preview, no sound attached yet.</p>
@@ -232,13 +232,13 @@ export function VisitorProfilePage({ username }: { username: string }) {
       kind: "orbit",
       at: "end",
       title: hasOwnSpace ? "Keep wandering" : "Make your own",
-      line: hasOwnSpace ? "back to orbit" : "your own world",
+      line: hasOwnSpace ? "back to wandering" : "your own space",
       label: "WHERE TO NEXT",
       body: (
         <div>
           <p>You visited @{profile.username} without changing a thing.</p>
           <button type="button" className="btn primary" onClick={leave}>
-            {hasOwnSpace ? "← Back to orbit" : "Make your own space ↗"}
+            {hasOwnSpace ? "← Back to wandering" : "Make your own space ↗"}
           </button>
         </div>
       ),
@@ -252,7 +252,7 @@ export function VisitorProfilePage({ username }: { username: string }) {
     >
       <nav className="visitor-nav">
         <button type="button" className="visitor-back" onClick={leave}>
-          {hasOwnSpace ? "← Back to orbit" : "← ourspace"}
+          {hasOwnSpace ? "← Back to wandering" : "← ourspace"}
         </button>
         <div className="visitor-location">
           <span /> you are visiting @{profile.username}
@@ -262,7 +262,7 @@ export function VisitorProfilePage({ username }: { username: string }) {
           className="visitor-home"
           onClick={() => setScreen({ name: "profile" })}
         >
-          {hasOwnSpace ? "my space ↗" : "make your own ↗"}
+          {hasOwnSpace ? "home ↗" : "make your own ↗"}
         </button>
       </nav>
 

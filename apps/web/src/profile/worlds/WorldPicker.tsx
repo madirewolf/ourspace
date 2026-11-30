@@ -24,10 +24,10 @@ export function WorldPicker({
   return (
     <section className="card world-picker" id="world-picker">
       <div>
-        <span className="builder-label">your world</span>
+        <span className="builder-label">your template</span>
         <p>Where visitors meet your work. Same things inside, a different place around them.</p>
       </div>
-      <div className="world-tiles" role="radiogroup" aria-label="Your world">
+      <div className="world-tiles" role="radiogroup" aria-label="Your template">
         {WORLD_TEMPLATE_IDS.map((id) => {
           const world = WORLD_TEMPLATES[id];
           return (
@@ -48,7 +48,7 @@ export function WorldPicker({
         <div className="world-tile world-tile-soon" aria-hidden="true">
           <b>✂</b>
           <strong>More soon</strong>
-          <span>Gardens, trains, a page you build yourself.</span>
+          <span>Borrow a look you love, describe one, or build your own.</span>
         </div>
       </div>
       {note && <small className="world-note">{note}</small>}

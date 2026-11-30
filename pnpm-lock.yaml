@@ -92,6 +92,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.0.3
         version: 6.0.3(vite@8.1.5)
+      postcss:
+        specifier: 8.5.20
+        version: 8.5.20
       vite:
         specifier: ^8.1.5
         version: 8.1.5

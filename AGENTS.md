@@ -5,7 +5,7 @@ What this is
 A portfolio-first social platform for artists and creators — the intersection
 of LinkedIn and Instagram with forum features later, built to remove
 liminality rather than farm engagement. Every person is represented by a
-low-poly avatar they build themselves; every profile is a warm, curated page
+clay avatar they build themselves; every profile is a warm, curated page
 of modules showing their work; and their image-based modules can be entered
 as small 3D spaces, walked through in third person like a private gallery.
 Reference feeling: https://thevertmenthe.dault-lafon.fr/ — quiet, personal,
@@ -25,12 +25,42 @@ Product principles (non-negotiable)
    A musician-painter stacks a music module on top of a painting module.
 5. The work is the centerpiece. Modules present it; galleries stage it.
    Chrome stays out of the way.
-6. PS2-era craft. Low-poly, flat-shaded, visible polygons — Mii charm with
-   Final Fantasy sincerity. Never photoreal, never sterile.
+6. Soft things craft. Paper, clay and cloth on a breathing fabric backdrop,
+   stop motion feel (think Coraline or Kubo), slow scenic cinematic camera,
+   colours drawn from the owner's art. Never photoreal, never sterile. No
+   striped glitch bars.
+7. You choose, nothing is served. People choose how their space looks, what
+   they watch and who they meet. Rank only from what someone chose on purpose
+   (topics, follows, saves), never from how long they lingered. No endless
+   scroll, no autoplay into something they did not pick.
+
+The story, in one sentence: ourspace is the internet where you choose: build
+a space that is fully yours, watch only what you pick, and turn shared taste
+into real friends. The picture that holds it together is a sky of handmade
+spaces you travel between by paper ship.
+
+Word list (use these words in the interface; code names can lag behind)
+
+- Space: a person's page, flat or 3D. Not "profile", "world" or "home" in copy.
+- Template: a look a space can wear (room, river, planet, ...). A 3D template
+  can be described as a world.
+- Section: one thing inside a space (gallery, song, writing). Code calls it a
+  module.
+- Home, Wander, Watch, Circles: the four destinations on the map
+  (components/Compass.tsx). Wander replaces "orbit" and "flight" as names;
+  the paper ship can stay as the vehicle. Watch is the short video shelf.
+- Circle: a group of 3 to 6 people. Matching is always in groups.
+
+Cohesion rules for any new screen or template
+
+- The map (Compass) stays reachable; every back link names where it goes.
+- Moving between features uses the shared transitions in motion/.
+- Sound off by default, still under reduced motion, readable on a phone.
+- A new template holds everything from the space inside it, full screen.
 
 Core concepts and vocabulary
 
-- Avatar: the user's low-poly character, built during onboarding, defined by
+- Avatar: the user's clay character, built during onboarding, defined by
   an AvatarDoc (skin, hair style/color, outfit colors, accessory).
 - Profile: a person's page — avatar top-left, name/username, About Me, then
   their modules. Defined by a ProfileDoc.
@@ -102,17 +132,20 @@ gh pr merge --squash
 
 Roadmap
 
-- P0 Pivot: this restructure — core/avatar packages, docs honored
-- P1 A person: onboarding quiz + avatar-builder tutorial, profile page with
-  editable modules (photos, music, moodboard, text), local persistence
-- P2 A room: image modules walkable in third person — frames, captions,
-  soft light, the vert-menthe feeling
-- P3 Real accounts: backend, publish profiles at /@username, uploads in
-  object storage, shareable links
-- P4 Visiting: browse other people's profiles and rooms, follows, guestbook
-- P5 Together: presence server lights up — avatars co-browse rooms, join
-  groups and lobbies
-- P6 Forums: communities with threads, avatar-native, moderation tools
+The three pillars, connected through the space:
+
+- Friend matching: groups only, circles of 3 to 6, few questions.
+- Spaces you can build: pick or borrow a template (credited), describe one
+  and have it built, or open the code. Custom code must run walled off from
+  accounts and other people's data.
+- Short videos you pick: on the maker's space and on the Watch shelf.
+
+Order of work for cohesion (plan dated 2026-11-30): word list and this guide;
+the map on every screen; settle motion, then arrival title cards; one shared
+interests list for Wander, Circles and Watch; templates as data with "use this
+look"; videos living on spaces; a first visit that walks the whole loop;
+describe-it builder; security design, then the code door; bring discovery,
+gallery and sound rooms under these rules and polish all ten templates.
 
 Working agreement for Codex
 

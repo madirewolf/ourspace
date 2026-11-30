@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useApp } from "../store";
 import {
   AGE_BANDS,
   ENERGIES,
@@ -9,6 +10,7 @@ import {
   SEEKING,
   TIME_SLOTS,
   answersComplete,
+  interestsFromCrafts,
   roughenPoint,
   type CircleAnswers,
   type TimeSlot,
@@ -48,8 +50,12 @@ export function CircleTaps({
   onCancel: () => void;
 }) {
   const [step, setStep] = useState<Step>("interests");
+  // Start from what your space already says about you, so nothing is asked twice.
+  const [suggested] = useState(() =>
+    initial ? [] : interestsFromCrafts(useApp.getState().profile?.crafts ?? []),
+  );
   const [draft, setDraft] = useState<Partial<CircleAnswers>>(
-    initial ?? { version: 1, interests: [], slots: [], city: "", reach: 6 },
+    initial ?? { version: 1, interests: suggested, slots: [], city: "", reach: 6 },
   );
   const [locating, setLocating] = useState<"idle" | "busy" | "failed">("idle");
   const index = STEPS.indexOf(step);
@@ -103,6 +109,9 @@ export function CircleTaps({
       </div>
       <h2 id="circle-step-title">{TITLES[step]}</h2>
       <p className="circles-why">{WHY[step]}</p>
+      {step === "interests" && suggested.length > 0 && (
+        <p className="circles-why">Already picked from your space. Change anything.</p>
+      )}
 
       {step === "interests" && (
         <>

@@ -2,7 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { Avatar, type AvatarGait, type AvatarMotion } from "@ourspace/avatar";
-import { CRAFTS, createRng, lerp, smoothstep, type ProfileDoc } from "@ourspace/core";
+import {
+  CRAFTS,
+  craftsFromInterests,
+  createRng,
+  lerp,
+  smoothstep,
+  type ProfileDoc,
+} from "@ourspace/core";
 import { AvatarStage } from "../components/AvatarStage";
 import { Prewarm } from "../components/Prewarm";
 import { useApp, type DiscoveryMode } from "../store";
@@ -602,6 +609,14 @@ export function DiscoveryPage({ resume = false }: { resume?: boolean }) {
   const selectedId = useApp((state) => state.discovery.selectedId);
   const updateDiscovery = useApp((state) => state.updateDiscovery);
   const orbit = useApp((state) => state.orbit);
+  const circleInterests = useApp((state) => state.circleAnswers?.interests);
+  // One interests thread: what you picked for circles widens what counts as
+  // shared taste here, on top of the crafts on your space.
+  const ownCrafts = useMemo(() => {
+    const crafts = profile?.crafts ?? [];
+    const extra = craftsFromInterests(circleInterests ?? []);
+    return [...crafts, ...extra.filter((craft) => !crafts.includes(craft))];
+  }, [profile, circleInterests]);
   const [reducedMotion] = useState(
     () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
   );
@@ -621,7 +636,7 @@ export function DiscoveryPage({ resume = false }: { resume?: boolean }) {
   const creators = useMemo(() => {
     if (!profile) return [];
     let result = DISCOVERY_CREATORS.filter((creator) => {
-      const shared = sharedCraftCount(profile.crafts, creator.profile.crafts);
+      const shared = sharedCraftCount(ownCrafts, creator.profile.crafts);
       if (mode === "friends") return orbit.includes(creator.profile.username);
       if (mode === "similar") return shared > 0;
       if (mode === "opposite") return shared === 0;
@@ -645,7 +660,7 @@ export function DiscoveryPage({ resume = false }: { resume?: boolean }) {
       );
     }
     return result;
-  }, [mode, orbit, profile, query, randomSeed]);
+  }, [mode, orbit, ownCrafts, profile, query, randomSeed]);
 
   useEffect(() => {
     if (creators.length && !creators.some((creator) => creator.id === selectedId)) {
@@ -839,7 +854,7 @@ export function DiscoveryPage({ resume = false }: { resume?: boolean }) {
             <p className="preview-about">{selected.profile.about}</p>
             <div className="preview-vibe">
               <span>why this person</span>
-              <strong>{reasonFor(selected, profile.crafts, mode)}</strong>
+              <strong>{reasonFor(selected, ownCrafts, mode)}</strong>
             </div>
             <div className="preview-crafts">
               {selected.profile.crafts.map((craft) => (
