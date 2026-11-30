@@ -194,7 +194,8 @@ export function randomAvatar(rng: Rng): AvatarDoc {
     bottom: pick(rng, OUTFIT_COLORS),
     shoes: pick(rng, OUTFIT_COLORS),
     hairStyle: pick(rng, HAIR_STYLES).id,
-    accessory: pick(rng, ACCESSORIES).id,
+    // A third of people wear nothing extra, so the extras stay special.
+    accessory: rng() < 0.34 ? "none" : pick(rng, ACCESSORIES).id,
     build: pick(rng, BUILDS).id,
     accent: pick(rng, ACCENT_COLORS),
     mouth: pick(rng, MOUTHS).id,
