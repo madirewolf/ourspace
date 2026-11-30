@@ -150,6 +150,18 @@ export const OUTFITS: readonly CatalogEntry[] = [
   { id: "dress", label: "Dress" },
 ];
 
+export const HELD: readonly CatalogEntry[] = [
+  { id: "none", label: "Nothing" },
+  { id: "brush", label: "Brush" },
+  { id: "pencil", label: "Pencil" },
+  { id: "camera", label: "Camera" },
+  { id: "mic", label: "Mic" },
+  { id: "book", label: "Book" },
+  { id: "mug", label: "Mug" },
+  { id: "flower", label: "Flower" },
+  { id: "balloon", label: "Balloon" },
+];
+
 export const PATTERNS: readonly CatalogEntry[] = [
   { id: "buttons", label: "Buttons" },
   { id: "plain", label: "Plain" },
@@ -205,5 +217,6 @@ export function randomAvatar(rng: Rng): AvatarDoc {
     facialHair: rng() < 0.25 ? pick(rng, FACIAL_HAIR).id : "none",
     pattern: pick(rng, PATTERNS).id,
     outfit: pick(rng, OUTFITS).id,
+    held: rng() < 0.45 ? "none" : pick(rng, HELD).id,
   };
 }

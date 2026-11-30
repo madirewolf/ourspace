@@ -47,6 +47,7 @@ let lastPluck = -10;
 let slowBass = 0;
 let lastKickAt = 0;
 let quietBeat = 0;
+let loudest = 0;
 let tapped = false;
 /** People who ask their device for less motion get a much gentler room. */
 const calm =
@@ -117,7 +118,7 @@ export function markPlaying(element: HTMLMediaElement, on: boolean) {
 const SCALE = [0, 2, 4, 7, 9];
 
 /** Pluck one soft, felt-mallet note. `index` walks up the scale. */
-export function pluck(index: number) {
+export function pluck(index: number, thump = true) {
   const heard = ear();
   if (!heard) return;
   const { context: audio, analyser: out } = heard;
@@ -146,7 +147,7 @@ export function pluck(index: number) {
   tone.stop(now + 1.15);
   shimmer.stop(now + 1.15);
   lastPluck = performance.now() / 1000;
-  tapped = true;
+  if (thump) tapped = true;
 }
 
 function humTo(time: number) {
@@ -158,11 +159,11 @@ function humTo(time: number) {
     quietBeat = count;
     hearing.beat++;
   }
-  hearing.kick = 0.42 * Math.exp(-phase * 3.2);
+  hearing.kick = 0.2 * Math.exp(-phase * 3.2);
   let sum = 0;
   for (let band = 0; band < BANDS; band++) {
     const body =
-      0.36 + 0.24 * Math.sin(time * 0.9 + band * 0.42) * Math.sin(time * 0.53 + band * 0.17);
+      0.24 + 0.16 * Math.sin(time * 0.5 + band * 0.42) * Math.sin(time * 0.31 + band * 0.17);
     const low = Math.max(0, 1 - band / 6) * hearing.kick * 0.5;
     const value = Math.max(0.05, body + low);
     hearing.bands[band] = value;
@@ -174,6 +175,7 @@ function humTo(time: number) {
 function listen(time: number) {
   if (!analyser || !spectrum) return false;
   analyser.getByteFrequencyData(spectrum);
+  loudest *= 0.992;
   // Up to about 11 kHz, spaced so low notes get as much room as high ones.
   const usable = Math.floor(spectrum.length * 0.5);
   let sum = 0;
@@ -182,12 +184,19 @@ function listen(time: number) {
     const to = Math.max(from + 1, Math.round(usable ** ((band + 1) / BANDS)));
     let total = 0;
     for (let bin = from; bin < to && bin < spectrum.length; bin++) total += spectrum[bin] ?? 0;
-    // Squared, so quiet and loud passages look different instead of both filling the loom.
+    // Measured against the loudest recent moment, so a quiet tune fills the loom as
+    // well as a loud one, then curved so soft and hard passages still look different.
     const raw = total / (to - from) / 255;
-    const value = Math.min(1, raw * raw * (0.95 + band * 0.07));
+    if (raw > loudest) loudest = raw;
+    const value = Math.min(1, (raw / Math.max(0.12, loudest)) ** 1.25 * (0.95 + band * 0.05));
     hearing.bands[band] = value;
     sum += value;
     from = to;
+  }
+  // A single note is a thin spike; let it lean on its neighbours so it reads as a hill.
+  for (let band = 0; band < BANDS; band++) {
+    const around = Math.max(hearing.bands[band - 1] ?? 0, hearing.bands[band + 1] ?? 0);
+    hearing.bands[band] = Math.max(hearing.bands[band] ?? 0, around * 0.62);
   }
   const level = sum / BANDS;
   if (level < 0.01) return false;
@@ -211,7 +220,7 @@ export function hear(time: number): boolean {
   if (step === hearing.step) return false;
   hearing.step = step;
   hearing.time = step / STEPS_PER_SECOND;
-  const mayBeLive = playing.size > 0 || performance.now() / 1000 - lastPluck < 1.4;
+  const mayBeLive = playing.size > 0 || box !== null || performance.now() / 1000 - lastPluck < 1.4;
   hearing.live = mayBeLive && listen(hearing.time);
   if (!hearing.live) humTo(hearing.time);
   if (tapped) {
@@ -235,4 +244,61 @@ export function readable(src: string): boolean {
   } catch {
     return false;
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* The music box: a little made-up tune for rooms with no sound yet.   */
+
+let box: number | null = null;
+
+function thud() {
+  const heard = ear();
+  if (!heard) return;
+  const { context: audio, analyser: out } = heard;
+  const now = audio.currentTime;
+  const gain = audio.createGain();
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.5, now + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
+  gain.connect(out);
+  const drum = audio.createOscillator();
+  drum.type = "sine";
+  drum.frequency.setValueAtTime(110, now);
+  drum.frequency.exponentialRampToValueAtTime(52, now + 0.16);
+  drum.connect(gain);
+  drum.start(now);
+  drum.stop(now + 0.32);
+}
+
+/**
+ * Start a gentle tune built from `seed` (the same room always gets the same
+ * tune). It goes through the room's ear, so the whole room moves to it.
+ */
+export function startMusicBox(seed: string) {
+  stopMusicBox();
+  let state = 7;
+  for (const letter of seed) state = (state * 31 + letter.charCodeAt(0)) >>> 0;
+  const next = () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+  // A 16-step phrase, played round and round, with rests so it can breathe.
+  const phrase = Array.from({ length: 16 }, (_, index) =>
+    index % 4 === 0 || next() > 0.42 ? 3 + Math.floor(next() * 9) : -1,
+  );
+  let step = 0;
+  const tick = () => {
+    const note = phrase[step % phrase.length] ?? -1;
+    if (note >= 0) pluck(note, false);
+    if (step % 4 === 0) thud();
+    if (step % 8 === 0) pluck((phrase[0] ?? 3) % 5, false);
+    step++;
+  };
+  tick();
+  box = window.setInterval(tick, 230);
+}
+
+export function stopMusicBox() {
+  if (box !== null) window.clearInterval(box);
+  box = null;
 }

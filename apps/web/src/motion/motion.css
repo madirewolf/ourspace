@@ -189,6 +189,76 @@ html[data-transition="orbit"]::view-transition-new(root) {
   }
 }
 
+/* Room view and read view are two sides of one sheet: it is turned over. */
+html[data-transition="flip"]::view-transition-old(root) {
+  z-index: 2;
+  mix-blend-mode: normal;
+  transform-origin: 50% 50%;
+  animation: page-flip-out 600ms step-end both;
+}
+html[data-transition="flip"]::view-transition-new(root) {
+  mix-blend-mode: normal;
+  transform-origin: 50% 50%;
+  animation: page-flip-in 600ms step-end both;
+}
+@keyframes page-flip-out {
+  0% {
+    transform: perspective(1800px) rotateY(0deg);
+  }
+  10% {
+    transform: perspective(1800px) rotateY(-16deg) scale(0.97);
+    filter: brightness(0.97);
+  }
+  20% {
+    transform: perspective(1800px) rotateY(-38deg) scale(0.95);
+    filter: brightness(0.93);
+  }
+  30% {
+    transform: perspective(1800px) rotateY(-60deg) scale(0.94);
+    filter: brightness(0.88);
+  }
+  40% {
+    transform: perspective(1800px) rotateY(-80deg) scale(0.94);
+    filter: brightness(0.82);
+  }
+  50% {
+    transform: perspective(1800px) rotateY(-90deg) scale(0.94);
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes page-flip-in {
+  0% {
+    transform: perspective(1800px) rotateY(90deg) scale(0.94);
+    opacity: 0;
+  }
+  50% {
+    transform: perspective(1800px) rotateY(78deg) scale(0.94);
+    filter: brightness(0.84);
+    opacity: 1;
+  }
+  60% {
+    transform: perspective(1800px) rotateY(56deg) scale(0.94);
+    filter: brightness(0.9);
+  }
+  70% {
+    transform: perspective(1800px) rotateY(34deg) scale(0.95);
+    filter: brightness(0.94);
+  }
+  80% {
+    transform: perspective(1800px) rotateY(14deg) scale(0.97);
+    filter: brightness(0.98);
+  }
+  90% {
+    transform: perspective(1800px) rotateY(-3deg) scale(0.99);
+  }
+  100% {
+    transform: none;
+  }
+}
+
 /* Back: the same torn edge as going forward, pulled from the other side. */
 @property --tear-back {
   syntax: "<percentage>";
@@ -1062,6 +1132,87 @@ html .clay-stamp.clay-stamp {
   white-space: nowrap;
   clip-path: polygon(0 12%, 4% 0, 97% 6%, 100% 0, 98% 88%, 100% 100%, 4% 94%, 0 100%);
   rotate: -3deg;
+}
+
+/* Cut paper falls once when someone finishes making their space (feel.ts). */
+.paper-confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 9996;
+  overflow: hidden;
+  pointer-events: none;
+}
+.paper-confetti i {
+  position: absolute;
+  top: 0;
+  clip-path: polygon(8% 0, 100% 14%, 86% 100%, 0 82%);
+  box-shadow: inset -2px -2px 0 rgba(74, 31, 43, 0.12);
+}
+
+/* Walkable rooms can be dragged: the cursor says so. */
+.gallery canvas {
+  cursor: grab;
+}
+.gallery canvas:active {
+  cursor: grabbing;
+}
+
+/* Bare paper puckers where it is poked (feel.ts). */
+.paper-poke {
+  position: fixed;
+  z-index: 50;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.paper-poke::before,
+.paper-poke::after {
+  content: "";
+  position: absolute;
+  left: -22px;
+  top: -18px;
+  width: 44px;
+  height: 36px;
+  border-radius: 48% 52% 44% 56% / 55% 46% 54% 45%;
+  box-shadow:
+    inset 0 2px 0 rgba(74, 31, 43, 0.2),
+    inset 0 -2px 0 rgba(255, 255, 255, 0.7),
+    0 0 0 9px rgba(74, 31, 43, 0.05);
+  animation: poke-spread 640ms step-end both;
+}
+.paper-poke::after {
+  rotate: 70deg;
+  scale: 1.7;
+  box-shadow:
+    inset 0 1.5px 0 rgba(74, 31, 43, 0.12),
+    inset 0 -1.5px 0 rgba(255, 255, 255, 0.5);
+  animation-delay: 80ms;
+}
+@keyframes poke-spread {
+  0% {
+    transform: scale(0.5);
+    opacity: 1;
+  }
+  20% {
+    transform: scale(0.85);
+    opacity: 0.9;
+  }
+  40% {
+    transform: scale(1.1);
+    opacity: 0.7;
+  }
+  60% {
+    transform: scale(1.3);
+    opacity: 0.45;
+  }
+  80% {
+    transform: scale(1.45);
+    opacity: 0.2;
+  }
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
 }
 
 /* A paper slip shifts under your pencil when you start writing on it. */

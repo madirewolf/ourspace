@@ -31,6 +31,8 @@ export interface AvatarDoc {
   facialHair?: string;
   /** What is worn on top: jumper, tee, hoodie, overalls, dress. */
   outfit?: string;
+  /** Something carried in the hand: a brush, a camera, a balloon. */
+  held?: string;
   /** Decoration on the jumper. */
   pattern?: string;
 }
