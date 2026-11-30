@@ -50,7 +50,14 @@ function stars(ctx: CanvasRenderingContext2D, rng: Rng, count: number) {
 }
 
 /** Dashed thread orbit, like a running stitch on felt. */
-function orbit(ctx: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number, tilt: number) {
+function orbit(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  rx: number,
+  ry: number,
+  tilt: number,
+) {
   ctx.save();
   ctx.strokeStyle = TEAL;
   ctx.globalAlpha = 0.55;
@@ -62,7 +69,14 @@ function orbit(ctx: CanvasRenderingContext2D, x: number, y: number, rx: number, 
   ctx.restore();
 }
 
-function planet(ctx: CanvasRenderingContext2D, rng: Rng, kind: PlanetKind, x: number, y: number, r: number) {
+function planet(
+  ctx: CanvasRenderingContext2D,
+  rng: Rng,
+  kind: PlanetKind,
+  x: number,
+  y: number,
+  r: number,
+) {
   const look = LOOKS[kind];
 
   if (kind === "sun" || kind === "hole" || kind === "nebula") {
@@ -101,7 +115,12 @@ function planet(ctx: CanvasRenderingContext2D, rng: Rng, kind: PlanetKind, x: nu
   if (kind === "gas" || kind === "ringed") {
     for (let i = 0; i < 6; i++) {
       ctx.globalAlpha = randRange(rng, 0.2, 0.5);
-      ctx.fillRect(x - r, y - r + (i + randRange(rng, 0, 0.6)) * (r / 3), r * 2, randRange(rng, 4, r / 5));
+      ctx.fillRect(
+        x - r,
+        y - r + (i + randRange(rng, 0, 0.6)) * (r / 3),
+        r * 2,
+        randRange(rng, 4, r / 5),
+      );
     }
   } else if (kind === "lava" || kind === "ocean" || kind === "ice") {
     for (let i = 0; i < 7; i++) {

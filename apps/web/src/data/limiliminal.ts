@@ -102,28 +102,34 @@ export function limiliminalProfile(): ProfileDoc {
         kind: "moodboard",
         title: "Star chart",
         items: [
-          { id: id("note-1"), kind: "note", text: "every planet is a discipline, every moon is a project" },
+          {
+            id: id("note-1"),
+            kind: "note",
+            text: "every planet is a discipline, every moon is a project",
+          },
           { id: id("teal"), kind: "color", value: "#4dd0c8" },
           { id: id("sun"), kind: "color", value: "#f2a04a" },
           { id: id("sun-image"), kind: "image", src: planetArt("home-star", "sun") },
           { id: id("nebula"), kind: "color", value: "#d96fa8" },
           { id: id("night"), kind: "color", value: "#0c1a1f" },
-          { id: id("note-2"), kind: "note", text: "the warp keeps moving while the GPU catches up" },
+          {
+            id: id("note-2"),
+            kind: "note",
+            text: "the warp keeps moving while the GPU catches up",
+          },
         ],
       },
       {
         id: id("algorithms"),
         kind: "text",
         title: "Planet Algorithms",
-        body:
-          "DeLorean GIS & Routing. A map for students with POIs filtered by type and budget, decluttered by an invisible grid, tested with think-aloud studies and heatmaps. Then routing: BFS to Dijkstra to A*, all the way to a travelling courier solved with greedy, multistart and two-opt.",
+        body: "DeLorean GIS & Routing. A map for students with POIs filtered by type and budget, decluttered by an invisible grid, tested with think-aloud studies and heatmaps. Then routing: BFS to Dijkstra to A*, all the way to a travelling courier solved with greedy, multistart and two-opt.",
       },
       {
         id: id("ai"),
         kind: "text",
         title: "Planet Applied AI",
-        body:
-          "JobFinder. Live postings in, ranked against my own profile with local embeddings and pgvector, triaged and drafted by Claude, tracked in a small FastAPI and HTMX app. Automation that has to be careful because it acts for a real person.",
+        body: "JobFinder. Live postings in, ranked against my own profile with local embeddings and pgvector, triaged and drafted by Claude, tracked in a small FastAPI and HTMX app. Automation that has to be careful because it acts for a real person.",
       },
       {
         id: id("elsewhere"),
