@@ -1066,3 +1066,261 @@ html[data-transition="fade"]::view-transition-new(root) {
   text-transform: none;
   letter-spacing: 0;
 }
+
+/* Sign-up: progress is clay beads on a thread; steps and crafts are paper swatches. */
+.progress {
+  gap: 10px;
+  background: transparent;
+  border-bottom: 2px dashed var(--stitch);
+}
+.progress .dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #eadbd3;
+  box-shadow: inset 0 -3px 0 rgba(74, 31, 43, 0.12);
+  transition: scale 200ms steps(3);
+}
+.progress .dot.filled {
+  background: var(--pink);
+  box-shadow:
+    inset 0 -3px 0 rgba(74, 31, 43, 0.22),
+    inset 3px 3px 0 rgba(255, 255, 255, 0.35);
+  scale: 1.15;
+}
+.progress .dot.filled:nth-child(3n + 2) {
+  background: var(--butter);
+}
+.progress .dot.filled:nth-child(3n) {
+  background: var(--mint);
+}
+.setup-preview-row {
+  gap: 14px;
+  border: 0;
+}
+.setup-preview-row span {
+  padding: 14px 14px 16px;
+  border: 0 !important;
+  color: var(--ink);
+  background: var(--butter);
+  font: 400 1.1rem var(--hand);
+  text-transform: none;
+  clip-path: var(--torn-a);
+  rotate: -1.5deg;
+}
+.setup-preview-row span:nth-child(2) {
+  background: #ffc2d4;
+  rotate: 1.2deg;
+  clip-path: var(--torn-b);
+}
+.setup-preview-row span:nth-child(3) {
+  background: var(--mint);
+  rotate: -0.6deg;
+}
+.setup-preview-row span:nth-child(4) {
+  background: #cdbdff;
+  rotate: 1.8deg;
+  clip-path: var(--torn-b);
+}
+.setup-preview-row b {
+  color: var(--ink);
+  font: 400 1.5rem var(--display);
+  margin-bottom: 2px;
+}
+.craft {
+  border: 0;
+  background-color: #fffaf2;
+  background-image: var(--paper-tex);
+  box-shadow:
+    0 6px 0 -2px rgba(122, 46, 52, 0.16),
+    0 12px 18px -12px rgba(122, 46, 52, 0.4);
+  transition:
+    rotate 160ms steps(3),
+    translate 160ms steps(3);
+}
+.craft:nth-child(odd) {
+  rotate: -0.8deg;
+}
+.craft:nth-child(even) {
+  rotate: 0.7deg;
+}
+.craft:hover {
+  translate: 0 -4px;
+}
+.craft.selected {
+  background-color: var(--butter);
+  background-image: var(--paper-tex);
+  rotate: -2deg;
+  translate: 0 -6px;
+}
+.craft.selected:nth-child(3n + 2) {
+  background-color: #ffc2d4;
+  rotate: 2deg;
+}
+.craft.selected:nth-child(3n) {
+  background-color: var(--mint);
+}
+/* A clay pin holds a chosen swatch. */
+.craft.selected::after {
+  content: "";
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--pink);
+  box-shadow:
+    inset -3px -4px 0 rgba(74, 31, 43, 0.22),
+    inset 3px 3px 0 rgba(255, 255, 255, 0.4),
+    0 5px 4px -2px rgba(74, 31, 43, 0.4);
+}
+.craft-emoji {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  top: 12px;
+  right: 12px;
+  border-radius: 46% 54% 50% 50% / 52% 48% 52% 48%;
+  background: #fff8ef;
+  box-shadow: inset 0 -4px 0 rgba(74, 31, 43, 0.1);
+  filter: none;
+}
+.craft-label {
+  font: 400 1.25rem var(--display);
+  text-transform: none;
+}
+
+/* Landing: a cut-paper picture sits on each promise and wiggles when its card is touched. */
+.value-art {
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  width: 104px;
+  rotate: 4deg;
+  filter: drop-shadow(0 4px 0 rgba(122, 46, 52, 0.16));
+  translate: calc(var(--px, 0) * -5px) calc(var(--py, 0) * -4px);
+}
+.gateway-values article:nth-child(2) .value-art {
+  rotate: -3deg;
+}
+.gateway-values article:hover .value-art {
+  animation: jiggle 0.3s steps(2) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gateway-values article:hover .value-art {
+    animation: none;
+  }
+}
+
+/* Profile editor: adding a thing is picking a paper tab; the avatar stands in a cut-out window. */
+.add-module-button {
+  padding: 10px 14px 12px;
+  border: 0;
+  color: var(--ink);
+  background-color: var(--butter);
+  background-image: var(--paper-tex);
+  clip-path: polygon(0 8%, 6% 0, 94% 4%, 100% 0, 98% 92%, 100% 100%, 5% 96%, 0 100%);
+  rotate: -1.5deg;
+  transition:
+    translate 160ms steps(3),
+    rotate 160ms steps(3);
+}
+.add-module-button:nth-child(2n) {
+  background-color: #ffc2d4;
+  rotate: 1.5deg;
+}
+.add-module-button:nth-child(3n) {
+  background-color: var(--mint);
+}
+.add-module-button:nth-child(5n) {
+  background-color: #cdbdff;
+}
+.add-module-button:hover {
+  translate: 0 -5px;
+  rotate: 0deg;
+}
+.add-module-button b {
+  color: var(--ink);
+  background: rgba(255, 248, 239, 0.7);
+  border-radius: 999px;
+  padding: 4px 7px;
+}
+.add-module-button span {
+  font: 400 1.05rem var(--hand);
+}
+.add-module .builder-label {
+  font: 400 1.5rem var(--display);
+  color: var(--ink);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.profile-avatar {
+  border: 0;
+  border-radius: 46% 54% 50% 50% / 8% 8% 6% 6%;
+  background:
+    radial-gradient(circle at 50% 38%, rgba(255, 255, 255, 0.75), transparent 46%),
+    var(--mint);
+  box-shadow:
+    inset 0 6px 0 rgba(74, 31, 43, 0.12),
+    inset 0 -8px 0 rgba(255, 255, 255, 0.35);
+}
+.profile-avatar::after {
+  content: "that's you";
+  color: var(--ink);
+  font: 400 1rem var(--hand);
+  rotate: -3deg;
+}
+
+/* Phone sign-up: two-up swatches so the next button stays in reach. */
+@media (max-width: 680px) {
+  .setup-preview-row {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .setup-preview-row span {
+    padding: 10px 12px 12px;
+  }
+  .crafts {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .craft {
+    min-height: 124px;
+    padding: 12px;
+  }
+  .craft-emoji {
+    width: 34px;
+    height: 34px;
+    font-size: 1rem;
+  }
+  .craft-label {
+    font-size: 1.05rem;
+  }
+  .profile-avatar::after {
+    display: none;
+  }
+}
+
+/* The @ sits inside the same soft field as the name. */
+.prefixed-input {
+  border: 2px solid rgba(74, 31, 43, 0.14);
+  border-radius: 14px;
+  background: #fffaf2;
+  overflow: hidden;
+}
+.prefixed-input:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent), transparent 78%);
+}
+.prefixed-input input,
+.prefixed-input input:focus {
+  border: 0;
+  box-shadow: none;
+  outline: 0;
+  background: transparent;
+}
+.prefixed-input b {
+  font: 400 1.2rem var(--display);
+}
