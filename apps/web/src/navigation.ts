@@ -29,18 +29,12 @@ export function withTransition(update: () => void, kind: TransitionKind = "fade"
   playTransition(kind);
   // Crumpling and unfolding get fold lines, laid over the page for the length
   // of the transition only. They are added inside the update so they are never
-  // painted on the live page, and lifted just before the last pose.
+  // painted on the live page, and they fade on their own clock (motion.css).
   const creases = kind === "crumple" || kind === "unfold" ? creaseOverlay() : null;
   const transition = document.startViewTransition(() => {
     apply();
     if (creases) document.body.appendChild(creases);
   });
-  if (creases) {
-    void transition.ready.then(
-      () => window.setTimeout(() => creases.remove(), kind === "crumple" ? 690 : 600),
-      () => creases.remove(),
-    );
-  }
   void transition.finished.finally(() => {
     creases?.remove();
     if (token === pending) delete root.dataset.transition;
