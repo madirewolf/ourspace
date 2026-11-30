@@ -159,6 +159,50 @@ function reshuffle(target: EventTarget | null): (() => void) | null {
   };
 }
 
+/**
+ * The one celebration in the app: when someone finishes making their space,
+ * cut paper falls once across the screen. It marks something they just did;
+ * it never returns on its own.
+ */
+const CONFETTI = ["#ff5c8a", "#ffd36e", "#7fd1b9", "#a58cff", "#fff8ef", "#ff8a5c"];
+
+export function paperConfetti() {
+  const layer = document.createElement("div");
+  layer.className = "paper-confetti";
+  layer.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < 46; i++) {
+    const scrap = document.createElement("i");
+    const size = 8 + Math.random() * 14;
+    scrap.style.left = `${Math.random() * 100}%`;
+    scrap.style.width = `${size}px`;
+    scrap.style.height = `${size * (0.5 + Math.random() * 0.8)}px`;
+    scrap.style.background = CONFETTI[i % CONFETTI.length] ?? "#ff5c8a";
+    layer.appendChild(scrap);
+    const drift = (Math.random() - 0.5) * 240;
+    const spin = (Math.random() - 0.5) * 900;
+    scrap.animate(
+      [
+        { transform: "translate(0, -8vh) rotate(0deg)", opacity: 1 },
+        {
+          transform: `translate(${drift * 0.6}px, 60vh) rotate(${spin * 0.6}deg)`,
+          opacity: 1,
+          offset: 0.7,
+        },
+        { transform: `translate(${drift}px, 108vh) rotate(${spin}deg)`, opacity: 0.9 },
+      ],
+      {
+        duration: 1500 + Math.random() * 1300,
+        delay: Math.random() * 500,
+        easing: "steps(14, end)",
+        fill: "both",
+      },
+    );
+  }
+  document.body.appendChild(layer);
+  play("hello");
+  window.setTimeout(() => layer.remove(), 3500);
+}
+
 /** A thread sewn down the edge of the page as you scroll: one stitch at a time. */
 function scrollThread(): HTMLElement {
   const thread = document.createElement("div");
@@ -234,7 +278,15 @@ export function installFeel(): () => void {
     root.dataset.scene = isRoom(useApp.getState().screen) ? "room" : "page";
   };
   markScene();
-  const unsubscribe = useApp.subscribe(markScene);
+  // Only a space someone just made in sign-up gets the paper: signing back in
+  // or loading a saved space changes the profile too, with no sign-up on screen.
+  const unsubscribe = useApp.subscribe((state, previous) => {
+    markScene();
+    const making = document.querySelector(".onboarding") !== null;
+    if (making && !previous.profile && state.profile && !reduce.matches) {
+      window.setTimeout(paperConfetti, 380);
+    }
+  });
 
   // A page change wipes the slate: no print outlives the page it was made on.
   const wipe = new MutationObserver(() => {

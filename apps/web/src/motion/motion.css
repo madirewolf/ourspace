@@ -1064,6 +1064,29 @@ html .clay-stamp.clay-stamp {
   rotate: -3deg;
 }
 
+/* Cut paper falls once when someone finishes making their space (feel.ts). */
+.paper-confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 9996;
+  overflow: hidden;
+  pointer-events: none;
+}
+.paper-confetti i {
+  position: absolute;
+  top: 0;
+  clip-path: polygon(8% 0, 100% 14%, 86% 100%, 0 82%);
+  box-shadow: inset -2px -2px 0 rgba(74, 31, 43, 0.12);
+}
+
+/* Walkable rooms can be dragged: the cursor says so. */
+.gallery canvas {
+  cursor: grab;
+}
+.gallery canvas:active {
+  cursor: grabbing;
+}
+
 /* A paper slip shifts under your pencil when you start writing on it. */
 @media (prefers-reduced-motion: no-preference) {
   input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):focus,
