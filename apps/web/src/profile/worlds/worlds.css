@@ -1,0 +1,159 @@
+/* Profile worlds: the shared bits every non-room world uses. */
+
+.world-scene {
+  position: absolute;
+  inset: 0;
+}
+.planet-scene {
+  touch-action: pan-y;
+  cursor: grab;
+}
+.planet-scene:active {
+  cursor: grabbing;
+}
+
+/* The owner talking: a torn paper speech bubble. */
+.world-bubble {
+  position: relative;
+  max-width: 220px;
+  padding: 8px 12px 9px;
+  background: var(--paper) var(--paper-tex);
+  border: 1.5px solid var(--ink);
+  border-radius: 14px 16px 14px 4px;
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--room-accent, #8f6cf0), transparent 55%);
+  color: var(--ink);
+  font: 1rem/1.2 var(--hand);
+  text-align: center;
+  white-space: normal;
+  width: max-content;
+  animation: world-bubble-in 420ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.world-bubble::after {
+  content: "";
+  position: absolute;
+  left: 18px;
+  bottom: -8px;
+  width: 12px;
+  height: 12px;
+  background: var(--paper);
+  border-right: 1.5px solid var(--ink);
+  border-bottom: 1.5px solid var(--ink);
+  transform: rotate(45deg) skew(8deg, 8deg);
+}
+@keyframes world-bubble-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.85) rotate(-3deg);
+  }
+}
+
+/* Row on / back, for the river. */
+.world-oars {
+  position: absolute;
+  z-index: 3;
+  right: max(20px, calc((100% - 1180px) / 2));
+  bottom: 76px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  background: color-mix(in srgb, var(--paper), transparent 15%);
+  border: 1px solid color-mix(in srgb, var(--ink), transparent 70%);
+  border-radius: 999px;
+  font: 700 0.62rem var(--label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.world-oars span {
+  min-width: 82px;
+  text-align: center;
+}
+.world-hint {
+  position: absolute;
+  right: max(20px, calc((100% - 1180px) / 2));
+  bottom: 76px;
+  margin: 0;
+  z-index: 2;
+  font: 1rem var(--hand);
+  color: color-mix(in srgb, var(--ink), transparent 40%);
+  pointer-events: none;
+}
+.room-hero.focusing .world-hint {
+  opacity: 0;
+}
+
+/* The picker, in edit mode. */
+.world-picker {
+  display: grid;
+  gap: 14px;
+}
+.world-picker p {
+  margin: 4px 0 0;
+}
+.world-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+}
+.world-tile {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  padding: 14px;
+  text-align: left;
+  background: var(--paper) var(--paper-tex);
+  border: 1.5px solid color-mix(in srgb, var(--ink), transparent 70%);
+  border-radius: 12px;
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    transform 160ms,
+    border-color 160ms,
+    box-shadow 160ms;
+}
+.world-tile:nth-child(odd) {
+  transform: rotate(-0.6deg);
+}
+.world-tile:nth-child(even) {
+  transform: rotate(0.7deg);
+}
+.world-tile:hover {
+  transform: translateY(-2px) rotate(0deg);
+}
+.world-tile b {
+  font-size: 1.7rem;
+  line-height: 1;
+  color: var(--accent, #8f6cf0);
+}
+.world-tile strong {
+  font: 1.1rem var(--hand);
+}
+.world-tile span {
+  font-size: 0.78rem;
+  opacity: 0.8;
+}
+.world-tile.chosen {
+  border-color: var(--accent, #8f6cf0);
+  box-shadow: 4px 4px 0 color-mix(in srgb, var(--accent, #8f6cf0), transparent 50%);
+}
+.world-tile-soon {
+  cursor: default;
+  opacity: 0.55;
+  border-style: dashed;
+}
+.world-note {
+  opacity: 0.7;
+}
+
+@media (max-width: 720px) {
+  .world-oars,
+  .world-hint {
+    right: 12px;
+    bottom: 70px;
+  }
+  .world-bubble {
+    max-width: 170px;
+    font-size: 0.9rem;
+  }
+}

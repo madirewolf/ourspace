@@ -19,6 +19,8 @@ import { useArtPalette } from "../art/useArtPalette";
 import { useBackdropPalette } from "../components/SoftBackdrop";
 import { RoomHero, useProfileView } from "./room/RoomHero";
 import { scrollToModule } from "./room/scrollToModule";
+import { WorldPicker } from "./worlds/WorldPicker";
+import { WORLD_COLUMN } from "../backend/profiles";
 import { signOut as cloudSignOut, useSession, type SyncStatus } from "../backend/session";
 
 interface AddableModule {
@@ -200,6 +202,20 @@ export function ProfilePage() {
                 className="btn small ghost"
               />
             )}
+            <button
+              type="button"
+              className="btn small ghost"
+              onClick={() =>
+                withTransition(() => {
+                  setEditing(true);
+                  requestAnimationFrame(() =>
+                    document.getElementById("world-picker")?.scrollIntoView({ block: "center" }),
+                  );
+                })
+              }
+            >
+              ◍ Change world
+            </button>
             <button type="button" className="btn small ghost" onClick={() => setView("read")}>
               ☰ Read view
             </button>
@@ -289,6 +305,18 @@ export function ProfilePage() {
               WORLD
             </span>
           </header>
+        )}
+
+        {editing && (
+          <WorldPicker
+            profile={profile}
+            onChoose={(template) => updateProfile({ world: { template } })}
+            note={
+              cloudEnabled && !WORLD_COLUMN
+                ? "For now your world is saved on this device only. Visitors still see your room until worlds go live."
+                : "You'll see it when you publish your changes."
+            }
+          />
         )}
 
         <section className="orbit-launch-card card">

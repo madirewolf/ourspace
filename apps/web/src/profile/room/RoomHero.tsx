@@ -8,10 +8,18 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { ModuleDoc, ProfileDoc } from "@ourspace/core";
+import {
+  worldTemplateOf,
+  type ModuleDoc,
+  type ProfileDoc,
+  type WorldTemplateId,
+} from "@ourspace/core";
 import type { RoomPalette } from "../../art/palette";
 import { furnish } from "./roomLayout";
 import { withTransition } from "../../navigation";
+import { WORLD_TEMPLATES } from "../worlds/registry";
+import { WORLD_SCENES } from "../worlds/scenes";
+import type { WorldSceneProps } from "../worlds/types";
 
 const ProfileRoom = lazy(() => import("./ProfileRoom").then((m) => ({ default: m.ProfileRoom })));
 
@@ -71,22 +79,26 @@ export interface RoomHeroProps {
   onRead: (module: ModuleDoc) => void;
   /** Name, about and actions, laid over the room's top-left. */
   children: ReactNode;
+  /** Show this world instead of the profile's own choice (picker previews). */
+  template?: WorldTemplateId;
 }
-
-const KIND_LABEL: Record<ModuleDoc["kind"], string> = {
-  photos: "WORKS ON THE WALL",
-  music: "ON THE RECORD PLAYER",
-  moodboard: "PINNED UP",
-  text: "ON THE DESK",
-};
 
 /**
  * The top of a profile: the person's room, full width, with their name laid
  * over it. Objects in the room are the modules; a row of chips below names
  * them for keyboards, touch and screen readers.
  */
-export function RoomHero({ profile, palette, onEnter, onRead, children }: RoomHeroProps) {
+export function RoomHero({ profile, palette, onEnter, onRead, children, template }: RoomHeroProps) {
+  const world = WORLD_TEMPLATES[template ?? worldTemplateOf(profile)];
   const { placed } = useMemo(() => furnish(profile.modules), [profile.modules]);
+  // What this world stages: the room furnishes slots; other worlds take modules in order.
+  const staged = useMemo(
+    () =>
+      world.id === "room"
+        ? placed.map((entry) => entry.module)
+        : profile.modules.slice(0, world.maxPlaces),
+    [world, placed, profile.modules],
+  );
   const [hovered, setHovered] = useState<string | null>(null);
   const [focused, setFocused] = useState<string | null>(null);
   const [active, setActive] = useState(true);
@@ -94,6 +106,13 @@ export function RoomHero({ profile, palette, onEnter, onRead, children }: RoomHe
   const reducedMotion = useReducedMotion();
   const section = useRef<HTMLElement>(null);
   const focusedModule = profile.modules.find((module) => module.id === focused) ?? null;
+  const markShown = useCallback(() => setShown(true), []);
+
+  // A new world fades in from scratch.
+  useEffect(() => {
+    setShown(false);
+    setFocused(null);
+  }, [world.id]);
 
   // Stop rendering when scrolled away: the room costs nothing while you read.
   useEffect(() => {
@@ -126,28 +145,44 @@ export function RoomHero({ profile, palette, onEnter, onRead, children }: RoomHe
   return (
     <section
       ref={section}
-      className={`room-hero${shown ? " shown" : ""}${focused ? " focusing" : ""}`}
+      className={`room-hero world-${world.id}${shown ? " shown" : ""}${focused ? " focusing" : ""}`}
       style={{
         ["--room-haze" as string]: palette.haze,
         ["--room-accent" as string]: palette.accent,
         ["--room-wall" as string]: palette.wall,
       }}
-      aria-label={`${profile.name}'s room`}
+      aria-label={`${profile.name}'s ${world.noun}`}
     >
       <div className="room-canvas">
         <Suspense fallback={null}>
-          <ProfileRoom
-            profile={profile}
-            palette={palette}
-            placed={placed}
-            hovered={hovered}
-            focused={focused}
-            onHover={setHovered}
-            onSelect={setFocused}
-            active={active}
-            reducedMotion={reducedMotion}
-            onShown={() => setShown(true)}
-          />
+          {world.id === "room" ? (
+            <ProfileRoom
+              profile={profile}
+              palette={palette}
+              placed={placed}
+              hovered={hovered}
+              focused={focused}
+              onHover={setHovered}
+              onSelect={setFocused}
+              active={active}
+              reducedMotion={reducedMotion}
+              onShown={markShown}
+            />
+          ) : (
+            <OtherWorld
+              template={world.id}
+              profile={profile}
+              palette={palette}
+              modules={staged}
+              hovered={hovered}
+              focused={focused}
+              onHover={setHovered}
+              onSelect={setFocused}
+              active={active}
+              reducedMotion={reducedMotion}
+              onShown={markShown}
+            />
+          )}
         </Suspense>
       </div>
 
@@ -162,8 +197,8 @@ export function RoomHero({ profile, palette, onEnter, onRead, children }: RoomHe
         </div>
       )}
 
-      <nav className="room-index" aria-label="Things in this room">
-        {placed.map(({ module }) => (
+      <nav className="room-index" aria-label={world.places}>
+        {staged.map((module) => (
           <button
             key={module.id}
             type="button"
@@ -179,15 +214,15 @@ export function RoomHero({ profile, palette, onEnter, onRead, children }: RoomHe
             {module.title || module.kind}
           </button>
         ))}
-        {placed.length === 0 && <span className="room-empty">This room is still moving in.</span>}
+        {staged.length === 0 && <span className="room-empty">{world.empty}</span>}
       </nav>
 
       {focusedModule && (
         <aside className="room-sheet" aria-live="polite">
           <button type="button" className="room-sheet-close" onClick={() => setFocused(null)}>
-            ← back to the room
+            ← back to the {world.noun}
           </button>
-          <span className="module-code">{KIND_LABEL[focusedModule.kind]}</span>
+          <span className="module-code">{world.sheetLabel[focusedModule.kind]}</span>
           <h2>{focusedModule.title || focusedModule.kind}</h2>
           <SheetPreview module={focusedModule} />
           <div className="room-sheet-actions">
@@ -213,6 +248,14 @@ export function RoomHero({ profile, palette, onEnter, onRead, children }: RoomHe
       )}
     </section>
   );
+}
+
+function OtherWorld({
+  template,
+  ...props
+}: WorldSceneProps & { template: Exclude<WorldTemplateId, "room"> }) {
+  const Scene = WORLD_SCENES[template];
+  return <Scene {...props} />;
 }
 
 function chipMark(module: ModuleDoc): string {

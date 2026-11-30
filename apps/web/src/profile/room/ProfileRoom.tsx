@@ -19,14 +19,8 @@ import { Prewarm } from "../../components/Prewarm";
 import { glowTexture } from "../../components/glowTexture";
 import { collageTexture, galleryColors } from "../../gallery/paperRoom";
 import { box, merge, place, unindexed } from "../../components/geometry";
-import {
-  imageTexture,
-  noteTexture,
-  pageTexture,
-  weaveTexture,
-  rugTexture,
-  signTexture,
-} from "./roomArt";
+import { noteTexture, pageTexture, weaveTexture, rugTexture, signTexture } from "./roomArt";
+import { useImageTextures } from "../worlds/useImageTextures";
 import { ROOM, overviewCamera, type Placement, type Slot, type Vec3 } from "./roomLayout";
 
 /**
@@ -372,32 +366,6 @@ function tagLine({ module }: Placement): string {
       return `${words} ${words === 1 ? "word" : "words"}`;
     }
   }
-}
-
-/** Load images as textures; disposes them when the list changes or unmounts. */
-function useImageTextures(srcs: string[], width: number, height: number) {
-  const key = srcs.join("|");
-  const [textures, setTextures] = useState<{ key: string; list: (THREE.Texture | null)[] }>({
-    key: "",
-    list: [],
-  });
-  useEffect(() => {
-    let alive = true;
-    let made: (THREE.Texture | null)[] = [];
-    const list = key ? key.split("|") : [];
-    void Promise.all(list.map((src) => imageTexture(src, width, height).catch(() => null))).then(
-      (result) => {
-        made = result;
-        if (alive) setTextures({ key, list: result });
-        else result.forEach((texture) => texture?.dispose());
-      },
-    );
-    return () => {
-      alive = false;
-      made.forEach((texture) => texture?.dispose());
-    };
-  }, [key, width, height]);
-  return textures.key === key ? textures.list : [];
 }
 
 const MATTE = "#f6f2ea";
