@@ -763,6 +763,8 @@ function RoomAvatar({
   const group = useRef<THREE.Group>(null);
   const shadow = useMemo(() => glowTexture(), []);
   const camera = useThree((state) => state.camera);
+  // Tall screens see the room from further back, so the person stands a little larger.
+  const tall = useThree((state) => state.size.width / Math.max(1, state.size.height) < 0.8);
   const lookId = hovered ?? focused;
   const lookAt = placed.find((entry) => entry.module.id === lookId)?.slot.position ?? null;
 
@@ -778,7 +780,7 @@ function RoomAvatar({
   });
 
   return (
-    <group position={AVATAR_AT}>
+    <group position={AVATAR_AT} scale={tall ? 1.45 : 1}>
       <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={3}>
         <planeGeometry args={[1.3, 1.3]} />
         <meshBasicMaterial

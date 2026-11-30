@@ -832,7 +832,8 @@ export function SoftWorld({
       <CraftCharms crafts={creator.profile.crafts} phase={phase} />
 
       {/* Their handle on a paper tag, tied on underneath. */}
-      <group position={[0.12, -RADIUS + 0.04, 0.2]}>
+      {/* On a phone the tags crowd each other, so only the chosen world wears one. */}
+      <group position={[0.12, -RADIUS + 0.04, 0.2]} visible={size >= 1 || selected || hovered}>
         <mesh position={[0, -0.16, 0]}>
           <cylinderGeometry args={[0.01, 0.01, 0.34, 4]} />
           <meshBasicMaterial color={CREAM} toneMapped={false} />

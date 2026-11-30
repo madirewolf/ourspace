@@ -1888,3 +1888,10 @@ html[data-transition="fade"]::view-transition-new(root) {
     translate: -50% 0;
   }
 }
+
+/* Phones: the sewn scroll thread reads as a stray line at this width. */
+@media (max-width: 680px) {
+  html[data-scene="page"] body .scroll-thread {
+    display: none;
+  }
+}
