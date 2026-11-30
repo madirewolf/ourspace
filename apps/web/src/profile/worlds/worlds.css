@@ -1,0 +1,382 @@
+/* Profile worlds: the shared bits every non-room world uses. */
+
+.world-scene {
+  position: absolute;
+  inset: 0;
+}
+.planet-scene {
+  touch-action: pan-y;
+  cursor: grab;
+}
+.planet-scene:active {
+  cursor: grabbing;
+}
+
+/* The owner talking: a torn paper speech bubble. */
+.world-bubble {
+  position: relative;
+  max-width: 220px;
+  padding: 8px 12px 9px;
+  background: var(--paper) var(--paper-tex);
+  border: 1.5px solid var(--ink);
+  border-radius: 14px 16px 14px 4px;
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--room-accent, #8f6cf0), transparent 55%);
+  color: var(--ink);
+  font: 1rem/1.2 var(--hand);
+  text-align: center;
+  white-space: normal;
+  width: max-content;
+  animation: world-bubble-in 420ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.world-bubble::after {
+  content: "";
+  position: absolute;
+  left: 18px;
+  bottom: -8px;
+  width: 12px;
+  height: 12px;
+  background: var(--paper);
+  border-right: 1.5px solid var(--ink);
+  border-bottom: 1.5px solid var(--ink);
+  transform: rotate(45deg) skew(8deg, 8deg);
+}
+@keyframes world-bubble-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.85) rotate(-3deg);
+  }
+}
+
+/* Row on / back, for the river. */
+.world-oars {
+  position: absolute;
+  z-index: 3;
+  right: max(20px, calc((100% - 1180px) / 2));
+  bottom: 76px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  background: color-mix(in srgb, var(--paper), transparent 15%);
+  border: 1px solid color-mix(in srgb, var(--ink), transparent 70%);
+  border-radius: 999px;
+  font: 700 0.62rem var(--label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.world-oars span {
+  min-width: 82px;
+  text-align: center;
+}
+.world-hint {
+  position: absolute;
+  right: max(20px, calc((100% - 1180px) / 2));
+  bottom: 76px;
+  margin: 0;
+  z-index: 2;
+  font: 1rem var(--hand);
+  color: color-mix(in srgb, var(--ink), transparent 40%);
+  pointer-events: none;
+}
+.room-hero.focusing .world-hint {
+  opacity: 0;
+}
+
+/* The picker, in edit mode. */
+.world-picker {
+  display: grid;
+  gap: 14px;
+}
+.world-picker p {
+  margin: 4px 0 0;
+}
+.world-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+}
+.world-tile {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  padding: 14px;
+  text-align: left;
+  background: var(--paper) var(--paper-tex);
+  border: 1.5px solid color-mix(in srgb, var(--ink), transparent 70%);
+  border-radius: 12px;
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    transform 160ms,
+    border-color 160ms,
+    box-shadow 160ms;
+}
+.world-tile:nth-child(odd) {
+  transform: rotate(-0.6deg);
+}
+.world-tile:nth-child(even) {
+  transform: rotate(0.7deg);
+}
+.world-tile:hover {
+  transform: translateY(-2px) rotate(0deg);
+}
+.world-tile b {
+  font-size: 1.7rem;
+  line-height: 1;
+  color: var(--accent, #8f6cf0);
+}
+.world-tile strong {
+  font: 1.1rem var(--hand);
+}
+.world-tile span {
+  font-size: 0.78rem;
+  opacity: 0.8;
+}
+.world-tile.chosen {
+  border-color: var(--accent, #8f6cf0);
+  box-shadow: 4px 4px 0 color-mix(in srgb, var(--accent, #8f6cf0), transparent 50%);
+}
+.world-tile-soon {
+  cursor: default;
+  opacity: 0.55;
+  border-style: dashed;
+}
+.world-note {
+  opacity: 0.7;
+}
+
+@media (max-width: 720px) {
+  .world-oars,
+  .world-hint {
+    right: 12px;
+    bottom: 70px;
+  }
+  .world-bubble {
+    max-width: 170px;
+    font-size: 0.9rem;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Full-screen worlds: the world is the page                            */
+/* ------------------------------------------------------------------ */
+
+.room-hero.immersive {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  height: 100svh;
+  height: 100dvh;
+  background: transparent;
+}
+/* The nav floats over the world, on a strip of torn paper. */
+.profile-shell:has(.room-hero.immersive) .site-nav,
+.visitor-shell:has(.room-hero.immersive) .visitor-nav {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8;
+  border-bottom: 0;
+}
+.profile-shell:has(.room-hero.immersive) .site-nav::before,
+.visitor-shell:has(.room-hero.immersive) .visitor-nav::before {
+  content: "";
+  position: absolute;
+  inset: 10px -14px;
+  z-index: -1;
+  background: var(--paper) var(--paper-tex);
+  border-radius: 6px;
+  clip-path: polygon(
+    0 8%,
+    6% 0,
+    18% 6%,
+    34% 1%,
+    52% 7%,
+    70% 0,
+    86% 6%,
+    100% 2%,
+    99% 92%,
+    88% 100%,
+    70% 94%,
+    50% 100%,
+    30% 95%,
+    12% 100%,
+    1% 94%
+  );
+  opacity: 0.92;
+}
+.beside-world > :not(.storage-banner) {
+  display: none !important;
+}
+.beside-world {
+  position: fixed;
+  top: 84px;
+  left: 16px;
+  right: 16px;
+  z-index: 9;
+  pointer-events: none;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+.beside-world .storage-banner {
+  pointer-events: auto;
+}
+
+/* Paper grain and a stitched felt frame over every world. */
+.room-hero.immersive::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background-image: var(--paper-tex);
+  mix-blend-mode: multiply;
+  opacity: 0.55;
+}
+.room-hero.immersive::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  z-index: 2;
+  pointer-events: none;
+  border: 2px dashed color-mix(in srgb, var(--paper), transparent 15%);
+  border-radius: 18px;
+  box-shadow:
+    0 0 0 8px var(--paper),
+    inset 0 0 40px rgba(74, 31, 43, 0.18);
+}
+/* Identity sits small in the corner; the full about is a place in the world. */
+.room-hero.immersive .room-identity {
+  top: 92px;
+  max-width: min(360px, calc(100% - 40px));
+}
+.room-hero.immersive .room-identity h1 {
+  font-size: clamp(2rem, 4vw, 3.2rem);
+  margin: 4px 0 8px;
+}
+.room-hero.immersive .room-identity .about,
+.room-hero.immersive .room-identity .craft-tags,
+.room-hero.immersive .room-identity .preview-crafts {
+  display: none;
+}
+.room-hero.immersive .room-swatches {
+  top: 92px;
+}
+.room-hero.immersive .room-index {
+  bottom: 22px;
+  z-index: 4;
+}
+.room-hero.immersive .room-sheet.full {
+  width: min(460px, calc(100% - 40px));
+  max-height: calc(100% - 150px);
+  top: calc(50% + 30px);
+  background: var(--paper) var(--paper-tex);
+  border: 1.5px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 6px 6px 0 color-mix(in srgb, var(--room-accent), transparent 55%);
+}
+.room-sheet-body {
+  display: grid;
+  gap: 12px;
+}
+.room-sheet-body .photo-grid {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+/* The owner's words, as a caption torn from a notebook. */
+.world-caption {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  bottom: 140px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  max-width: min(520px, calc(100% - 32px));
+  padding: 10px 16px 11px;
+  background: var(--paper) var(--paper-tex);
+  border: 1.5px solid var(--ink);
+  border-radius: 16px 18px 16px 4px;
+  box-shadow: 4px 4px 0 color-mix(in srgb, var(--room-accent, #8f6cf0), transparent 55%);
+  color: var(--ink);
+  font: 1.15rem/1.25 var(--hand);
+  pointer-events: none;
+  animation: world-caption-in 460ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.world-caption b {
+  font: 700 0.62rem var(--label);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--room-accent, #8f6cf0);
+  white-space: nowrap;
+}
+@keyframes world-caption-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px) rotate(-1.5deg) scale(0.92);
+  }
+}
+.room-hero.focusing .world-caption {
+  opacity: 0;
+}
+.room-hero.immersive .world-oars,
+.room-hero.immersive .world-hint {
+  bottom: 84px;
+  right: 50%;
+  transform: translateX(50%);
+}
+.world-about {
+  display: grid;
+  gap: 10px;
+}
+.world-about-avatar {
+  height: 180px;
+}
+.world-about p {
+  margin: 0;
+}
+.world-song {
+  display: grid;
+  gap: 12px;
+}
+.world-song audio {
+  width: 100%;
+}
+
+@media (max-width: 720px) {
+  .room-hero.immersive .room-identity {
+    top: 70px;
+  }
+  .room-hero.immersive .room-identity h1 {
+    font-size: 1.9rem;
+  }
+  .room-hero.immersive .room-swatches {
+    display: none;
+  }
+  .world-caption {
+    bottom: 132px;
+    font-size: 1rem;
+  }
+  .room-hero.immersive .world-oars,
+  .room-hero.immersive .world-hint {
+    bottom: 76px;
+  }
+  .room-hero.immersive .room-index {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    justify-content: flex-start;
+    padding: 0 16px;
+  }
+  .room-hero.immersive .room-sheet.full {
+    top: auto;
+    bottom: 72px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-height: 62%;
+    transform: none;
+  }
+}

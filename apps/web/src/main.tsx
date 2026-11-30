@@ -1,6 +1,6 @@
 ﻿import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { createRng } from "@ourspace/core";
+import { createRng, isWorldTemplateId } from "@ourspace/core";
 import { randomAvatar } from "@ourspace/avatar";
 import { App } from "./App";
 import { assembleProfile } from "./onboarding/Onboarding";
@@ -12,6 +12,7 @@ import "@fontsource/gochi-hand/latin-400.css";
 import "@fontsource-variable/nunito/wght.css";
 import "./index.css";
 import "./soft.css";
+import "./profile/worlds/worlds.css";
 import { SoftBackdrop } from "./components/SoftBackdrop";
 import { installPaperPop } from "./components/paperPop";
 import { installMotion } from "./motion";
@@ -41,6 +42,9 @@ if (params.has("demo")) {
       ),
     );
   }
+  // `&world=river` (or planet, room) previews a profile world.
+  const world = params.get("world");
+  if (isWorldTemplateId(world)) useApp.getState().updateProfile({ world: { template: world } });
   if (params.has("room")) {
     const firstPhotos = useApp.getState().profile?.modules.find((m) => m.kind === "photos");
     if (firstPhotos) {

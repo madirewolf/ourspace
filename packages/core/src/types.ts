@@ -97,4 +97,30 @@ export interface ProfileDoc {
   /** Craft ids chosen in onboarding (see archetypes.ts). */
   crafts: string[];
   modules: ModuleDoc[];
+  /** Which world the profile is shown as. Missing means the room. */
+  world?: WorldDoc;
+}
+
+/**
+ * Profile worlds ("templates"): the same profile content staged as a room, a
+ * river trip, a planet, and more later. The id picks the template; settings
+ * are that template's own knobs. A future hand-built page fits here as a
+ * template whose settings hold the person's own layout.
+ */
+export type WorldTemplateId =
+  | "room"
+  | "river"
+  | "planet"
+  | "train"
+  | "treehouse"
+  | "market"
+  | "balloon"
+  | "dive"
+  | "book"
+  | "stars";
+
+export interface WorldDoc {
+  template: WorldTemplateId;
+  /** Template-specific options, kept small and JSON-safe. */
+  settings?: Record<string, string | number | boolean>;
 }

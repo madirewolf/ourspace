@@ -212,8 +212,6 @@ void main() {
   col = mix(col, col * 0.93 + vec3(0.07), press * 0.8);
   col *= 1.0 - 0.1 * smoothstep(0.0, 0.25, md) * (1.0 - smoothstep(0.25, 0.5, md)) * uTouch;
 
-  // glitch tint on the slipped slices
-  col = mix(col, uHi, 0.25 * uGlitch * pick);
 
   // soft light and a touch of grain
   col *= 0.92 + 0.1 * (1.0 - length((frag / uRes) - vec2(0.3, 0.8)) * 0.6);

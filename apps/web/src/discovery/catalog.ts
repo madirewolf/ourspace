@@ -1,4 +1,4 @@
-import type { AvatarDoc, ProfileDoc } from "@ourspace/core";
+import type { AvatarDoc, ProfileDoc, WorldTemplateId } from "@ourspace/core";
 import { sampleArt } from "../sampleArt";
 
 export type DiscoveryRelation = "friend" | "new" | "stranger";
@@ -190,7 +190,7 @@ function avatar(
   return { version: 1, skin, hairColor, eyeColor, top, bottom, shoes, hairStyle, accessory };
 }
 
-function makeProfile(seed: CreatorSeed): ProfileDoc {
+function makeProfile(seed: CreatorSeed, world: WorldTemplateId): ProfileDoc {
   const trackId = `${seed.id}-track`;
   return {
     version: 1,
@@ -199,6 +199,7 @@ function makeProfile(seed: CreatorSeed): ProfileDoc {
     about: seed.about,
     crafts: seed.crafts,
     avatar: seed.avatar,
+    world: { template: world },
     modules: [
       {
         id: `${seed.id}-works`,
@@ -245,14 +246,17 @@ function makeProfile(seed: CreatorSeed): ProfileDoc {
   };
 }
 
-export const DISCOVERY_CREATORS: DiscoveryCreator[] = SEEDS.map((seed) => ({
+// Sample people show off the different worlds a profile can be.
+const SAMPLE_WORLDS: WorldTemplateId[] = ["room", "river", "planet", "market", "stars", "train"];
+
+export const DISCOVERY_CREATORS: DiscoveryCreator[] = SEEDS.map((seed, index) => ({
   id: seed.id,
   relation: seed.relation,
   vibe: seed.vibe,
   signal: seed.signal,
   planetColor: seed.planetColor,
   planetAccent: seed.planetAccent,
-  profile: makeProfile(seed),
+  profile: makeProfile(seed, SAMPLE_WORLDS[index % SAMPLE_WORLDS.length]),
 }));
 
 export function getDiscoveryCreator(id: string): DiscoveryCreator | undefined {
