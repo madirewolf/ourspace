@@ -128,7 +128,7 @@ export function Onboarding({
   };
   const back = () => {
     const previous = STEPS[stepIndex - 1];
-    if (previous) withTransition(() => setStep(previous));
+    if (previous) withTransition(() => setStep(previous), "back");
   };
 
   const finish = () => {
