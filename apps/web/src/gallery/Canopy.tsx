@@ -3,7 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { createRng } from "@ourspace/core";
 import { merge, place } from "../components/geometry";
-import { moonShape, netTexture, starShape } from "./paperRoom";
+import { fiberTexture, moonShape, netTexture, starShape } from "./paperRoom";
 
 const NX = 18;
 const NZ = 2;
@@ -436,5 +436,142 @@ export function Motes({ length, colors }: { length: number; colors: string[] }) 
     <instancedMesh ref={mesh} args={[geometry, undefined, MOTES]} frustumCulled={false}>
       <meshStandardMaterial roughness={1} side={THREE.DoubleSide} />
     </instancedMesh>
+  );
+}
+
+const CURTAIN_REACH = 4.1;
+
+/**
+ * The front of the room is a toy theatre: two felt curtains that draw apart
+ * in stop-motion steps as you arrive, under a scalloped pelmet. They stay
+ * gathered at the edges of the first view and fall behind as you walk in.
+ */
+export function Curtain({
+  z,
+  height,
+  color,
+  trim,
+  intro,
+}: {
+  z: number;
+  height: number;
+  color: string;
+  trim: string;
+  intro: React.MutableRefObject<number>;
+}) {
+  const fiber = useMemo(() => fiberTexture(), []);
+  const { panel, pelmet, fringe } = useMemo(() => {
+    // One panel, hung from x = 0 (its outer edge) inward along +x, in deep folds.
+    const panel = new THREE.PlaneGeometry(CURTAIN_REACH, height, 72, 6);
+    panel.translate(CURTAIN_REACH / 2, height / 2, 0);
+    const position = panel.attributes.position;
+    if (position) {
+      for (let index = 0; index < position.count; index++) {
+        const x = position.getX(index);
+        const y = position.getY(index);
+        const hang = 1 - y / height;
+        position.setZ(index, 0.11 * Math.sin(x * 11.5) + 0.04 * Math.sin(x * 29 + y * 2));
+        // The hem dips and rises with the folds.
+        if (y < 0.01) position.setY(index, 0.03 + 0.05 * Math.sin(x * 11.5 + 1));
+        position.setX(index, x + 0.03 * hang * Math.sin(y * 3 + x * 4));
+      }
+    }
+    panel.computeVertexNormals();
+    // Folds read as soft stripes: light on each ridge, shade in each valley.
+    if (position) {
+      const shade = new Float32Array(position.count * 3);
+      for (let index = 0; index < position.count; index++) {
+        const ridge = 0.5 + 0.5 * Math.sin(position.getX(index) * 11.5);
+        shade.fill(0.66 + 0.34 * ridge, index * 3, index * 3 + 3);
+      }
+      panel.setAttribute("color", new THREE.BufferAttribute(shade, 3));
+    }
+    const scallops = (width: number, drop: number, count: number, lift: number) => {
+      const shape = new THREE.Shape();
+      shape.moveTo(-width / 2, lift);
+      shape.lineTo(-width / 2, 0);
+      const step = width / count;
+      for (let index = 0; index < count; index++) {
+        const x0 = -width / 2 + index * step;
+        shape.quadraticCurveTo(x0 + step / 2, -drop * 2, x0 + step, 0);
+      }
+      shape.lineTo(width / 2, lift);
+      shape.closePath();
+      return new THREE.ShapeGeometry(shape, 8);
+    };
+    return {
+      panel,
+      pelmet: scallops(CURTAIN_REACH * 2 + 0.6, 0.13, 17, 1.1),
+      fringe: scallops(CURTAIN_REACH * 2 + 0.6, 0.13, 17, 1.1),
+    };
+  }, [height]);
+  useEffect(
+    () => () => {
+      panel.dispose();
+      pelmet.dispose();
+      fringe.dispose();
+      fiber.dispose();
+    },
+    [panel, pelmet, fringe, fiber],
+  );
+  const left = useRef<THREE.Group>(null);
+  const right = useRef<THREE.Group>(null);
+  const tick = useRef(-1);
+  useFrame(({ clock, camera, size }) => {
+    const now = Math.floor(clock.elapsedTime * 12);
+    if (now === tick.current) return;
+    tick.current = now;
+    // Gathered just inside the edge of what the entrance view can see.
+    const fov = (camera as THREE.PerspectiveCamera).fov;
+    const tall = size.width / size.height < 0.8;
+    const seen =
+      (tall ? 4.0 : 3.2) * Math.tan(THREE.MathUtils.degToRad(fov / 2)) * (size.width / size.height);
+    const inner = THREE.MathUtils.clamp(seen * 0.88, 0.85, 3.2);
+    const open = (CURTAIN_REACH - inner) / CURTAIN_REACH;
+    const t = Math.min(1, Math.max(0, (intro.current - 0.05) / 0.9));
+    const drawn = Math.round((1 - (1 - t) ** 3) * 7) / 7;
+    const width = 1 + (open - 1) * drawn;
+    const sway = 0.012 * Math.sin(now * 0.21);
+    if (left.current) {
+      left.current.scale.x = width;
+      left.current.rotation.z = sway;
+    }
+    if (right.current) {
+      right.current.scale.x = -width;
+      right.current.rotation.z = -sway;
+    }
+  });
+  const none = () => null;
+  return (
+    <group position={[0, 0, z]}>
+      <group ref={left} position={[-CURTAIN_REACH, 0, 0]}>
+        <mesh geometry={panel} raycast={none}>
+          <meshStandardMaterial
+            color={color}
+            map={fiber}
+            vertexColors
+            roughness={1}
+            side={THREE.DoubleSide}
+          />
+        </mesh>
+      </group>
+      <group ref={right} position={[CURTAIN_REACH, 0, 0]} scale={[-1, 1, 1]}>
+        <mesh geometry={panel} raycast={none}>
+          <meshStandardMaterial
+            color={color}
+            map={fiber}
+            vertexColors
+            roughness={1}
+            side={THREE.DoubleSide}
+          />
+        </mesh>
+      </group>
+      <mesh geometry={fringe} position={[0, height - 0.74, 0.14]} raycast={none}>
+        <meshStandardMaterial color="#fffaf0" map={fiber} roughness={1} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh geometry={pelmet} position={[0, height - 0.66, 0.16]} raycast={none}>
+        <meshStandardMaterial color={trim} map={fiber} roughness={1} side={THREE.DoubleSide} />
+      </mesh>
+    </group>
   );
 }

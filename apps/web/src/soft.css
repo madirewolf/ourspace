@@ -1832,3 +1832,12 @@ html[data-transition="fade"]::view-transition-new(root) {
     }
   }
 }
+/* Phone: the notebook margin moves in so the red line never crosses the words. */
+@media (max-width: 680px) {
+  .module-text {
+    --sheet-tex:
+      linear-gradient(90deg, transparent 20px, rgba(240, 84, 110, 0.4) 20px 22px, transparent 22px),
+      repeating-linear-gradient(0deg, transparent 0 27px, rgba(98, 150, 230, 0.28) 27px 28px);
+    padding-left: 38px !important;
+  }
+}
