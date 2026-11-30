@@ -32,7 +32,12 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: android-actions/setup-android@v3
+      # The runner ships an Android SDK; add the platform this app compiles against.
+      - name: Android SDK packages
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" --install "platforms;android-37" "build-tools;37.0.0" || "$SDKM" --install "platforms;android-37"
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @ourspace/web... build
       - run: pnpm --filter @ourspace/mobile sync
