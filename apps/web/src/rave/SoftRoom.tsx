@@ -44,6 +44,7 @@ export const HALF_W = 7.5;
 export const BACK_Z = -4.2;
 export const FRONT_Z = 7.6;
 export const CEIL = 5.6;
+const SHELL_FRONT = 13.5;
 const DEPTH = FRONT_Z - BACK_Z;
 const MID_Z = (FRONT_Z + BACK_Z) / 2;
 const STAGE_H = 0.45;
@@ -158,6 +159,10 @@ function Shell({
   const surfaces = useMemo(
     () => ({
       quilt: patchworkTexture(look.patches, CREAM),
+      canopy: patchworkTexture(
+        look.patches.map((color) => mix(color, "#fbf0e4", 0.6)),
+        "#e8cfc0",
+      ),
       floor: feltTexture(look.floor, "floor"),
       posters: posterAtlas(title, handle),
       skirt: skirtTexture(look.stage, CREAM),
@@ -168,17 +173,17 @@ function Shell({
   useEffect(() => () => disposeAll(surfaces), [surfaces]);
 
   const geometry = useMemo(() => {
+    // The shell runs on past the dance floor, so a camera standing well back
+    // (a phone's) still has walls, floor and ceiling around it.
+    const depth = SHELL_FRONT - BACK_Z;
+    const mid = (SHELL_FRONT + BACK_Z) / 2;
     const walls = merge([
       tiledPlane(HALF_W * 2, CEIL, 1.6, 1.6, [0, CEIL / 2, BACK_Z]),
-      tiledPlane(DEPTH, CEIL, 1.6, 1.6, [-HALF_W, CEIL / 2, MID_Z], [0, Math.PI / 2, 0]),
-      tiledPlane(DEPTH, CEIL, 1.6, 1.6, [HALF_W, CEIL / 2, MID_Z], [0, -Math.PI / 2, 0]),
+      tiledPlane(depth, CEIL, 1.6, 1.6, [-HALF_W, CEIL / 2, mid], [0, Math.PI / 2, 0]),
+      tiledPlane(depth, CEIL, 1.6, 1.6, [HALF_W, CEIL / 2, mid], [0, -Math.PI / 2, 0]),
     ]);
-    const floor = tiledPlane(HALF_W * 2, DEPTH, 2, 2, [0, 0, MID_Z], [-Math.PI / 2, 0, 0]);
-    const ceiling = place(
-      new THREE.PlaneGeometry(HALF_W * 2, DEPTH),
-      [0, CEIL, MID_Z],
-      [Math.PI / 2, 0, 0],
-    );
+    const floor = tiledPlane(HALF_W * 2, depth, 2, 2, [0, 0, mid], [-Math.PI / 2, 0, 0]);
+    const ceiling = tiledPlane(HALF_W * 2, depth, 3.2, 3.2, [0, CEIL, mid], [Math.PI / 2, 0, 0]);
 
     // Clay: skirting, the dowel rail the lamps hang from, curtain rods, mat edge.
     const clay: THREE.BufferGeometry[] = [
@@ -264,7 +269,7 @@ function Shell({
         <meshLambertMaterial map={surfaces.floor} />
       </mesh>
       <mesh geometry={geometry.ceiling}>
-        <meshBasicMaterial color={mix("#f6e6d8", look.felt[0] ?? CREAM, 0.12)} toneMapped={false} />
+        <meshBasicMaterial map={surfaces.canopy} toneMapped={false} />
       </mesh>
       <mesh geometry={geometry.clay}>
         <meshStandardMaterial color={look.clay} roughness={0.9} />
@@ -1093,6 +1098,8 @@ function Valances({ look }: { look: Look }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [feltKey]);
   useEffect(() => () => layers.forEach((layer) => layer.geometry.dispose()), [layers]);
+  // A phone stands further back, where the nearer sheets would hang across the view.
+  const tall = useThree((state) => state.size.width < state.size.height);
   const groups = useRef<Array<THREE.Mesh | null>>([]);
   useStep(() => {
     groups.current.forEach((mesh, index) => {
@@ -1108,6 +1115,7 @@ function Valances({ look }: { look: Look }) {
     <>
       {layers.map((layer, index) => (
         <mesh
+          visible={!tall || layer.z < 2}
           key={index}
           geometry={layer.geometry}
           position={[0, CEIL - 0.02, layer.z]}
