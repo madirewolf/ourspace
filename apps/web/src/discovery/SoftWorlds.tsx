@@ -8,6 +8,7 @@ import { imageTexture } from "../profile/room/roomArt";
 import type { DiscoveryCreator } from "./catalog";
 import { hash, worldKind, type WorldKind } from "./worlds";
 import {
+  charmTexture,
   cloudTexture,
   crossTexture,
   crumpleTexture,
@@ -103,6 +104,53 @@ export function PaperSky() {
 const CLOUD_COUNT = 13;
 
 /**
+ * One cloud in one draw call: a tinted back sheet, the cream front sheet and
+ * the thread it hangs from, told apart by vertex colour. The thread samples a
+ * solid spot in the middle of the cloud picture.
+ */
+function cloudGeometry(width: number, tint: string): THREE.BufferGeometry {
+  const height = width / 2;
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const colors: number[] = [];
+  const indices: number[] = [];
+  const quad = (
+    cx: number,
+    cy: number,
+    z: number,
+    w: number,
+    h: number,
+    color: THREE.Color,
+    solid: boolean,
+  ) => {
+    const start = positions.length / 3;
+    for (const [sx, sy] of [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ] as const) {
+      positions.push(cx + (sx * w) / 2, cy + (sy * h) / 2, z);
+      if (solid) uvs.push(0.5, 0.25);
+      else uvs.push((sx + 1) / 2, (sy + 1) / 2);
+      colors.push(color.r, color.g, color.b);
+    }
+    indices.push(start, start + 1, start + 2, start, start + 2, start + 3);
+  };
+  const cream = new THREE.Color(CREAM);
+  quad(0.16, -0.14, -0.12, width * 1.07, height * 1.07, new THREE.Color(tint), false);
+  quad(0, 0, 0, width, height, cream, false);
+  quad(0, 7 + height * 0.3, -0.05, 0.028, 14, cream, true);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+/**
  * Card clouds on threads, two sheets deep. They hang all along the fall as
  * well as behind the worlds, so the leap passes real things on the way down.
  */
@@ -121,6 +169,7 @@ export function PaperClouds() {
       return {
         // The first few sit behind the worlds; the rest line the way down.
         position,
+        geometry: cloudGeometry(width, CLAY[index % CLAY.length]!),
         width,
         variant: index % 4,
         tint: CLAY[index % CLAY.length]!,
@@ -128,6 +177,7 @@ export function PaperClouds() {
       };
     });
   }, []);
+  useEffect(() => () => clouds.forEach((cloud) => cloud.geometry.dispose()), [clouds]);
   const tick = useRef(-1);
   useFrame(({ clock }) => {
     const now = REDUCED ? 0 : Math.floor(clock.elapsedTime * 6);
@@ -144,32 +194,15 @@ export function PaperClouds() {
   return (
     <group ref={group}>
       {clouds.map((cloud, index) => (
-        <group key={index} position={cloud.position}>
-          <mesh position={[0.16, -0.14, -0.12]} scale={1.07}>
-            <planeGeometry args={[cloud.width, cloud.width / 2]} />
-            <meshStandardMaterial
-              map={cloudTexture(cloud.variant)}
-              color={cloud.tint}
-              alphaTest={0.5}
-              roughness={1}
-              side={THREE.DoubleSide}
-            />
-          </mesh>
-          <mesh>
-            <planeGeometry args={[cloud.width, cloud.width / 2]} />
-            <meshStandardMaterial
-              map={cloudTexture(cloud.variant)}
-              color={CREAM}
-              alphaTest={0.5}
-              roughness={1}
-              side={THREE.DoubleSide}
-            />
-          </mesh>
-          <mesh position={[0, 7 + cloud.width * 0.16, -0.05]}>
-            <cylinderGeometry args={[0.012, 0.012, 14, 4]} />
-            <meshBasicMaterial color={CREAM} toneMapped={false} />
-          </mesh>
-        </group>
+        <mesh key={index} position={cloud.position} geometry={cloud.geometry}>
+          <meshStandardMaterial
+            map={cloudTexture(cloud.variant)}
+            vertexColors
+            alphaTest={0.5}
+            roughness={1}
+            side={THREE.DoubleSide}
+          />
+        </mesh>
       ))}
     </group>
   );
@@ -605,6 +638,44 @@ function StitchedRing({ accent, selected }: { accent: string; selected: boolean 
   );
 }
 
+/**
+ * What a person makes, as felt charms dangling off the side of their world:
+ * a note for music, a camera for photography. Up to three.
+ */
+function CraftCharms({ crafts, phase }: { crafts: readonly string[]; phase: number }) {
+  const group = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    const time = stepped(clock.elapsedTime);
+    group.current?.children.forEach((charm, index) => {
+      charm.rotation.z = Math.sin(time * 1.6 + phase + index * 1.9) * 0.16;
+      charm.rotation.y = Math.sin(time * 0.8 + phase * 2 + index) * 0.5;
+    });
+  });
+  return (
+    <group ref={group}>
+      {crafts.slice(0, 3).map((craft, index) => {
+        const x = -0.4 - index * 0.4;
+        const top = -Math.sqrt(Math.max(0, RADIUS * RADIUS - x * x)) + 0.06;
+        return (
+          <group key={craft} position={[x, top, 0.14]}>
+            {/* The picture is twice as tall as wide: thread above, charm below. */}
+            <mesh position={[0, -0.46 - (index % 2) * 0.06, 0]}>
+              <planeGeometry args={[0.46, 0.92]} />
+              <meshBasicMaterial
+                map={charmTexture(craft)}
+                transparent
+                alphaTest={0.4}
+                side={THREE.DoubleSide}
+                toneMapped={false}
+              />
+            </mesh>
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
 /** The first picture a person has put up: it flies from their world. */
 function firstWork(creator: DiscoveryCreator): string | null {
   for (const module of creator.profile.modules) {
@@ -758,8 +829,10 @@ export function SoftWorld({
         </group>
       </group>
 
+      <CraftCharms crafts={creator.profile.crafts} phase={phase} />
+
       {/* Their handle on a paper tag, tied on underneath. */}
-      <group position={[-0.1, -RADIUS + 0.04, 0.2]}>
+      <group position={[0.12, -RADIUS + 0.04, 0.2]}>
         <mesh position={[0, -0.16, 0]}>
           <cylinderGeometry args={[0.01, 0.01, 0.34, 4]} />
           <meshBasicMaterial color={CREAM} toneMapped={false} />
