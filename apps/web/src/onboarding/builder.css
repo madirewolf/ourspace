@@ -333,3 +333,8 @@
 .onboarding-card:has(.clay-builder) {
   overflow: clip;
 }
+
+/* On the profile the workshop card is a grid item; let it shrink to the phone. */
+.builder-card:has(.clay-builder) {
+  min-width: 0;
+}

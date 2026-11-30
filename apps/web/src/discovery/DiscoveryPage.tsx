@@ -280,6 +280,8 @@ function FlightScene({
   const planetField = useRef<THREE.Group>(null);
   const selectionLight = useRef<THREE.PointLight>(null);
   const gait = useRef<AvatarGait>({ phase: 0, amount: 0 });
+  const drift = useRef({ want: 0, now: 0 });
+  const canvas = useThree((state) => state.gl.domElement);
   const flightTime = useRef<number | null>(null);
   const avatarFade = useRef(1);
   const lastPhase = useRef<FlightPhase | null>(null);
@@ -306,6 +308,36 @@ function FlightScene({
   );
   const tall = useThree((state) => state.size.width / state.size.height < 0.8);
   const selectedIndex = creators.findIndex((creator) => creator.id === selectedId);
+  // How far in the pilot may drift: up to the row before the deepest world.
+  const driftLimit = useMemo(() => {
+    let deepest = 0;
+    for (let index = 0; index < creators.length; index++) {
+      deepest = Math.min(deepest, worldPlace(index, tall)[2]);
+    }
+    return Math.max(3, -deepest - 11);
+  }, [creators.length, tall]);
+  useEffect(() => {
+    const nudge = (amount: number) => {
+      drift.current.want = THREE.MathUtils.clamp(drift.current.want + amount, 0, driftLimit);
+    };
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      nudge(-event.deltaY * 0.006);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.target instanceof HTMLElement && /input|textarea/i.test(event.target.tagName)) {
+        return;
+      }
+      if (event.key === "ArrowUp" || event.key.toLowerCase() === "w") nudge(1.2);
+      if (event.key === "ArrowDown" || event.key.toLowerCase() === "s") nudge(-1.2);
+    };
+    canvas.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("keydown", onKey);
+    return () => {
+      canvas.removeEventListener("wheel", onWheel);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [canvas, driftLimit]);
   const accent = creators[selectedIndex]?.planetAccent ?? "#ffffff";
 
   useFrame((state, rawDelta) => {
@@ -427,8 +459,16 @@ function FlightScene({
     if (field) {
       const arrival = planetsArrived(time);
       field.visible = arrival > 0;
-      field.position.z = lerp(-26, 0, arrival);
-      field.scale.setScalar(lerp(0.55, 1, arrival));
+      // The mobile is let down on its threads, dips a little and settles.
+      field.position.y = 12 * (1 - arrival) - Math.sin(arrival * Math.PI) * arrival * 0.5;
+      // Scrolling drifts the pilot in among the worlds.
+      drift.current.now = THREE.MathUtils.damp(
+        drift.current.now,
+        Math.min(drift.current.want, driftLimit),
+        3,
+        delta,
+      );
+      field.position.z = drift.current.now * arrival;
 
       // One permanent light glides between planets: mounting a light per
       // selection would change the light count and recompile every shader.
@@ -471,7 +511,7 @@ function FlightScene({
       <Spaceship rootRef={ship} canopyLeftRef={canopyLeft} canopyRightRef={canopyRight} />
       <pointLight ref={selectionLight} intensity={0} distance={4.2} />
 
-      <group ref={planetField} visible={skipIntro} scale={skipIntro ? 1 : 0.55}>
+      <group ref={planetField} visible={skipIntro}>
         {creators.map((creator, index) => (
           <SoftWorld
             key={creator.id}
@@ -660,7 +700,7 @@ export function DiscoveryPage({ resume = false }: { resume?: boolean }) {
           </div>
           <small>
             {arrived
-              ? "arrow keys to wander · enter to visit · esc to go home"
+              ? "← → pick someone · scroll to drift closer · enter to visit · esc home"
               : "one long glide, hold tight"}
           </small>
         </header>
