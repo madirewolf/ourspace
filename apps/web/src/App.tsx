@@ -19,6 +19,9 @@ const RavePage = lazy(() => import("./rave/RavePage").then((m) => ({ default: m.
 const DiscoveryPage = lazy(() =>
   import("./discovery/DiscoveryPage").then((m) => ({ default: m.DiscoveryPage })),
 );
+const CirclesPage = lazy(() =>
+  import("./circles/CirclesPage").then((m) => ({ default: m.CirclesPage })),
+);
 const VisitorProfilePage = lazy(() =>
   import("./discovery/VisitorProfilePage").then((m) => ({ default: m.VisitorProfilePage })),
 );
@@ -124,6 +127,7 @@ function Screens() {
   if (screen.name === "gallery") return <GalleryPage moduleId={screen.moduleId} />;
   if (screen.name === "rave") return <RavePage moduleId={screen.moduleId} />;
   if (screen.name === "discovery") return <DiscoveryPage resume={screen.resume} />;
+  if (screen.name === "circles") return <CirclesPage />;
   return <ProfilePage />;
 }
 

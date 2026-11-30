@@ -98,6 +98,7 @@ export function ProfilePage() {
   const removeModule = useApp((s) => s.removeModule);
   const moveModule = useApp((s) => s.moveModule);
   const signOut = useApp((s) => s.signOut);
+  const hasCircleAnswers = useApp((s) => s.circleAnswers !== null);
   const setScreen = useNavigate();
 
   const [editing, setEditing] = useState(false);
@@ -312,6 +313,20 @@ export function ProfilePage() {
             Launch into orbit ↗
           </button>
           <small className="launch-orbit-hint">one long flight, no waiting rooms</small>
+        </section>
+
+        <section className="circles-invite card">
+          <div>
+            <span className="module-code">CIRCLES // MEET PEOPLE NEAR YOU</span>
+            <h2>{hasCircleAnswers ? "Your circle is waiting." : "Find a small circle nearby."}</h2>
+            <p>
+              Six quick questions, then a few people close to you who like the same things, a time
+              you're all free and a first thing to do together.
+            </p>
+          </div>
+          <button type="button" className="btn primary" onClick={() => goTo({ name: "circles" })}>
+            {hasCircleAnswers ? "See my circle" : "Find my circle"} →
+          </button>
         </section>
 
         {favorite && (
