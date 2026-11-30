@@ -71,3 +71,42 @@ export function renderThumb(doc: AvatarDoc, frame: ThumbFrame): string | null {
   dispose();
   return url;
 }
+
+interface Job {
+  doc: AvatarDoc;
+  frame: ThumbFrame;
+  done: (url: string | null) => void;
+  cancelled: boolean;
+}
+
+const queue: Job[] = [];
+let draining = false;
+
+function drain() {
+  const job = queue.shift();
+  if (!job) {
+    draining = false;
+    return;
+  }
+  if (!job.cancelled) job.done(renderThumb(job.doc, job.frame));
+  // One picture, then let the page draw a frame, so the big figure beside
+  // the choices keeps moving while its thumbnails fill in.
+  requestAnimationFrame(() => window.setTimeout(drain, 0));
+}
+
+/** Ask for a thumbnail when there is a free moment. Returns a way to cancel. */
+export function requestThumb(
+  doc: AvatarDoc,
+  frame: ThumbFrame,
+  done: (url: string | null) => void,
+): () => void {
+  const job: Job = { doc, frame, done, cancelled: false };
+  queue.push(job);
+  if (!draining) {
+    draining = true;
+    requestAnimationFrame(() => window.setTimeout(drain, 0));
+  }
+  return () => {
+    job.cancelled = true;
+  };
+}
