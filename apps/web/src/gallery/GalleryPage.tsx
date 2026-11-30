@@ -9,12 +9,13 @@ import { Prewarm } from "../components/Prewarm";
 import { glowTexture } from "../components/glowTexture";
 import { merge, place, tiledPlane, tint, type Vec3 } from "../components/geometry";
 import { Bunting } from "../components/Bunting";
-import { occlusionTexture, runnerTexture } from "./roomTextures";
+import { occlusionTexture } from "./roomTextures";
 import { useNavigate } from "../navigation";
 import { useArtPalette } from "../art/useArtPalette";
 import { createRng } from "@ourspace/core";
 import {
   collageTexture,
+  feltRunnerTexture,
   feltTexture,
   fiberTexture,
   galleryColors,
@@ -23,7 +24,7 @@ import {
   tornSheet,
   type GalleryColors,
 } from "./paperRoom";
-import { Canopy, Mobiles, Scraps } from "./Canopy";
+import { Canopy, Mobiles, Motes, Scraps } from "./Canopy";
 import "./gallery.css";
 
 /**
@@ -248,7 +249,7 @@ function RoomShell({
       ),
       fiber: fiberTexture(),
       occlusion: occlusionTexture(),
-      runner: runnerTexture(colors.accent),
+      runner: feltRunnerTexture(colors),
     }),
     [colors],
   );
@@ -348,6 +349,9 @@ function RoomShell({
     const now = Math.floor(clock.elapsedTime * (rising ? 12 : 6));
     if (now === tick.current) return;
     tick.current = now;
+    // Now and then the whole wall collage jumps a hair for one frame and settles back.
+    const jolt = !rising && now % 71 === 0;
+    surfaces.collage.offset.set(jolt ? 0.006 : 0, jolt ? -0.004 : 0);
     layers.current.forEach((mesh, index) => {
       if (!mesh) return;
       const beat = rising ? now / 2 : now;
@@ -380,7 +384,7 @@ function RoomShell({
         <meshStandardMaterial map={surfaces.felt} roughness={1} />
       </mesh>
       <mesh geometry={geometry.runner}>
-        <meshStandardMaterial map={surfaces.runner} roughness={1} />
+        <meshStandardMaterial map={surfaces.runner} roughness={1} alphaTest={0.5} />
       </mesh>
       <mesh geometry={geometry.ceiling}>
         <meshBasicMaterial color={colors.ceiling} />
@@ -976,6 +980,7 @@ function Scene({
         visitor={player}
       />
       <Scraps visitor={player} moving={movingRef} colors={colors.felt} />
+      <Motes length={length} colors={colors.felt} />
       <TitleSheet colors={colors} z={-length + 0.26} />
       <TitlePlaque title={title} owner={owner} count={items.length} z={-length + 0.3} />
       <group position={[0, WALL_H - 0.55, -length + 0.34]}>
