@@ -24,7 +24,7 @@ import {
   tornSheet,
   type GalleryColors,
 } from "./paperRoom";
-import { Canopy, Mobiles, Motes, Scraps } from "./Canopy";
+import { Canopy, Curtain, Mobiles, Motes, Scraps } from "./Canopy";
 import "./gallery.css";
 
 /**
@@ -541,6 +541,7 @@ function Hang({
   onPick: (index: number) => void;
 }) {
   // Each cloth unrolls from its rod as the room opens, nearest work first.
+  const [hovered, setHovered] = useState<number | null>(null);
   const rolls = useRef<(THREE.Group | null)[]>([]);
   const unrolled = useRef(false);
   useFrame(() => {
@@ -738,9 +739,11 @@ function Hang({
             }}
             onPointerOver={() => {
               document.body.style.cursor = "pointer";
+              setHovered(index);
             }}
             onPointerOut={() => {
               document.body.style.cursor = "";
+              setHovered((current) => (current === index ? null : current));
             }}
           >
             <group
@@ -755,7 +758,7 @@ function Hang({
                 h={clothSize(textures[index]).h}
                 texture={textures[index] ?? placeholder}
                 phase={index * 1.7}
-                sway={near === index ? 1.5 : 0.6}
+                sway={hovered === index ? 2.2 : near === index ? 1.5 : 0.6}
               />
             </group>
           </group>
@@ -1013,6 +1016,13 @@ function Scene({
       />
       <Scraps visitor={player} moving={movingRef} colors={colors.felt} />
       <Motes length={length} colors={colors.felt} />
+      <Curtain
+        z={ROOM_FRONT + 0.1}
+        height={WALL_H + 0.1}
+        color={mix(colors.felt[0] ?? colors.accent, colors.deep, 0.22)}
+        trim={colors.felt[1] ?? colors.accent}
+        intro={intro}
+      />
       <TitleSheet colors={colors} z={-length + 0.26} />
       <TitlePlaque title={title} owner={owner} count={items.length} z={-length + 0.3} />
       <group position={[0, WALL_H - 0.38, -length + 0.34]}>
