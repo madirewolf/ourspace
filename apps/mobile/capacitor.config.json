@@ -1,0 +1,16 @@
+{
+  "appId": "app.ourspace.android",
+  "appName": "ourspace",
+  "webDir": "../web/dist",
+  "backgroundColor": "#fff8ef",
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": true
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native",
+      "style": "LIGHT"
+    }
+  }
+}

@@ -87,3 +87,16 @@ describe("usernames", () => {
     expect(usernameProblem("sam_ellery")).toBeNull();
   });
 });
+
+describe("parseSignInLink", () => {
+  it("reads the one-time token and its kind from a pasted email link", async () => {
+    const { parseSignInLink } = await import("../src/backend/signInLink");
+    const link =
+      "https://sqbgvokxizyhbbizegil.supabase.co/auth/v1/verify?token=abc123&type=magiclink&redirect_to=https://ourspace-lake.vercel.app";
+    expect(parseSignInLink(link)).toEqual({ tokenHash: "abc123", type: "magiclink" });
+    expect(parseSignInLink("https://x/verify?token=t&type=weird").type).toBe("email");
+    expect(parseSignInLink("123456").tokenHash).toBeNull();
+    const wrapped = `https://www.google.com/url?q=${encodeURIComponent(link)}&sa=D`;
+    expect(parseSignInLink(wrapped)).toEqual({ tokenHash: "abc123", type: "magiclink" });
+  });
+});

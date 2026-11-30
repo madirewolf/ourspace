@@ -16,6 +16,7 @@ import "./profile/worlds/worlds.css";
 import { SoftBackdrop } from "./components/SoftBackdrop";
 import { installPaperPop } from "./components/paperPop";
 import { installMotion } from "./motion";
+import { isNativeApp } from "./native/platform";
 
 // Demo mode: `?demo=1` seeds a sample profile when none exists (handy for
 // development and screenshots); `&room=1` jumps into the first gallery.
@@ -57,6 +58,8 @@ installPaperPop();
 installMotion();
 startSession();
 startRouting();
+// Inside the Android app: back button, sign-in links (kept out of the web bundle).
+if (isNativeApp) void import("./native/shell").then((m) => m.installNativeShell());
 
 const rootElement = document.getElementById("root");
 if (!rootElement) {

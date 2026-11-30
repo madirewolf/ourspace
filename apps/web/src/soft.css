@@ -2036,3 +2036,40 @@ html[data-transition="fade"]::view-transition-new(root) {
 .discovery-preview.empty-signal p {
   margin: 0;
 }
+
+/* Touch screens: the small text links in the top strips keep their look but
+   get a finger-sized hit area (about 40px tall), and the discovery filters
+   grow a little. */
+@media (pointer: coarse) {
+  .nav-link,
+  .visitor-back,
+  .visitor-nav button {
+    padding-block: 13px;
+    margin-block: -13px;
+  }
+  body .discovery .filter-grid button {
+    min-height: 38px;
+  }
+}
+
+/* Inside the Android app: no browser-style pull glow, no long-press
+   callouts or text selection on the 3D scenes, no grey tap flash. */
+html.native-app,
+html.native-app body {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+html.native-app canvas {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Phones: the visitor's way back hugs the left edge, clear of the sound tab
+   that sits in the middle of the strip. */
+@media (max-width: 680px) {
+  .visitor-nav .visitor-back {
+    justify-self: start;
+    text-align: left;
+  }
+}

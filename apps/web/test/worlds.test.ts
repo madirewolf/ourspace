@@ -29,3 +29,13 @@ describe("discovery worlds", () => {
     expect(worldPlace(11, false)).toEqual(worldPlace(11, false));
   });
 });
+
+describe("uprightFov", () => {
+  it("keeps the lens on wide screens and widens it on tall phones, within a cap", async () => {
+    const { uprightFov } = await import("../src/profile/worlds/lens");
+    expect(uprightFov(55, 1.6, true)).toBe(55);
+    const phone = uprightFov(55, 412 / 915, true);
+    expect(phone).toBeGreaterThan(55);
+    expect(uprightFov(62, 0.4, false)).toBe(78);
+  });
+});
