@@ -63,7 +63,7 @@ export default function StarsWorld(props: WorldSceneProps) {
       stops={stops}
       light="night"
       fov={58}
-      pace={1}
+      pace={1.6}
       hostScale={0.7}
       verbs={{
         next: "next star →",

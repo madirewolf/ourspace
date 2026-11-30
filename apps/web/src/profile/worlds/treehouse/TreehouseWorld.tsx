@@ -65,7 +65,9 @@ export default function TreehouseWorld(props: WorldSceneProps) {
       className="treehouse-scene"
       stops={stops}
       fov={55}
-      pace={1.2}
+      pace={2.2}
+      orbit={[0, 0]}
+      cruise={0}
       hostScale={0.7}
       verbs={{
         next: "climb up ↑",

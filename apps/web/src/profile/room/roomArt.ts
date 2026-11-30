@@ -184,24 +184,122 @@ export function signTexture(handle: string, accent: string): THREE.CanvasTexture
 }
 
 /** Pale felt weave for the floor: tinted by the floor color. */
-export function weaveTexture(): THREE.CanvasTexture {
-  const size = 256;
+/**
+ * Textures that "boil" like stop-motion cloth: the worlds nudge each one a
+ * hair every few frames (see Boil in worlds/TourWorld.tsx).
+ */
+export const boilingTextures = new Set<THREE.Texture>();
+
+let weaveCanvas: HTMLCanvasElement | null = null;
+
+/**
+ * Hand-woven cloth, in light greys so it multiplies under any colour: plied
+ * yarn with shading across each thread, dark gaps between them, slubs, stray
+ * fibres and soft dye blotches. Painted once and shared; seamless.
+ */
+function paintWeave(): HTMLCanvasElement {
+  if (weaveCanvas) return weaveCanvas;
+  const size = 512;
   const { canvas, context } = makeCanvas(size, size);
-  const rng = createRng("room-weave");
-  context.fillStyle = "rgb(236, 236, 236)";
+  const rng = createRng("room-weave:v2");
+  context.fillStyle = "rgb(178, 174, 176)";
   context.fillRect(0, 0, size, size);
   const cell = 16;
   for (let y = 0; y < size; y += cell) {
     for (let x = 0; x < size; x += cell) {
       const over = (x / cell + y / cell) % 2 === 0;
-      const tone = Math.round(randRange(rng, 222, 250)) - (over ? 0 : 14);
-      context.fillStyle = `rgb(${tone}, ${tone}, ${tone})`;
-      if (over) context.fillRect(x + 1, y + 3, cell - 2, cell - 6);
-      else context.fillRect(x + 3, y + 1, cell - 6, cell - 2);
+      const base = randRange(rng, 226, 248) - (over ? 0 : 12);
+      // The thread: shaded across its width so it reads as round yarn.
+      const gradient = over
+        ? context.createLinearGradient(0, y + 2, 0, y + cell - 2)
+        : context.createLinearGradient(x + 2, 0, x + cell - 2, 0);
+      gradient.addColorStop(0, `rgb(${base - 22}, ${base - 24}, ${base - 22})`);
+      gradient.addColorStop(0.45, `rgb(${base}, ${base}, ${base})`);
+      gradient.addColorStop(1, `rgb(${base - 30}, ${base - 32}, ${base - 30})`);
+      context.fillStyle = gradient;
+      context.beginPath();
+      if (over) context.roundRect(x - 1, y + 2, cell + 2, cell - 4, 5);
+      else context.roundRect(x + 2, y - 1, cell - 4, cell + 2, 5);
+      context.fill();
+      // The ply: fine diagonal twists along the thread.
+      context.strokeStyle = "rgba(90, 80, 84, 0.22)";
+      context.lineWidth = 0.8;
+      for (let k = 0; k < 4; k++) {
+        context.beginPath();
+        if (over) {
+          const px = x + k * 4 + rng();
+          context.moveTo(px, y + 3);
+          context.lineTo(px + 3, y + cell - 3);
+        } else {
+          const py = y + k * 4 + rng();
+          context.moveTo(x + 3, py);
+          context.lineTo(x + cell - 3, py + 3);
+        }
+        context.stroke();
+      }
+      // A slub: a thicker, lighter knot in the yarn now and then.
+      if (rng() > 0.86) {
+        context.fillStyle = "rgba(255, 255, 255, 0.45)";
+        context.beginPath();
+        context.ellipse(
+          x + cell / 2 + (rng() - 0.5) * 6,
+          y + cell / 2 + (rng() - 0.5) * 6,
+          over ? 5 : 3,
+          over ? 3 : 5,
+          0,
+          0,
+          Math.PI * 2,
+        );
+        context.fill();
+      }
     }
   }
-  grain(context, rng, 8);
-  return finish(canvas);
+  // Soft dye blotches, wrapped at the edges so the tile stays seamless.
+  for (let index = 0; index < 18; index++) {
+    const cx = rng() * size;
+    const cy = rng() * size;
+    const r = 40 + rng() * 90;
+    const light = rng() > 0.5;
+    for (const dx of [-size, 0, size]) {
+      for (const dy of [-size, 0, size]) {
+        const blot = context.createRadialGradient(cx + dx, cy + dy, 0, cx + dx, cy + dy, r);
+        blot.addColorStop(0, light ? "rgba(255,255,255,0.12)" : "rgba(60,40,50,0.1)");
+        blot.addColorStop(1, "rgba(0,0,0,0)");
+        context.fillStyle = blot;
+        context.fillRect(cx + dx - r, cy + dy - r, r * 2, r * 2);
+      }
+    }
+  }
+  // Stray fibres: fuzz lying across the weave.
+  context.lineCap = "round";
+  for (let index = 0; index < 420; index++) {
+    const x = rng() * size;
+    const y = rng() * size;
+    const angle = rng() * Math.PI * 2;
+    const length = 3 + rng() * 9;
+    context.strokeStyle = rng() > 0.5 ? "rgba(255,255,255,0.35)" : "rgba(70,60,66,0.2)";
+    context.lineWidth = 0.6;
+    context.beginPath();
+    context.moveTo(x, y);
+    context.quadraticCurveTo(
+      x + Math.cos(angle + 0.6) * length * 0.5,
+      y + Math.sin(angle + 0.6) * length * 0.5,
+      x + Math.cos(angle) * length,
+      y + Math.sin(angle) * length,
+    );
+    context.stroke();
+  }
+  grain(context, rng, 10);
+  weaveCanvas = canvas;
+  return canvas;
+}
+
+export function weaveTexture(): THREE.CanvasTexture {
+  const texture = finish(paintWeave());
+  texture.center.set(0.5, 0.5);
+  boilingTextures.add(texture);
+  texture.addEventListener("dispose", () => boilingTextures.delete(texture));
+  return texture;
 }
 
 /** An image cover-fitted into a w×h canvas, for frames and polaroids. */

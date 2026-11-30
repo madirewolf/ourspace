@@ -231,9 +231,31 @@
   inset: 0;
   z-index: 2;
   pointer-events: none;
-  background-image: var(--paper-tex);
+  /* Paper fibres and a fine cloth weave that boil on twos, like stop motion,
+     and breathe slowly in and out. */
+  background-image:
+    var(--paper-tex), var(--speckle),
+    repeating-linear-gradient(90deg, rgba(74, 31, 43, 0.05) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.06) 0 1px, transparent 1px 4px);
   mix-blend-mode: multiply;
-  opacity: 0.55;
+  opacity: 0.6;
+  animation:
+    boil 0.36s steps(1) infinite,
+    world-breathe 7s ease-in-out infinite;
+}
+@keyframes world-breathe {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 0.68;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .room-hero.immersive::before {
+    animation: none;
+  }
 }
 .room-hero.immersive::after {
   content: "";
@@ -245,7 +267,8 @@
   border-radius: 18px;
   box-shadow:
     0 0 0 8px var(--paper),
-    inset 0 0 40px rgba(74, 31, 43, 0.18);
+    inset 0 0 40px rgba(74, 31, 43, 0.18),
+    inset 0 0 160px rgba(40, 18, 30, 0.22);
 }
 /* Identity sits small in the corner; the full about is a place in the world. */
 .room-hero.immersive .room-identity {

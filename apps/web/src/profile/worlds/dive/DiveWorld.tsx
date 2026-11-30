@@ -66,7 +66,7 @@ export default function DiveWorld(props: WorldSceneProps) {
       stops={stops}
       light="under"
       fov={60}
-      pace={1}
+      pace={1.6}
       hostScale={0.7}
       verbs={{
         next: "dive deeper ↓",

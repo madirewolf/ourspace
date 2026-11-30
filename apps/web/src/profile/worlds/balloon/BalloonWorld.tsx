@@ -53,7 +53,7 @@ export default function BalloonWorld(props: WorldSceneProps) {
       className="balloon-scene"
       stops={stops}
       fov={60}
-      pace={0.9}
+      pace={1.4}
       verbs={{
         next: "drift on →",
         back: "← back",
