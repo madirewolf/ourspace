@@ -19,6 +19,7 @@ import { useBackdropPalette } from "../components/SoftBackdrop";
 import { isImmersive, RoomHero, useProfileView } from "../profile/room/RoomHero";
 import type { WorldExtra } from "../profile/worlds/places";
 import { scrollToModule } from "../profile/room/scrollToModule";
+import { SpaceReels } from "../reels/SpaceReels";
 
 function favoriteTrack(modules: ModuleDoc[]): { track: TrackItem; module: MusicModule } | null {
   for (const module of modules) {
@@ -390,6 +391,8 @@ export function VisitorProfilePage({ username }: { username: string }) {
             {moduleBody(module)}
           </section>
         ))}
+
+        <SpaceReels username={profile.username} />
 
         <footer className="visitor-footer">
           <button type="button" onClick={leave}>

@@ -10,6 +10,7 @@ import type {
   PhotoItem,
   ProfileDoc,
 } from "@ourspace/core";
+import { DEFAULT_ROUND_SIZE } from "@ourspace/core";
 import { replaceSrcs } from "./backend/mediaRefs";
 
 export type Screen =
@@ -22,6 +23,23 @@ export type Screen =
   | { name: "visitorGallery"; username: string; moduleId: string }
   | { name: "visitorRave"; username: string; moduleId: string }
   | { name: "reels"; topic?: string };
+
+/** A saved video: enough to show it again without asking the server. */
+export interface SavedReel {
+  id: string;
+  ownerId: string | null;
+  username: string;
+  name: string;
+  topic: string;
+  title: string;
+  note: string;
+  src: string;
+  path: string;
+  youtubeId: string | null;
+  credit: string;
+  durationSeconds: number | null;
+  createdAt: string;
+}
 
 export type DiscoveryMode = "all" | "friends" | "similar" | "opposite" | "random" | "new";
 
@@ -140,6 +158,12 @@ interface AppState {
   /** Reel topics this viewer chose to keep as tabs, in their order. */
   reelTabs: string[];
   setReelTab: (topic: string, kept: boolean) => void;
+  /** Videos this viewer saved. Kept on this device for now. */
+  savedReels: SavedReel[];
+  setReelSaved: (reel: SavedReel, saved: boolean) => void;
+  /** How many videos the viewer wants per round on Watch. */
+  reelRound: number;
+  setReelRound: (size: number) => void;
   setFollowing: (username: string, following: boolean) => void;
   /** Friend-matching taps. Kept on this device for now (see circles/README). */
   circleAnswers: CircleAnswers | null;
@@ -186,6 +210,14 @@ export const useApp = create<AppState>()(
         randomSeed: 0,
       },
       orbit: DEFAULT_ORBIT,
+      savedReels: [],
+      setReelSaved: (reel, saved) =>
+        set((s) => {
+          const without = s.savedReels.filter((r) => r.id !== reel.id);
+          return { savedReels: saved ? [reel, ...without] : without };
+        }),
+      reelRound: DEFAULT_ROUND_SIZE,
+      setReelRound: (reelRound) => set({ reelRound }),
       reelTabs: [],
       setReelTab: (topic, kept) =>
         set((s) => {
@@ -317,6 +349,9 @@ export const useApp = create<AppState>()(
         signedOut: s.signedOut,
         orbit: s.orbit,
         reelTabs: s.reelTabs,
+        // Session blob videos can't be replayed after a reload, so don't keep them.
+        savedReels: s.savedReels.filter((r) => !r.src.startsWith("blob:")),
+        reelRound: s.reelRound,
         ownerId: s.ownerId,
         circleAnswers: s.circleAnswers,
         circleVotes: s.circleVotes,

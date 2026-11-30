@@ -396,3 +396,81 @@ iframe.reel-video {
   border-style: solid;
   background: var(--mint);
 }
+
+/* ------------------------------------------------ watch: rounds, saves, why */
+.reel-round {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 auto 18px;
+  max-width: 560px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+.reel-round button {
+  min-width: 38px;
+  padding: 5px 10px;
+  border: 2px dashed var(--stitch);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.reel-round button[aria-pressed="true"] {
+  border-style: solid;
+  background: var(--butter);
+  box-shadow: 0 3px 0 var(--clay-shadow);
+}
+.reel-save {
+  border: 2px dashed var(--stitch);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  padding: 3px 10px;
+}
+.reel-save.saved {
+  border-style: solid;
+  background: var(--butter);
+}
+.reel-why {
+  margin-top: 10px;
+  font-size: 0.82rem;
+}
+.reel-why summary {
+  cursor: pointer;
+  font-weight: 700;
+  opacity: 0.75;
+  width: fit-content;
+}
+.reel-why ul {
+  margin: 8px 0 6px;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
+.reel-why p {
+  margin: 0;
+  opacity: 0.7;
+}
+.reel-mix-head {
+  max-width: 560px;
+  margin: 0 auto 14px;
+  color: var(--ink);
+}
+.reel-mix-head p {
+  margin-top: 6px;
+  opacity: 0.8;
+  line-height: 1.45;
+}
+.space-reels .reel-feed {
+  margin-top: 14px;
+}
+.space-reels .empty-hint {
+  margin-top: 10px;
+  opacity: 0.75;
+}

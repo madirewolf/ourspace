@@ -9,8 +9,9 @@ import type { Screen } from "./store";
  *   /@username                 a person's space (yours if it is your username)
  *   /@username/room/:moduleId  their walkable photo gallery
  *   /@username/sound/:moduleId their sound room
- *   /reels                     pick a reel topic
- *   /reels/:topic              that topic's reels, newest first
+ *   /watch                     Watch: videos from your own choices
+ *   /watch/:topic              one topic, newest first (also "topics", "saved")
+ *   /reels...                  the old address for the same screens
  */
 
 const USERNAME = /^[a-z0-9_.-]{1,40}$/;
@@ -53,7 +54,7 @@ export function screenToPath(screen: Screen, ownUsername: string | null): string
     case "visitorRave":
       return `${profilePath(screen.username)}/sound/${encodeURIComponent(screen.moduleId)}`;
     case "reels":
-      return screen.topic ? `/reels/${encodeURIComponent(screen.topic)}` : "/reels";
+      return screen.topic ? `/watch/${encodeURIComponent(screen.topic)}` : "/watch";
   }
 }
 
@@ -62,7 +63,7 @@ export function pathToScreen(pathname: string, ownUsername: string | null): Scre
   const parts = pathname.split("/").filter(Boolean);
   if (parts.length === 0) return { name: "profile" };
   if (parts.length === 1 && parts[0] === "discover") return { name: "discovery" };
-  if (parts[0] === "reels") {
+  if (parts[0] === "watch" || parts[0] === "reels") {
     if (parts.length === 1) return { name: "reels" };
     const topic = parts.length === 2 ? normalizeUsername(parts[1] ?? "") : null;
     return topic ? { name: "reels", topic } : null;

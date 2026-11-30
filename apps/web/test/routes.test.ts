@@ -29,8 +29,10 @@ describe("routes", () => {
   it("maps reel topics both ways", () => {
     expect(pathToScreen("/reels", null)).toEqual({ name: "reels" });
     expect(pathToScreen("/reels/cooking", "me")).toEqual({ name: "reels", topic: "cooking" });
-    expect(screenToPath({ name: "reels", topic: "cooking" }, "me")).toBe("/reels/cooking");
-    expect(screenToPath({ name: "reels" }, null)).toBe("/reels");
+    expect(pathToScreen("/watch/saved", "me")).toEqual({ name: "reels", topic: "saved" });
+    expect(pathToScreen("/watch", null)).toEqual({ name: "reels" });
+    expect(screenToPath({ name: "reels", topic: "cooking" }, "me")).toBe("/watch/cooking");
+    expect(screenToPath({ name: "reels" }, null)).toBe("/watch");
     expect(pathToScreen("/reels/cooking/extra", null)).toBeNull();
   });
 

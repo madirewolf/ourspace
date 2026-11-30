@@ -22,6 +22,7 @@ import { isImmersive, RoomHero, useProfileView } from "./room/RoomHero";
 import type { WorldExtra } from "./worlds/places";
 import { scrollToModule } from "./room/scrollToModule";
 import { WorldPicker } from "./worlds/WorldPicker";
+import { SpaceReels } from "../reels/SpaceReels";
 import { WORLD_COLUMN } from "../backend/profiles";
 import { signOut as cloudSignOut, useSession, type SyncStatus } from "../backend/session";
 
@@ -268,7 +269,7 @@ export function ProfilePage() {
             <span /> @{profile.username} {cloudEnabled ? SYNC_LABEL[sync] : "at home"}
           </span>
           <button type="button" className="nav-link" onClick={() => goTo({ name: "reels" })}>
-            reels
+            watch
           </button>
           <button type="button" className="nav-link" onClick={logOut}>
             log out ↗
@@ -596,6 +597,8 @@ export function ProfilePage() {
             </div>
           </section>
         )}
+
+        {!editing && <SpaceReels username={profile.username} own />}
 
         <footer className="profile-footer">
           <span>ourspace, forever</span>

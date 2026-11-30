@@ -1,6 +1,7 @@
 import { REEL_LIMITS } from "@ourspace/core";
 import { supabase } from "../backend/client";
 import { makeId } from "../ids";
+import type { SavedReel } from "../store";
 
 /**
  * Where reels come from. Cloud mode reads public.reels and the "reels"
@@ -13,27 +14,7 @@ import { makeId } from "../ids";
 
 export const REELS_BUCKET = "reels";
 
-export interface Reel {
-  id: string;
-  /** Null for starter picks added by ourspace itself. */
-  ownerId: string | null;
-  /** Who shared it here; empty for starter picks. */
-  username: string;
-  name: string;
-  topic: string;
-  title: string;
-  note: string;
-  /** Hosted video URL; empty for a YouTube reel. */
-  src: string;
-  /** Storage path in cloud mode; used to remove the file. */
-  path: string;
-  /** Set when the video lives on YouTube and plays in its embed player. */
-  youtubeId: string | null;
-  /** The original creator's name, for reels shared by link. */
-  credit: string;
-  durationSeconds: number | null;
-  createdAt: string;
-}
+export type Reel = SavedReel;
 
 export interface ReelPage {
   reels: Reel[];
@@ -201,6 +182,63 @@ export async function shareReel(author: Author, draft: NewReel): Promise<Reel> {
     throw error;
   }
   return rowToReel(data);
+}
+
+/** Everything one maker has shared, newest first, for their space. */
+export async function fetchReelsByMaker(username: string, limit = 24): Promise<Reel[]> {
+  if (!supabase) {
+    return localReels
+      .filter((reel) => reel.username === username)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, limit);
+  }
+  const { data, error } = await supabase
+    .from("reels")
+    .select(COLUMNS.replace("profiles(", "profiles!inner("))
+    .eq("profiles.username", username)
+    .order("created_at", { ascending: false })
+    .limit(limit)
+    .returns<ReelRow[]>();
+  if (error) throw error;
+  return (data ?? []).map(rowToReel);
+}
+
+/**
+ * The videos Watch may choose from: recent ones in the viewer's topics and
+ * from people they follow. Asked for by those choices only; nothing about
+ * the viewer is sent or stored.
+ */
+export async function fetchWatchPool(
+  topics: readonly string[],
+  follows: readonly string[],
+): Promise<Reel[]> {
+  if (!supabase) {
+    return localReels.filter(
+      (reel) => topics.includes(reel.topic) || follows.includes(reel.username),
+    );
+  }
+  const client = supabase;
+  const byTopic = async () => {
+    if (topics.length === 0) return [];
+    // A fair share per topic, so one busy topic can't crowd out the rest.
+    const perTopic = Math.max(12, Math.floor(120 / topics.length));
+    const pages = await Promise.all(topics.map((topic) => fetchReels(topic, null, perTopic)));
+    return pages.flatMap((page) => page.reels);
+  };
+  const byFollow = async () => {
+    if (follows.length === 0) return [];
+    const { data, error } = await client
+      .from("reels")
+      .select(COLUMNS.replace("profiles(", "profiles!inner("))
+      .in("profiles.username", follows.slice(0, 100))
+      .order("created_at", { ascending: false })
+      .limit(60)
+      .returns<ReelRow[]>();
+    if (error) throw error;
+    return (data ?? []).map(rowToReel);
+  };
+  const [a, b] = await Promise.all([byTopic(), byFollow()]);
+  return [...a, ...b];
 }
 
 /** Thrown when this YouTube video is already in the topic. */
