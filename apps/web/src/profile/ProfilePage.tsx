@@ -267,7 +267,7 @@ export function ProfilePage() {
                   className="btn small ghost"
                   onClick={() => setEditingAvatar(!editingAvatar)}
                 >
-                  {editingAvatar ? "Close avatar lab" : "Edit avatar"}
+                  {editingAvatar ? "Done with avatar" : "Edit avatar"}
                 </button>
               )}
             </div>
@@ -412,8 +412,8 @@ export function ProfilePage() {
         {editing && (
           <section className="card add-module">
             <div>
-              <span className="builder-label">Install a new module</span>
-              <p>Add another room without changing who you are.</p>
+              <span className="builder-label">add something new</span>
+              <p>Another corner for your work. You can always take it down again.</p>
             </div>
             <div className="module-actions">
               {ADDABLE.map((item) => (

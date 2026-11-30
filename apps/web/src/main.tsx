@@ -14,6 +14,7 @@ import "./index.css";
 import "./soft.css";
 import { SoftBackdrop } from "./components/SoftBackdrop";
 import { installPaperPop } from "./components/paperPop";
+import { installMotion } from "./motion";
 
 // Demo mode: `?demo=1` seeds a sample profile when none exists (handy for
 // development and screenshots); `&room=1` jumps into the first gallery.
@@ -49,6 +50,7 @@ if (params.has("demo")) {
 }
 
 installPaperPop();
+installMotion();
 startSession();
 startRouting();
 

@@ -118,7 +118,7 @@ export function VisitorProfilePage({ username }: { username: string }) {
           onEnter={enterModule}
           onRead={(module) => scrollToModule(module.id)}
         >
-          <div className="profile-kicker">the world of a {creator.vibe.toLowerCase()}</div>
+          <div className="profile-kicker">the world of {/^[aeiou]/i.test(creator.vibe) ? "an" : "a"} {creator.vibe.toLowerCase()}</div>
           <h1 className="display">{profile.name}</h1>
           <div className="preview-crafts craft-tags">
             {profile.crafts.map((craft) => (
@@ -153,7 +153,7 @@ export function VisitorProfilePage({ username }: { username: string }) {
               <AvatarStage doc={profile.avatar} turntable />
             </div>
             <div className="visitor-identity">
-              <div className="profile-kicker">the world of a {creator.vibe.toLowerCase()}</div>
+              <div className="profile-kicker">the world of {/^[aeiou]/i.test(creator.vibe) ? "an" : "a"} {creator.vibe.toLowerCase()}</div>
               <h1 className="display">{profile.name}</h1>
               <div className="username">@{profile.username}</div>
               <p>{profile.about}</p>

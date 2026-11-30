@@ -112,6 +112,43 @@ async function artTexture(src: string): Promise<THREE.CanvasTexture> {
   return texture;
 }
 
+/** Drag on the room (finger or mouse) to walk: a joystick with no chrome. */
+function useDragWalk(): React.MutableRefObject<{ x: number; z: number }> {
+  const walk = useRef({ x: 0, z: 0 });
+  useEffect(() => {
+    let origin: { x: number; y: number; id: number } | null = null;
+    const down = (e: PointerEvent) => {
+      if (!(e.target instanceof HTMLCanvasElement)) return;
+      origin = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    };
+    const move = (e: PointerEvent) => {
+      if (!origin || e.pointerId !== origin.id) return;
+      const dx = (e.clientX - origin.x) / 70;
+      const dz = (e.clientY - origin.y) / 70;
+      const size = Math.hypot(dx, dz);
+      // A small dead zone, so a tap never nudges the avatar.
+      if (size < 0.15) walk.current = { x: 0, z: 0 };
+      else walk.current = { x: dx / Math.max(1, size), z: dz / Math.max(1, size) };
+    };
+    const up = (e: PointerEvent) => {
+      if (origin && e.pointerId !== origin.id) return;
+      origin = null;
+      walk.current = { x: 0, z: 0 };
+    };
+    window.addEventListener("pointerdown", down);
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    return () => {
+      window.removeEventListener("pointerdown", down);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+  }, []);
+  return walk;
+}
+
 function useKeys(): React.MutableRefObject<Set<string>> {
   const keys = useRef(new Set<string>());
   useEffect(() => {
@@ -749,6 +786,7 @@ function Scene({
   const profile = useApp((s) => s.profile);
   const camera = useThree((s) => s.camera);
   const keys = useKeys();
+  const drag = useDragWalk();
   const player = useRef<THREE.Group>(null);
   const heading = useRef(Math.PI);
   const nearRef = useRef<number | null>(null);
@@ -810,6 +848,10 @@ function Scene({
       if (k.has("s") || k.has("arrowdown")) vz += 1;
       if (k.has("a") || k.has("arrowleft")) vx -= 1;
       if (k.has("d") || k.has("arrowright")) vx += 1;
+      if (vx === 0 && vz === 0) {
+        vx = drag.current.x;
+        vz = drag.current.z;
+      }
     }
     const group = player.current;
     if (!group) return;
@@ -1175,8 +1217,8 @@ export function GalleryPage({
         </button>
         <div className="gallery-hint">
           {touch
-            ? "tap the floor to walk · tap a work to hold it"
-            : "walk with WASD, arrows or a click · click a work to hold it"}
+            ? "tap or drag to walk · tap a work to hold it"
+            : "walk with arrow keys, a click or a drag · click a work to hold it"}
           {total > items.length ? ` · showing first ${items.length} of ${total}` : ""}
         </div>
         <div
