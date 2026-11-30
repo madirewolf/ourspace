@@ -1,13 +1,16 @@
 import { flushSync } from "react-dom";
 import { useApp, type Screen } from "./store";
 import { pathToScreen, screenToPath } from "./routes";
+import { inferTransition, type TransitionKind } from "./motion/kinds";
+import { playTransition } from "./motion/sound";
+import { creaseOverlay } from "./motion/creases";
 
 /**
- * Screen changes go through the View Transitions API so nothing ever hard-cuts:
- * a soft cross-fade by default, the orbit launch when leaving for discovery.
+ * Screen changes go through the View Transitions API so nothing ever hard-cuts.
+ * The kinds are described in motion/kinds.ts and drawn in motion/motion.css.
  * Falls back to an instant change without support or with reduced motion.
  */
-export type TransitionKind = "fade" | "orbit";
+export type { TransitionKind };
 
 let pending = 0;
 
@@ -23,15 +26,26 @@ export function withTransition(update: () => void, kind: TransitionKind = "fade"
   // The attribute scopes the transition's CSS; it must be set before the old
   // frame is captured and stay until the animation ends.
   root.dataset.transition = kind;
-  const transition = document.startViewTransition(apply);
+  playTransition(kind);
+  // Crumpling and unfolding get fold lines, laid over the page for the length
+  // of the transition only. They are added inside the update so they are never
+  // painted on the live page, and they fade on their own clock (motion.css).
+  const creases = kind === "crumple" || kind === "unfold" ? creaseOverlay() : null;
+  const transition = document.startViewTransition(() => {
+    apply();
+    if (creases) document.body.appendChild(creases);
+  });
   void transition.finished.finally(() => {
+    creases?.remove();
     if (token === pending) delete root.dataset.transition;
   });
 }
 
-export function goTo(screen: Screen, kind: TransitionKind = "fade") {
+/** Leave `kind` out to let the two screens decide (see inferTransition). */
+export function goTo(screen: Screen, kind?: TransitionKind) {
   pushNext = true;
-  withTransition(() => useApp.getState().setScreen(screen), kind);
+  const chosen = kind ?? inferTransition(useApp.getState().screen, screen);
+  withTransition(() => useApp.getState().setScreen(screen), chosen);
 }
 
 /* ------------------------------------------------------------------ */
@@ -75,7 +89,8 @@ export function startRouting() {
     let screen = screenFromLocation();
     // Coming back to the orbit should not replay the launch sequence.
     if (screen.name === "discovery") screen = { name: "discovery", resume: true };
-    withTransition(() => useApp.getState().setScreen(screen));
+    const kind = inferTransition(useApp.getState().screen, screen, true);
+    withTransition(() => useApp.getState().setScreen(screen), kind);
   });
 }
 
