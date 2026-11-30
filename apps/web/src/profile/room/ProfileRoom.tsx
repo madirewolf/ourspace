@@ -860,7 +860,7 @@ function CameraRig({
           distance *
           Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) *
           aspect *
-          Math.min(0.14, (aspect - 1.15) * 0.3);
+          Math.min(0.2, (aspect - 1.15) * 0.4);
         eye.addScaledVector(scratch.right, -shift);
         target.addScaledVector(scratch.right, -shift);
       }

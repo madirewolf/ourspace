@@ -76,9 +76,14 @@ async function artTexture(src: string): Promise<THREE.CanvasTexture> {
     img.onerror = () => reject(new Error("image failed to load"));
     img.src = src;
   });
-  const W = 1024;
-  const H = 800;
-  const margin = 88;
+  // The cloth takes the work's own shape: wide works hang wide, tall ones tall.
+  const shape = THREE.MathUtils.clamp(img.width / img.height, 0.62, 1.6);
+  const imageH = Math.min(PIECE_H - 0.28, (PIECE_W - 0.32) / shape);
+  const clothW = imageH * shape + 0.32;
+  const clothH = imageH + 0.28;
+  const W = Math.round(clothW * 550);
+  const H = Math.round(clothH * 550);
+  const margin = 80;
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
@@ -110,7 +115,14 @@ async function artTexture(src: string): Promise<THREE.CanvasTexture> {
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 8;
+  texture.userData = { w: clothW, h: clothH };
   return texture;
+}
+
+/** The hung size of work `index`, in metres (the full size until it has loaded). */
+function clothSize(texture: THREE.Texture | null | undefined): { w: number; h: number } {
+  const size = texture?.userData as { w?: number; h?: number } | undefined;
+  return { w: size?.w ?? PIECE_W, h: size?.h ?? PIECE_H };
 }
 
 /** Drag on the room (finger or mouse) to walk: a joystick with no chrome. */
@@ -208,7 +220,7 @@ function TitlePlaque({
       ctx.letterSpacing = "9px";
       ctx.font = "800 30px 'Nunito Variable', Nunito, sans-serif";
       ctx.fillStyle = "rgba(42, 37, 29, 0.78)";
-      const works = `${count} ${count === 1 ? "work" : "works"}`;
+      const works = count === 0 ? "nothing hung yet" : `${count} ${count === 1 ? "work" : "works"}`;
       ctx.fillText(`${owner} · ${works}`.toUpperCase(), 512, 300, 960);
     }
     const t = new THREE.CanvasTexture(canvas);
@@ -218,7 +230,7 @@ function TitlePlaque({
   }, [title, owner, count]);
   useEffect(() => () => texture.dispose(), [texture]);
   return (
-    <mesh position={[0, 2.62, z]}>
+    <mesh position={[0, 2.34, z]}>
       <planeGeometry args={[4.6, 1.725]} />
       <meshBasicMaterial map={texture} transparent depthWrite={false} toneMapped={false} />
     </mesh>
@@ -537,8 +549,9 @@ function Hang({
       if (!group) return;
       const open = Math.max(0.04, stepped((intro.current - 0.55 - index * 0.14) / 0.55, 5));
       if (open < 1) done = false;
+      const { h } = clothSize(textures[index]);
       group.scale.y = open;
-      group.position.y = (PIECE_H / 2) * (1 - open);
+      group.position.y = (PIECE_H - h) / 2 + (h / 2) * (1 - open);
     });
     unrolled.current = done && intro.current > 0.6;
   });
@@ -578,13 +591,16 @@ function Hang({
       const parent = new THREE.Matrix4()
         .makeRotationY(slot.rotY)
         .setPosition(slot.x, ART_Y, slot.z);
+      const { w: pw, h: ph } = clothSize(textures[index]);
+      // Every rod sits at the same height; shorter works simply end higher.
       const top = PIECE_H / 2 + 0.03;
+      const cy = (PIECE_H - ph) / 2;
       // Two clay knobs on the wall carry a rod; the work hangs from it as cloth.
       for (const side of [-1, 1]) {
         knobs.push(
           place(
             new THREE.SphereGeometry(0.085, 12, 9),
-            [side * (PIECE_W / 2 + 0.12), top, 0.08],
+            [side * (pw / 2 + 0.12), top, 0.08],
             [0, 0, 0],
             parent,
           ),
@@ -592,7 +608,7 @@ function Hang({
       }
       rods.push(
         place(
-          new THREE.CylinderGeometry(0.032, 0.032, PIECE_W + 0.24, 8),
+          new THREE.CylinderGeometry(0.032, 0.032, pw + 0.24, 8),
           [0, top, 0.08],
           [0, 0, Math.PI / 2],
           parent,
@@ -607,13 +623,8 @@ function Hang({
       const big = (extra: number, z: number, color: string) =>
         tint(
           place(
-            tornSheet(
-              PIECE_W + 0.75 + extra,
-              PIECE_H + 0.7 + extra,
-              createRng(`big:${index}`),
-              0.04,
-            ),
-            [drift[0], drift[1], z],
+            tornSheet(pw + 0.75 + extra, ph + 0.7 + extra, createRng(`big:${index}`), 0.04),
+            [drift[0], drift[1] + cy, z],
             [0, 0, lean],
             parent,
           ),
@@ -622,13 +633,8 @@ function Hang({
       const small = (extra: number, z: number, color: string) =>
         tint(
           place(
-            tornSheet(
-              PIECE_W * 0.7 + extra,
-              PIECE_H * 0.62 + extra,
-              createRng(`small:${index}`),
-              0.035,
-            ),
-            [-drift[0] * 1.6 + (index % 2 ? 0.55 : -0.55), -0.62, z],
+            tornSheet(pw * 0.7 + extra, ph * 0.62 + extra, createRng(`small:${index}`), 0.035),
+            [-drift[0] * 1.6 + (index % 2 ? 0.55 : -0.55), cy - ph * 0.42, z],
             [0, 0, -lean * 2.2],
             parent,
           ),
@@ -642,8 +648,8 @@ function Hang({
       );
       shades.push(
         place(
-          new THREE.PlaneGeometry(PIECE_W + 1.9, PIECE_H + 1.8),
-          [drift[0], drift[1] - 0.12, -0.045],
+          new THREE.PlaneGeometry(pw + 1.9, ph + 1.8),
+          [drift[0], drift[1] + cy - 0.12, -0.045],
           [0, 0, lean],
           parent,
         ),
@@ -655,13 +661,13 @@ function Hang({
       for (let i = 0; i < uv.count; i++) {
         uv.setXY(i, u0 + uv.getX(i) * 0.5, v0 + uv.getY(i) / rows);
       }
-      const cardX = PIECE_W / 2 + 0.52;
+      const cardX = pw / 2 + 0.52;
       const cardTurn = (rng() - 0.5) * 0.16;
-      cards.push(place(card, [cardX, -0.42, -0.018], [0, 0, cardTurn], parent));
+      cards.push(place(card, [cardX, cy - 0.3, -0.018], [0, 0, cardTurn], parent));
       tape.push(
         place(
           new THREE.PlaneGeometry(0.2, 0.065),
-          [cardX, -0.42 + 0.125, -0.014],
+          [cardX, cy - 0.3 + 0.125, -0.014],
           [0, 0, cardTurn + 0.2],
           parent,
         ),
@@ -675,7 +681,7 @@ function Hang({
       cards: merge(cards),
       tape: merge(tape),
     };
-  }, [items, colors]);
+  }, [items, colors, textures]);
   useEffect(
     () => () => {
       if (geometry) Object.values(geometry).forEach((value) => value.dispose());
@@ -744,8 +750,8 @@ function Hang({
             >
               {/* The work you stand by stirs, as if it felt you come close. */}
               <ClothPiece
-                w={PIECE_W}
-                h={PIECE_H}
+                w={clothSize(textures[index]).w}
+                h={clothSize(textures[index]).h}
                 texture={textures[index] ?? placeholder}
                 phase={index * 1.7}
                 sway={near === index ? 1.5 : 0.6}
@@ -796,7 +802,7 @@ function Scene({
   const nearRef = useRef<number | null>(null);
   const [nearState, setNearState] = useState<number | null>(null);
   const desired = useMemo(() => new THREE.Vector3(), []);
-  const look = useMemo(() => new THREE.Vector3(0, 1.05, START_Z - 0.6), []);
+  const look = useMemo(() => new THREE.Vector3(0, 1.3, START_Z - 0.6), []);
   const lookWanted = useMemo(() => new THREE.Vector3(), []);
   const shadow = useMemo(() => glowTexture(), []);
   const [moving, setMoving] = useState(false);
@@ -822,8 +828,8 @@ function Scene({
 
   // Start exactly where the follow camera settles, so the first frame never snaps.
   useLayoutEffect(() => {
-    camera.position.set(0, 2.3, START_Z + 4.1);
-    camera.lookAt(0, 1.05, START_Z - 0.6);
+    camera.position.set(0, 2.75, START_Z + 5.0);
+    camera.lookAt(0, 1.3, START_Z - 0.6);
   }, [camera]);
 
   useEffect(() => {
@@ -899,6 +905,16 @@ function Scene({
         ROOM_W / 2 - 0.95,
       );
       group.position.z = THREE.MathUtils.clamp(group.position.z, -length + 1.4, 2.6);
+      // The two plants in the far corners are solid: slide round them.
+      for (const side of [-1, 1]) {
+        const px = side * (ROOM_W / 2 - 1.0);
+        const pz = -length + 1.0;
+        const away = Math.hypot(group.position.x - px, group.position.z - pz);
+        if (away < 0.85 && away > 0.001) {
+          group.position.x = px + ((group.position.x - px) / away) * 0.85;
+          group.position.z = pz + ((group.position.z - pz) / away) * 0.85;
+        }
+      }
 
       const wanted = Math.atan2(vx, vz);
       let diff = wanted - heading.current;
@@ -914,6 +930,8 @@ function Scene({
     for (let i = 0; i < items.length; i++) {
       const slot = artSlot(i);
       const d = Math.hypot(slot.x - group.position.x, slot.z - group.position.z);
+      // Only a work you are roughly level with counts, never one seen edge-on.
+      if (Math.abs(slot.z - group.position.z) > 2.1) continue;
       if (d < best) {
         best = d;
         nearest = i;
@@ -950,10 +968,10 @@ function Scene({
     } else {
       desired.set(
         group.position.x * 0.72,
-        group.position.y + (tall ? 2.9 : 2.3),
-        group.position.z + (tall ? 5.6 : 4.1),
+        group.position.y + (tall ? 3.0 : 2.75),
+        group.position.z + (tall ? 5.8 : 5.0),
       );
-      lookWanted.set(group.position.x, group.position.y + 1.05, group.position.z - 0.6);
+      lookWanted.set(group.position.x, group.position.y + 1.3, group.position.z - 0.6);
     }
     const ease = 1 - Math.exp(-(facing ? 3.2 : 5) * dt);
     cam.position.lerp(desired, ease);
@@ -971,7 +989,13 @@ function Scene({
       <directionalLight position={[0, 3, 8]} intensity={0.3} color="#dfe6ff" />
 
       <RoomShell length={length} colors={colors} intro={intro} />
-      <Canopy length={length} front={ROOM_FRONT} width={ROOM_W} top={WALL_H} colors={canopy} />
+      <Canopy
+        length={length}
+        front={ROOM_FRONT + 3.6}
+        width={ROOM_W}
+        top={WALL_H}
+        colors={canopy}
+      />
       <Mobiles
         length={length}
         top={WALL_H - 0.5}
@@ -983,8 +1007,8 @@ function Scene({
       <Motes length={length} colors={colors.felt} />
       <TitleSheet colors={colors} z={-length + 0.26} />
       <TitlePlaque title={title} owner={owner} count={items.length} z={-length + 0.3} />
-      <group position={[0, WALL_H - 0.55, -length + 0.34]}>
-        <Bunting length={ROOM_W - 1.4} count={13} sag={0.4} />
+      <group position={[0, WALL_H - 0.38, -length + 0.34]}>
+        <Bunting length={ROOM_W - 1.0} count={13} sag={0.3} />
       </group>
       <Plant position={[-ROOM_W / 2 + 1.0, 0, -length + 1.0]} seed={1} colors={colors} />
       <Plant position={[ROOM_W / 2 - 1.0, 0, -length + 1.0]} seed={2} colors={colors} />
@@ -1040,17 +1064,17 @@ function TitleSheet({ colors, z }: { colors: GalleryColors; z: number }) {
     const sheet = (w: number, h: number, seed: string, at: Vec3, turn: number, color: string) =>
       tint(place(tornSheet(w, h, createRng(seed), 0.045), at, [0, 0, turn]), color);
     return merge([
-      sheet(5.5, 2.25, "title:a", [0.12, 2.56, 0], 0.035, "#fffdf6"),
+      sheet(5.5, 2.25, "title:a", [0.12, 2.28, 0], 0.035, "#fffdf6"),
       sheet(
         5.4,
         2.15,
         "title:a",
-        [0.12, 2.56, 0.004],
+        [0.12, 2.28, 0.004],
         0.035,
         mix(colors.paper, colors.felt[2] ?? colors.accent, 0.5),
       ),
-      sheet(4.95, 1.85, "title:b", [-0.05, 2.62, 0.012], -0.02, "#fffdf6"),
-      sheet(4.85, 1.75, "title:b", [-0.05, 2.62, 0.016], -0.02, "#fff8ec"),
+      sheet(4.95, 1.85, "title:b", [-0.05, 2.34, 0.012], -0.02, "#fffdf6"),
+      sheet(4.85, 1.75, "title:b", [-0.05, 2.34, 0.016], -0.02, "#fff8ec"),
     ]);
   }, [colors]);
   useEffect(() => () => fiber.dispose(), [fiber]);
@@ -1196,7 +1220,7 @@ export function GalleryPage({
       <Canvas
         className="room-canvas"
         frameloop={warm ? "always" : "never"}
-        camera={{ fov: 48, position: [0, 2.3, START_Z + 4.1] }}
+        camera={{ fov: 48, position: [0, 2.75, START_Z + 5.0] }}
         dpr={[1, 1.75]}
       >
         <Scene
@@ -1251,7 +1275,9 @@ export function GalleryPage({
           ) : (
             <div className="gallery-caption-text">
               <span className="gallery-caption-index">
-                {items.length} {items.length === 1 ? "work" : "works"} by {profile.name}
+                {items.length === 0
+                  ? `Nothing hung here yet · ${profile.name}`
+                  : `${items.length} ${items.length === 1 ? "work" : "works"} by ${profile.name}`}
               </span>
               <span className="gallery-caption-title">{module.title}</span>
             </div>

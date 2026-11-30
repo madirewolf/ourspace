@@ -25,9 +25,11 @@ import {
   coneTexture,
   feltTexture,
   feltTone,
+  inkTone,
   linenTexture,
   mix,
   patchworkTexture,
+  skirtTexture,
   tulleTexture,
 } from "./softTextures";
 import { BANDS, hear, hearing, pluck } from "./sound";
@@ -132,6 +134,13 @@ function useStep(draw: () => void) {
   });
 }
 
+/** Soft shadows that sit things on the floor: the stage and both speaker stacks. */
+const SHADOWS: Array<[number, number, number, number]> = [
+  [0, STAGE_FRONT + 0.1, STAGE_HALF_W * 2 + 1.6, 1.5],
+  [-5.25, -2.9, 2.6, 2.6],
+  [5.25, -2.9, 2.6, 2.6],
+];
+
 /** Quilted walls, felt floor, clay stage, yarn piping, dowel rail, posters. */
 function Shell({
   look,
@@ -151,6 +160,7 @@ function Shell({
       quilt: patchworkTexture(look.patches, CREAM),
       floor: feltTexture(look.floor, "floor"),
       posters: posterAtlas(title, handle),
+      skirt: skirtTexture(look.stage, CREAM),
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [key, title, handle],
@@ -265,6 +275,22 @@ function Shell({
       <mesh geometry={geometry.stage}>
         <meshStandardMaterial color={look.stage} roughness={0.95} />
       </mesh>
+      <mesh position={[0, STAGE_H / 2, STAGE_FRONT + 0.004]}>
+        <planeGeometry args={[STAGE_HALF_W * 2, STAGE_H]} />
+        <meshLambertMaterial map={surfaces.skirt} />
+      </mesh>
+      {SHADOWS.map(([x, z, w, d], index) => (
+        <mesh key={index} position={[x, 0.012 + index * 0.001, z]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[w, d]} />
+          <meshBasicMaterial
+            map={glowTexture()}
+            color="#2a0f1e"
+            transparent
+            opacity={0.34}
+            depthWrite={false}
+          />
+        </mesh>
+      ))}
       {posters && (
         <mesh geometry={geometry.posters}>
           <meshLambertMaterial map={surfaces.posters} />
@@ -381,7 +407,7 @@ function Loom({ look, title, fonts }: { look: Look; title: string; fonts: number
       linen: linenTexture("#f6ead9"),
       banner: bannerTexture(
         title,
-        look.felt.map((color) => mix(feltTone(color, 0.52), INK, 0.12)),
+        look.felt.map((color) => inkTone(color)),
         INK,
       ),
       felt: feltTexture(),
@@ -640,8 +666,6 @@ const CONES: Array<{ y: number; x: number; z: number; r: number; tone: number }>
   { y: 1.72, x: 0.23, z: 0.485, r: 0.2, tone: 1 },
 ];
 
-const RINGS = 3;
-
 /** Clay speaker stacks; their felt cones push out on every thump. */
 function Speakers({ look }: { look: Look }) {
   const texture = useMemo(() => coneTexture(), []);
@@ -660,7 +684,6 @@ function Speakers({ look }: { look: Look }) {
     return {
       cabinets: merge(cabinets),
       cone: new THREE.CircleGeometry(1, 24),
-      ring: new THREE.RingGeometry(0.9, 1, 14),
       rim: new THREE.TorusGeometry(1, 0.08, 6, 24),
       cap: new THREE.SphereGeometry(0.3, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(
         Math.PI / 2,
@@ -669,27 +692,7 @@ function Speakers({ look }: { look: Look }) {
   }, []);
   useEffect(() => () => disposeAll(geometry), [geometry]);
   const cones = useRef<Array<THREE.Group | null>>([]);
-  // Paper rings leave the big cones on each thump and drift out into the room.
-  const rings = useRef<Array<THREE.Mesh | null>>([]);
-  const ringAge = useRef<number[]>(Array.from({ length: RINGS * 2 }, () => 99));
-  const lastBeat = useRef(0);
-  const nextRing = useRef(0);
   useStep(() => {
-    if (hearing.beat !== lastBeat.current && hearing.kick > 0.3) {
-      lastBeat.current = hearing.beat;
-      for (const side of [0, 1]) ringAge.current[side * RINGS + nextRing.current] = 0;
-      nextRing.current = (nextRing.current + 1) % RINGS;
-    }
-    rings.current.forEach((ring, index) => {
-      if (!ring) return;
-      const age = ringAge.current[index] ?? 99;
-      ringAge.current[index] = age + 1;
-      ring.visible = age < 7;
-      if (!ring.visible) return;
-      ring.scale.setScalar(0.42 + age * 0.045);
-      ring.position.z = 0.62 + age * 0.22;
-      ring.rotation.z = age * 0.35 + index;
-    });
     cones.current.forEach((cone, index) => {
       if (!cone) return;
       const spec = CONES[index % CONES.length];
@@ -707,19 +710,6 @@ function Speakers({ look }: { look: Look }) {
       </mesh>
       {[-1, 1].map((side) => (
         <group key={side} position={[side * 5.25, 0, -3.2]} rotation={[0, -side * 0.22, 0]}>
-          {Array.from({ length: RINGS }, (_, index) => (
-            <mesh
-              key={`ring-${index}`}
-              geometry={geometry.ring}
-              position={[0, 0.6, 0.62]}
-              visible={false}
-              ref={(node) => {
-                rings.current[(side < 0 ? 0 : RINGS) + index] = node;
-              }}
-            >
-              <meshLambertMaterial color={CREAM} side={THREE.DoubleSide} />
-            </mesh>
-          ))}
           {CONES.map((spec, index) => (
             <group
               key={index}
@@ -1034,7 +1024,7 @@ function PaperBall({ look }: { look: Look }) {
     const mesh = scrapMesh.current;
     if (!mesh) return;
     // More music, more paper in the air.
-    const want = Math.min(1, 0.12 + level * 1.7 + kick * 0.3);
+    const want = hearing.live ? Math.min(1, 0.1 + level * 1.7 + kick * 0.3) : 0.04;
     shown.current += (want - shown.current) * 0.08;
     const count = Math.round(shown.current * CONFETTI);
     for (let index = 0; index < CONFETTI; index++) {
@@ -1107,7 +1097,11 @@ function Valances({ look }: { look: Look }) {
   useStep(() => {
     groups.current.forEach((mesh, index) => {
       // Each sheet shivers a little on the beat, the nearest one most.
-      if (mesh) mesh.position.y = CEIL - 0.02 - hearing.kick * 0.03 * (3 - index);
+      if (!mesh) return;
+      mesh.position.y = CEIL - 0.02 - hearing.kick * 0.03 * (3 - index);
+      // Now and then a sheet slips sideways for two frames, like a bumped stop-motion set.
+      const slip = (hearing.step + index * 37) % 140 < 2;
+      mesh.position.x = slip ? (index % 2 ? 0.22 : -0.22) : 0;
     });
   });
   return (
@@ -1129,19 +1123,19 @@ function Valances({ look }: { look: Look }) {
 }
 
 /** Paper lanterns on two strings across the room. */
-function Lanterns() {
+function Lanterns({ look }: { look: Look }) {
   const built = useMemo(() => {
     const bulbs: THREE.Vector3[] = [];
     const wire: number[] = [];
-    for (const z of [0.25, 2.2]) {
+    for (const z of [-2.7, 0.5]) {
       const sag = (x: number) => 5.2 - 0.66 * (1 - (x / HALF_W) ** 2);
       for (let step = 0; step < 48; step++) {
         const x0 = -HALF_W + (step / 48) * HALF_W * 2;
         const x1 = -HALF_W + ((step + 1) / 48) * HALF_W * 2;
         wire.push(x0, sag(x0), z, x1, sag(x1), z);
       }
-      for (let bulb = 0; bulb < 15; bulb++) {
-        const x = -HALF_W + 0.9 + bulb * 0.94;
+      for (let bulb = 0; bulb < 13; bulb++) {
+        const x = -5.64 + bulb * 0.94;
         bulbs.push(new THREE.Vector3(x, sag(x) - 0.12, z));
       }
     }
@@ -1150,7 +1144,7 @@ function Lanterns() {
     return {
       bulbs,
       wire: wireGeometry,
-      bulb: new THREE.IcosahedronGeometry(0.1, 0),
+      bulb: new THREE.IcosahedronGeometry(0.105, 0),
     };
   }, []);
   useEffect(
@@ -1163,16 +1157,27 @@ function Lanterns() {
   const bulbMesh = useRef<THREE.InstancedMesh>(null);
   const matrix = useMemo(() => new THREE.Matrix4(), []);
   const color = useMemo(() => new THREE.Color(), []);
+  const paper = useMemo(() => new THREE.Color("#fff6e2"), []);
+  const hidden = useMemo(() => new THREE.Matrix4().makeScale(0, 0, 0), []);
+  const camera = useThree((state) => state.camera);
+  const scale = useMemo(() => new THREE.Vector3(), []);
   useStep(() => {
     const mesh = bulbMesh.current;
     if (!mesh) return;
     built.bulbs.forEach((position, index) => {
       // The loudness runs along the string, lantern to lantern.
       const band = hearing.bands[index % BANDS] ?? 0;
-      matrix.makeScale(1, 1.25, 1);
+      // Each lantern swells a little with its own slice of the sound.
+      const swell = 1 + band * 0.35;
+      matrix.makeRotationY(index * 1.3 + hearing.step * 0.05);
+      matrix.scale(scale.set(swell, 1.3 * swell, swell));
       matrix.setPosition(position.x, position.y, position.z);
-      mesh.setMatrixAt(index, matrix);
-      mesh.setColorAt(index, color.set("#ffd9a0").lerp(color.clone().set("#fffbe8"), band));
+      // Never let a lantern fill the lens.
+      mesh.setMatrixAt(index, position.distanceToSquared(camera.position) < 9 ? hidden : matrix);
+      mesh.setColorAt(
+        index,
+        color.set(look.felt[index % look.felt.length] ?? CREAM).lerp(paper, 0.62 + band * 0.3),
+      );
     });
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
@@ -1184,7 +1189,7 @@ function Lanterns() {
         <lineBasicMaterial color="#a8867c" />
       </lineSegments>
       <instancedMesh ref={bulbMesh} args={[built.bulb, undefined, built.bulbs.length]}>
-        <meshBasicMaterial toneMapped={false} />
+        <meshLambertMaterial emissive="#ffb86b" emissiveIntensity={0.42} flatShading />
       </instancedMesh>
     </>
   );
@@ -1193,6 +1198,10 @@ function Lanterns() {
 /** You, in someone else's sound room: your own avatar on the floor, bouncing to their music. */
 function Guest({ profile }: { profile: ProfileDoc }) {
   const group = useRef<THREE.Group>(null);
+  // On a tall phone screen the view is narrow, so stand nearer the middle.
+  const tall = useThree((state) => state.size.width < state.size.height);
+  const x = tall ? -1.0 : -1.9;
+  const z = tall ? 2.5 : 1.5;
   useStep(() => {
     if (!group.current) return;
     group.current.position.y = 0.1 + hearing.kick * 0.09;
@@ -1200,10 +1209,10 @@ function Guest({ profile }: { profile: ProfileDoc }) {
   });
   return (
     <>
-      <group ref={group} position={[-1.9, 0.1, 1.5]} rotation={[0, Math.PI + 0.25, 0]}>
+      <group ref={group} position={[x, 0.1, z]} rotation={[0, Math.PI + 0.25, 0]}>
         <Avatar doc={profile.avatar} performing />
       </group>
-      <mesh position={[-1.9, 0.115, 1.5]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh position={[x, 0.115, z]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[1.1, 1.1]} />
         <meshBasicMaterial
           map={glowTexture()}
@@ -1276,7 +1285,7 @@ export function SoftSoundScene({
       <PatchFloor look={look} />
       <Lamps look={look} />
       <PaperBall look={look} />
-      <Lanterns />
+      <Lanterns look={look} />
       {guest && <Guest profile={guest} />}
       <Valances look={look} />
       <group position={[0, CEIL - 0.25, BACK_Z + 0.5]}>

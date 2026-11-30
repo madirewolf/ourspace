@@ -23,7 +23,7 @@ import { useArtPalette } from "../art/useArtPalette";
 import { clayRoom } from "../art/palette";
 import { useNavigate } from "../navigation";
 import { SoftSoundScene } from "./SoftRoom";
-import { listenTo, markPlaying, readable, wake } from "./sound";
+import { listenTo, markPlaying, readable, startMusicBox, stopMusicBox, wake } from "./sound";
 
 const TARGET: [number, number, number] = [0, 2.0, -1.6];
 const AZIMUTH_LIMIT = 0.8;
@@ -138,6 +138,13 @@ export function RavePage({
     profileOverride && localProfile && localProfile.username !== profileOverride.username
       ? localProfile
       : null;
+  const [boxOn, setBoxOn] = useState(false);
+  const boxSeed = `${profile?.username ?? ""}:${moduleId}`;
+  useEffect(() => {
+    if (!boxOn) return;
+    startMusicBox(boxSeed);
+    return stopMusicBox;
+  }, [boxOn, boxSeed]);
   const missing = !profile || !module;
   useEffect(() => {
     if (missing) goBack();
@@ -170,7 +177,7 @@ export function RavePage({
         <div className="rave-now">
           <span>the sound room of @{profile.username}</span>
           <strong>{module.title}</strong>
-          <small>drag to look around · tap the floor to play it</small>
+          <small>drag to look around · tap the floor patches for notes</small>
         </div>
         <section className="rave-playlist" aria-label={`${module.title} playlist`}>
           <div className="rave-playlist-head">
@@ -191,7 +198,21 @@ export function RavePage({
                 />
               ))
           ) : (
-            <p>The booth is waiting for a track. Tap the floor to play a tune meanwhile.</p>
+            <p>The booth is waiting for a track.</p>
+          )}
+          {!module.tracks.some((track) => track.src) && (
+            <div className={`rave-track rave-box${boxOn ? " playing" : ""}`}>
+              <button
+                type="button"
+                className="rave-play"
+                onClick={() => setBoxOn((on) => !on)}
+                aria-label={boxOn ? "Stop the music box" : "Wind up the music box"}
+              >
+                {boxOn ? "❚❚" : "▶"}
+              </button>
+              <strong>Music box</strong>
+              <small>{boxOn ? "a made-up tune" : "wind it up"}</small>
+            </div>
           )}
         </section>
       </div>
@@ -228,7 +249,9 @@ function TrackRow({
   if (!src) {
     return (
       <div className="rave-track">
-        <span className="rave-play idle" aria-hidden="true" />
+        <span className="rave-play idle" aria-hidden="true">
+          ♪
+        </span>
         <strong>{track.title}</strong>
         <small>no sound yet</small>
       </div>

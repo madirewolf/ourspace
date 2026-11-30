@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { Bunting } from "../components/Bunting";
 import { cardTexture, feltTexture, netTexture } from "./softTextures";
 
 // The ship is folded from card and sewn: cream hull, clay-coloured panels.
@@ -86,42 +87,54 @@ function Wing({ side }: { side: -1 | 1 }) {
   );
 }
 
-/** Sewing buttons where a ship would have switches. */
+/** Sewing buttons where a ship would have switches: two draw calls for all ten. */
 function ConsoleButtons() {
-  const colors = [MINT, PINK, BUTTER, LILAC, CARD];
+  const buttons = useRef<THREE.InstancedMesh>(null);
+  const holes = useRef<THREE.InstancedMesh>(null);
+  useEffect(() => {
+    const colors = [MINT, PINK, BUTTER, LILAC, CARD];
+    const pose = new THREE.Object3D();
+    const hole = new THREE.Object3D();
+    const color = new THREE.Color();
+    for (let index = 0; index < 10; index++) {
+      const row = Math.floor(index / 5);
+      const column = index % 5;
+      pose.position.set(-1.04 + column * 0.52, 0.94 - row * 0.11, 1.14 + row * 0.13);
+      pose.rotation.set(-0.28, 0, 0);
+      pose.updateMatrix();
+      buttons.current?.setMatrixAt(index, pose.matrix);
+      buttons.current?.setColorAt(index, color.set(colors[(index * 3) % colors.length]!));
+      for (const side of [0, 1]) {
+        hole.position.set(side ? 0.028 : -0.028, 0.019, 0).applyMatrix4(pose.matrix);
+        hole.rotation.set(-0.28 - Math.PI / 2, 0, 0);
+        hole.updateMatrix();
+        holes.current?.setMatrixAt(index * 2 + side, hole.matrix);
+      }
+    }
+    for (const mesh of [buttons.current, holes.current]) {
+      if (!mesh) continue;
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    }
+  }, []);
   return (
     <>
-      {Array.from({ length: 10 }, (_, index) => {
-        const row = Math.floor(index / 5);
-        const column = index % 5;
-        return (
-          <group
-            key={index}
-            position={[-1.04 + column * 0.52, 0.94 - row * 0.11, 1.14 + row * 0.13]}
-            rotation={[-0.28, 0, 0]}
-          >
-            <mesh>
-              <cylinderGeometry args={[0.085, 0.085, 0.035, 10]} />
-              <meshStandardMaterial
-                color={colors[(index * 3) % colors.length]}
-                roughness={0.5}
-                flatShading
-              />
-            </mesh>
-            {[-0.028, 0.028].map((x) => (
-              <mesh key={x} position={[x, 0.019, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-                <circleGeometry args={[0.014, 5]} />
-                <meshBasicMaterial color={INK} toneMapped={false} />
-              </mesh>
-            ))}
-          </group>
-        );
-      })}
+      <instancedMesh ref={buttons} args={[undefined, undefined, 10]}>
+        <cylinderGeometry args={[0.085, 0.085, 0.035, 10]} />
+        <meshStandardMaterial roughness={0.5} flatShading />
+      </instancedMesh>
+      <instancedMesh ref={holes} args={[undefined, undefined, 20]}>
+        <circleGeometry args={[0.014, 5]} />
+        <meshBasicMaterial color={INK} toneMapped={false} />
+      </instancedMesh>
     </>
   );
 }
 
 const RIBBON_LENGTH = 2.6;
+const STILL =
+  typeof window !== "undefined" &&
+  (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
 
 /**
  * No flame: each engine trails cloth ribbons. They ripple in stop-motion
@@ -145,7 +158,7 @@ function Ribbon({
   useEffect(() => () => geometry.dispose(), [geometry]);
   const tick = useRef(-1);
   useFrame(({ clock }) => {
-    const now = Math.floor(clock.elapsedTime * 12);
+    const now = STILL ? 0 : Math.floor(clock.elapsedTime * 12);
     if (now === tick.current) return;
     tick.current = now;
     const position = geometry.getAttribute("position");
@@ -225,7 +238,7 @@ function CanopyPanel({ side }: { side: -1 | 1 }) {
   const inward = -side;
   const tulle = useMemo(() => {
     const texture = netTexture().clone();
-    texture.repeat.set(2.5, 4.5);
+    texture.repeat.set(1.6, 2.9);
     texture.needsUpdate = true;
     return texture;
   }, []);
@@ -325,6 +338,10 @@ export function Spaceship({ rootRef, canopyLeftRef, canopyRightRef }: SpaceshipP
           <boxGeometry args={[3.15, 0.14, 0.18]} />
           <meshStandardMaterial map={card} color={CARD} roughness={1} />
         </mesh>
+        {/* Felt flags strung under the roof beam. */}
+        <group position={[0, 2.62, -0.3]}>
+          <Bunting length={3} count={13} sag={0.16} still={STILL} />
+        </group>
 
         {/* The wheel: a wooden ring on a clay column. */}
         <group position={[0, 1.2, 1.63]} rotation={[Math.PI / 2, 0, 0]}>

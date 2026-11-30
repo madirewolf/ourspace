@@ -1,3 +1,4 @@
+import { CraftIcon } from "./CraftIcon";
 import { useState } from "react";
 import {
   CRAFTS,
@@ -40,7 +41,7 @@ export function assembleProfile(
       module.items = [1, 2, 3].map((n) => ({
         id: makeId(),
         src: sampleArt(`${username}:${module.title}:${n}`),
-        caption: `Sample piece ${n} — replace me`,
+        caption: `Sample piece ${n}`,
       }));
     }
     if (module.kind === "moodboard") {
@@ -156,7 +157,9 @@ export function Onboarding({
           our<span>space</span>
           <i>★</i>
         </button>
-        <span>moving in, step {String(stepIndex + 1).padStart(2, "0")}</span>
+        <span>
+          {stepIndex === 0 ? "moving in" : `moving in, step ${stepIndex} of ${STEPS.length - 1}`}
+        </span>
       </nav>
       <div className="onboarding-card">
         <div className="progress" aria-label={`Step ${stepIndex + 1} of ${STEPS.length}`}>
@@ -280,7 +283,9 @@ export function Onboarding({
                   onClick={() => toggleCraft(craft.id)}
                 >
                   <span className="craft-index">0{index + 1}</span>
-                  <span className="craft-emoji">{craft.emoji}</span>
+                  <span className="craft-emoji">
+                    <CraftIcon id={craft.id} />
+                  </span>
                   <span className="craft-label">{craft.label}</span>
                   <span className="craft-blurb">{craft.blurb}</span>
                 </button>
@@ -314,7 +319,7 @@ export function Onboarding({
                 </label>
                 <label className="field">
                   <span>
-                    Direct audio URL <small>(optional)</small>
+                    Link to the song file <small>(optional)</small>
                   </span>
                   <input
                     type="url"
@@ -324,8 +329,8 @@ export function Onboarding({
                   />
                 </label>
                 <p className="field-note">
-                  This becomes your profile song and the first track in your rave room. Browser
-                  autoplay rules may ask visitors to press play.
+                  This becomes your profile song and the first track in your sound room. No link
+                  yet? Skip it and upload a song later.
                 </p>
               </div>
             </div>
