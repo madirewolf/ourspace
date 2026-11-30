@@ -161,8 +161,10 @@ export function AccountGateway({ profile, onCreate }: AccountGatewayProps) {
             />
           </svg>
           <span>02</span>
-          <h2>Become low-poly.</h2>
-          <p>Build a PS1-era you, then walk through image galleries and late-night sound rooms.</p>
+          <h2>Sculpt a little you.</h2>
+          <p>
+            Make a clay you, then walk through galleries of your work and late-night sound rooms.
+          </p>
         </article>
         <article>
           <svg className="value-art" viewBox="0 0 96 80" aria-hidden="true">

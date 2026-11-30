@@ -175,7 +175,7 @@ export function Onboarding({
               of the internet.
             </h1>
             <p className="lede">
-              Make a low-poly version of yourself, tell us what you create, and we’ll assemble your
+              Sculpt a clay version of yourself, tell us what you create, and we’ll assemble your
               first profile. Every part can be remixed later.
             </p>
             <div className="setup-preview-row">
@@ -257,8 +257,8 @@ export function Onboarding({
         {step === "avatar" && avatar && (
           <div className="step wide">
             <div className="eyebrow">step 2: make a little you</div>
-            <h2 className="display">Build your low-poly you.</h2>
-            <p className="lede">Sharper silhouettes, visible polygons, main-character energy.</p>
+            <h2 className="display">Sculpt a little you.</h2>
+            <p className="lede">Roll it, pinch it, make it yours. You can reshape it any time.</p>
             <AvatarBuilder value={avatar} onChange={setAvatar} />
             <StepActions back={back} next={next} />
           </div>
