@@ -51,6 +51,43 @@ function CameraRig({ zoom, headY }: { zoom: "full" | "bust"; headY: number }) {
   return null;
 }
 
+/**
+ * Draws the stage only as often as the clay moves: twelve times a second,
+ * and not at all while it is scrolled out of view or the tab is hidden.
+ * A drag asks for extra frames itself so turning stays smooth under a finger.
+ */
+function StageClock({ wake }: { wake: RefObject<(() => void) | null> }) {
+  const invalidate = useThree((s) => s.invalidate);
+  const canvas = useThree((s) => s.gl.domElement);
+  useEffect(() => {
+    wake.current = () => invalidate();
+    let onScreen = true;
+    let timer = 0;
+    const sync = () => {
+      const run = onScreen && !document.hidden;
+      if (run && !timer) timer = window.setInterval(() => invalidate(), 1000 / 12);
+      if (!run && timer) {
+        window.clearInterval(timer);
+        timer = 0;
+      }
+    };
+    const watcher = new IntersectionObserver(([entry]) => {
+      onScreen = entry?.isIntersecting ?? true;
+      sync();
+    });
+    watcher.observe(canvas);
+    document.addEventListener("visibilitychange", sync);
+    sync();
+    return () => {
+      watcher.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+      window.clearInterval(timer);
+      wake.current = null;
+    };
+  }, [invalidate, canvas, wake]);
+  return null;
+}
+
 interface Spin {
   yaw: number;
   /** Radians a second the figure keeps turning after a flick. */
@@ -100,9 +137,11 @@ function Turntable({
     window.addEventListener("pointermove", onMove, { passive: true });
     return () => window.removeEventListener("pointermove", onMove);
   }, [canvas]);
-  useFrame((state, delta) => {
+  useFrame((state, frameDelta) => {
     const s = spin.current;
     if (!group.current || !s) return;
+    // A long gap (first frame, a hidden tab) must not fling the figure round.
+    const delta = Math.min(frameDelta, 0.12);
     if (s.faceFront) {
       s.faceFront = false;
       s.holdUntil = state.clock.elapsedTime + 6;
@@ -209,7 +248,8 @@ export function AvatarStage({ doc, turntable = false, zoom = "full", facing }: A
     lastX: 0,
     moved: 0,
     holdUntil: 0,
-    faceFront: false,
+    // Meet people face-on: hold the front view for the first few seconds.
+    faceFront: true,
     pop: 1,
   });
 
@@ -229,6 +269,7 @@ export function AvatarStage({ doc, turntable = false, zoom = "full", facing }: A
   }, [warm, wave, calm]);
 
   const gaze = useRef({ x: 0, y: 0 });
+  const wake = useRef<(() => void) | null>(null);
 
   const first = useRef(true);
   useEffect(() => {
@@ -256,6 +297,7 @@ export function AvatarStage({ doc, turntable = false, zoom = "full", facing }: A
       const turned = (event.clientX - s.lastX) * 0.012;
       s.lastX = event.clientX;
       s.moved += Math.abs(turned);
+      wake.current?.();
       s.yaw += turned;
       s.velocity = THREE.MathUtils.clamp(turned * 40, -9, 9);
     },
@@ -274,8 +316,8 @@ export function AvatarStage({ doc, turntable = false, zoom = "full", facing }: A
   return (
     <Canvas
       camera={{ fov: FRAMES[zoom].fov, position: [0, 1.4, 5.35] }}
-      dpr={[1, 2]}
-      frameloop={warm ? "always" : "never"}
+      dpr={[1, 1.5]}
+      frameloop={warm ? "demand" : "never"}
       gl={{ alpha: true, antialias: true }}
       style={{
         opacity: warm ? 1 : 0,
@@ -285,6 +327,7 @@ export function AvatarStage({ doc, turntable = false, zoom = "full", facing }: A
       }}
       {...drag}
     >
+      <StageClock wake={wake} />
       <CameraRig zoom={zoom} headY={headHeight(doc)} />
       {/* Warm studio key, peach bounce from below, butter rim behind. */}
       <hemisphereLight args={["#fff1e4", "#f6c3b4", 1.05]} />

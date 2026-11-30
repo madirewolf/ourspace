@@ -156,8 +156,8 @@
 /* Picture choices */
 .cb-choices {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
+  gap: 12px;
 }
 .cb-choice {
   position: relative;
@@ -197,7 +197,7 @@
 .cb-thumb {
   display: block;
   width: 100%;
-  max-width: 88px;
+  max-width: 124px;
   aspect-ratio: 1;
   border-radius: 14px;
   background: radial-gradient(circle at 50% 60%, rgba(255, 255, 255, 0.9), transparent 68%);
@@ -209,7 +209,7 @@
   animation: cb-arrive 200ms steps(3, end);
 }
 .cb-choice-label {
-  font: 700 0.74rem/1.1 var(--label);
+  font: 700 0.8rem/1.1 var(--label);
   text-align: center;
 }
 
@@ -289,29 +289,29 @@
     padding: 12px 10px 10px;
   }
   .cb-canvas {
-    height: 230px;
+    height: 200px;
   }
   .cb-hint {
     display: none;
   }
   .cb-stage-actions {
-    position: absolute;
-    right: 14px;
-    bottom: 14px;
-    flex-direction: column;
-    gap: 6px;
+    gap: 8px;
   }
+  .cb-stage-actions .btn {
+    padding: 6px 12px;
+    font-size: 0.8rem;
+  }
+  /* All five tabs share the row, so none hides off the edge. */
   .cb-tabs {
     flex-wrap: nowrap;
-    gap: 6px;
-    margin: 0 -4px 16px;
-    padding: 4px 4px 8px;
-    overflow-x: auto;
-    scrollbar-width: none;
+    gap: 5px;
+    margin-bottom: 16px;
   }
   .cb-tab {
-    flex: none;
-    padding: 9px 14px 10px;
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 9px 2px 10px;
+    font-size: 0.9rem;
   }
   .cb-choices {
     grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));

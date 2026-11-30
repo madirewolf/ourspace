@@ -214,7 +214,7 @@ export function randomAvatar(rng: Rng): AvatarDoc {
     eyeStyle: pick(rng, EYE_STYLES).id,
     cheeks: pick(rng, CHEEKS).id,
     // Most faces are bare, so facial hair is the rarer roll.
-    facialHair: rng() < 0.25 ? pick(rng, FACIAL_HAIR).id : "none",
+    facialHair: rng() < 0.14 ? pick(rng, FACIAL_HAIR).id : "none",
     pattern: pick(rng, PATTERNS).id,
     outfit: pick(rng, OUTFITS).id,
     held: rng() < 0.45 ? "none" : pick(rng, HELD).id,

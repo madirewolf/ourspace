@@ -97,8 +97,15 @@ function lump(geometry: THREE.BufferGeometry, amount: number, seed: number, freq
 
 const HALF = Math.PI / 2;
 
-const ball = (r: number, detail = 1) =>
-  new THREE.SphereGeometry(r, Math.round(18 * detail), Math.round(12 * detail));
+/** A rolled ball. Small ones get fewer facets: nobody can count them. */
+const ball = (r: number, detail = 1) => {
+  const size = r < 0.03 ? 0.55 : r < 0.085 ? 0.75 : 1;
+  return new THREE.SphereGeometry(
+    r,
+    Math.round(18 * detail * size),
+    Math.round(12 * detail * size),
+  );
+};
 const sausage = (r: number, length: number) => new THREE.CapsuleGeometry(r, length, 6, 14);
 const coil = (r: number, tube: number, arc = Math.PI * 2) =>
   new THREE.TorusGeometry(r, tube, 8, Math.max(8, Math.round(28 * (arc / (Math.PI * 2)))), arc);
@@ -773,7 +780,7 @@ function sculptFacialHair(s: Sculptor, style: string) {
       );
       break;
     case "goatee":
-      s.add("hair", ball(0.06), { on: [0, -0.72, R], scale: [1, 1.2, 0.6], lump: 0.006 });
+      s.add("hair", ball(0.04), { on: [0, -0.62, R + 0.002], scale: [0.9, 1.25, 0.5] });
       break;
     default:
       break;

@@ -129,7 +129,9 @@ export function Avatar({
   useFrame((state, frameDelta) => {
     // Hold each pose for a twelfth of a second, then snap to the next.
     pending.current += frameDelta;
-    if (pending.current < 1 / POSES_PER_SECOND) return;
+    // The small allowance keeps a stage that only draws twelve frames a second
+    // from skipping every other pose when a frame arrives a hair early.
+    if (pending.current < 1 / POSES_PER_SECOND - 0.012) return;
     const delta = Math.min(pending.current, 0.25);
     pending.current = 0;
     poseCount.current += 1;
