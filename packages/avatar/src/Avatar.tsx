@@ -68,7 +68,7 @@ export type AvatarProps = ThreeElements["group"] & {
   gait?: RefObject<AvatarGait>;
 };
 
-export type AvatarMotion = "idle" | "walk" | "run" | "jump" | "fall" | "land" | "perform";
+export type AvatarMotion = "idle" | "walk" | "run" | "jump" | "fall" | "land" | "perform" | "wave";
 
 export interface AvatarGait {
   /** Stride cycle in radians: one full cycle is two steps. */
@@ -153,6 +153,27 @@ export function Avatar({
     let bodyZ = 0;
     let headX = 0;
     let headZ = idle * 0.018;
+    let headY = 0;
+
+    if (activeMotion === "idle") {
+      // Standing is never still: weight drifts from foot to foot, and every
+      // few seconds the head turns to glance at something.
+      const drift = Math.sin(t * 0.55 + blinkOffset * 6);
+      bodyZ = drift * 0.022;
+      legLZ = drift * 0.012;
+      legRZ = drift * 0.012;
+      const glance = (t * 0.16 + blinkOffset) % 1;
+      if (glance > 0.62 && glance < 0.8) headY = blinkOffset > 0.5 ? 0.42 : -0.42;
+      else if (glance > 0.86 && glance < 0.93) headY = blinkOffset > 0.5 ? -0.22 : 0.22;
+      headX = Math.sin(t * 0.4) * 0.03;
+    } else if (activeMotion === "wave") {
+      const flap = Math.sin(localTime * 13);
+      armLZ = 2.45 + flap * 0.3;
+      armLX = -0.1;
+      armRZ = -0.12;
+      bodyY = Math.abs(Math.sin(localTime * 6.5)) * 0.03;
+      headZ = -0.14;
+    }
 
     if (activeMotion === "walk" || activeMotion === "run") {
       const running = activeMotion === "run";
@@ -275,6 +296,7 @@ export function Avatar({
     if (head.current) {
       head.current.rotation.z = damp(head.current.rotation.z, headZ);
       head.current.rotation.x = damp(head.current.rotation.x, headX);
+      head.current.rotation.y = damp(head.current.rotation.y, headY, 9);
     }
   });
 

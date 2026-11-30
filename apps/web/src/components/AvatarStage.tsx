@@ -57,6 +57,8 @@ interface Spin {
   velocity: number;
   dragging: boolean;
   lastX: number;
+  /** How far this press has moved, to tell a tap from a drag. */
+  moved: number;
   /** Clock time until which the figure holds still facing the viewer. */
   holdUntil: number;
   faceFront: boolean;
@@ -177,10 +179,24 @@ export function AvatarStage({ doc, turntable = false, zoom = "full", facing }: A
     velocity: 0,
     dragging: false,
     lastX: 0,
+    moved: 0,
     holdUntil: 0,
     faceFront: false,
     pop: 1,
   });
+
+  // A wave hello when the figure first appears, and whenever it is tapped.
+  const [waving, setWaving] = useState(false);
+  const waveTimer = useRef(0);
+  const wave = useCallback(() => {
+    window.clearTimeout(waveTimer.current);
+    setWaving(true);
+    waveTimer.current = window.setTimeout(() => setWaving(false), 1500);
+  }, []);
+  useEffect(() => () => window.clearTimeout(waveTimer.current), []);
+  useEffect(() => {
+    if (warm) wave();
+  }, [warm, wave]);
 
   const first = useRef(true);
   useEffect(() => {
@@ -198,6 +214,7 @@ export function AvatarStage({ doc, turntable = false, zoom = "full", facing }: A
     onPointerDown: (event: PointerEvent<HTMLDivElement>) => {
       spin.current.dragging = true;
       spin.current.lastX = event.clientX;
+      spin.current.moved = 0;
       spin.current.holdUntil = 0;
       event.currentTarget.setPointerCapture(event.pointerId);
     },
@@ -206,10 +223,15 @@ export function AvatarStage({ doc, turntable = false, zoom = "full", facing }: A
       if (!s.dragging) return;
       const turned = (event.clientX - s.lastX) * 0.012;
       s.lastX = event.clientX;
+      s.moved += Math.abs(turned);
       s.yaw += turned;
       s.velocity = THREE.MathUtils.clamp(turned * 40, -9, 9);
     },
     onPointerUp: () => {
+      if (spin.current.dragging && spin.current.moved < 0.05) {
+        spin.current.faceFront = true;
+        wave();
+      }
       spin.current.dragging = false;
     },
     onPointerCancel: () => {
@@ -238,7 +260,7 @@ export function AvatarStage({ doc, turntable = false, zoom = "full", facing }: A
       <directionalLight position={[-3.4, 1.4, 2.6]} intensity={0.45} color="#9fd8ff" />
       <directionalLight position={[-3, 2.6, -3.4]} intensity={0.9} color="#ffc857" />
       <Turntable enabled={turntable} spin={spin}>
-        <Avatar doc={doc} />
+        <Avatar doc={doc} motion={waving ? "wave" : "idle"} />
       </Turntable>
       <Pedestal />
       <Prewarm onReady={handleWarm} />
