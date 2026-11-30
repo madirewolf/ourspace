@@ -56,7 +56,7 @@ export function ClaimSpace({
           aria-labelledby="claim-title"
         >
           <div className="window-bar">
-            <span>move_in.exe</span>
+            <span>moving in</span>
           </div>
           <form onSubmit={(e) => void submit(e)}>
             <div className="auth-icon">⌂</div>

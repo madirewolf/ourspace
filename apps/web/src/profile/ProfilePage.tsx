@@ -1,7 +1,6 @@
 import { useState, useSyncExternalStore } from "react";
 import {
   CRAFTS,
-  neonAccent,
   type ModuleDoc,
   type ModuleKind,
   type MusicModule,
@@ -16,6 +15,11 @@ import { AvatarBuilder } from "../onboarding/AvatarBuilder";
 import { MoodboardView, MusicView, PhotosView, TextView } from "./moduleViews";
 import { goTo, useNavigate, withTransition } from "../navigation";
 import { cloudEnabled } from "../backend/client";
+import { readableOn } from "../art/palette";
+import { useArtPalette } from "../art/useArtPalette";
+import { useBackdropPalette } from "../components/SoftBackdrop";
+import { RoomHero, useProfileView } from "./room/RoomHero";
+import { scrollToModule } from "./room/scrollToModule";
 import { signOut as cloudSignOut, useSession, type SyncStatus } from "../backend/session";
 
 interface AddableModule {
@@ -95,6 +99,7 @@ export function ProfilePage() {
   const removeModule = useApp((s) => s.removeModule);
   const moveModule = useApp((s) => s.moveModule);
   const signOut = useApp((s) => s.signOut);
+  const hasCircleAnswers = useApp((s) => s.circleAnswers !== null);
   const setScreen = useNavigate();
 
   const [editing, setEditing] = useState(false);
@@ -103,9 +108,17 @@ export function ProfilePage() {
   const storageFull = useSyncExternalStore(subscribeStorageHealth, getStorageFailed);
   const sync = useSession((s) => s.sync);
   const logOut = () => (cloudEnabled ? void cloudSignOut() : withTransition(signOut));
+  const palette = useArtPalette(profile);
+  useBackdropPalette(palette);
+  const [view, setView, canRoom] = useProfileView();
 
   if (!profile) return null;
-  const accent = neonAccent(profile.avatar.top);
+  const accent = palette.accent;
+  const showRoom = view === "room" && !editing;
+  const enterModule = (module: ModuleDoc) => {
+    if (module.kind === "photos") setScreen({ name: "gallery", moduleId: module.id });
+    if (module.kind === "music") setScreen({ name: "rave", moduleId: module.id });
+  };
   const favorite = findFavorite(profile.modules);
   const craftLabels = profile.crafts
     .map((id) => CRAFTS.find((craft) => craft.id === id)?.label)
@@ -133,7 +146,10 @@ export function ProfilePage() {
   const launchIntoOrbit = () => goTo({ name: "discovery" }, "orbit");
 
   return (
-    <div className="profile-shell" style={{ ["--accent" as string]: accent }}>
+    <div
+      className="profile-shell"
+      style={{ ["--accent" as string]: accent, ["--on-accent" as string]: readableOn(accent) }}
+    >
       <nav className="site-nav profile-nav">
         <button
           className="wordmark wordmark-button"
@@ -145,13 +161,53 @@ export function ProfilePage() {
         </button>
         <div className="profile-nav-actions">
           <span className="nav-status">
-            <span /> @{profile.username} {cloudEnabled ? SYNC_LABEL[sync] : "online"}
+            <span /> @{profile.username} {cloudEnabled ? SYNC_LABEL[sync] : "at home"}
           </span>
           <button type="button" className="nav-link" onClick={logOut}>
             log out ↗
           </button>
         </div>
       </nav>
+
+      {showRoom && (
+        <RoomHero
+          profile={profile}
+          palette={palette}
+          onEnter={enterModule}
+          onRead={(module) => scrollToModule(module.id)}
+        >
+          <div className="profile-kicker">welcome to @{profile.username}</div>
+          <h1 className="display">{profile.name}</h1>
+          {craftLabels.length > 0 && (
+            <div className="craft-tags">
+              {craftLabels.map((label) => (
+                <span key={label}>{label}</span>
+              ))}
+            </div>
+          )}
+          {profile.about && <p className="about">{profile.about}</p>}
+          <div className="room-tools">
+            <button
+              type="button"
+              className="btn small primary"
+              onClick={() => withTransition(() => setEditing(true))}
+            >
+              ✎ Edit space
+            </button>
+            {cloudEnabled && (
+              <ShareLinkButton
+                username={profile.username}
+                name={profile.name}
+                className="btn small ghost"
+              />
+            )}
+            {cloudEnabled && <DiscoverableToggle />}
+            <button type="button" className="btn small ghost" onClick={() => setView("read")}>
+              ☰ Read view
+            </button>
+          </div>
+        </RoomHero>
+      )}
 
       <main className="profile">
         {cloudEnabled && SYNC_ALERT[sync] && (
@@ -161,73 +217,82 @@ export function ProfilePage() {
         )}
         {storageFull && !cloudEnabled && (
           <div className="storage-banner" role="alert">
-            ⚠ Browser storage is full—new changes are not being saved. Remove some images to keep
-            your page safe.
+            ⚠ Browser storage is full, so new changes are not being saved. Remove some images to
+            keep your page safe.
           </div>
         )}
 
-        <header className="profile-header card">
-          <div className="profile-avatar">
-            <AvatarStage doc={profile.avatar} turntable={!editingAvatar} />
-          </div>
-          <div className="profile-id">
-            <div className="profile-kicker">VISITING // @{profile.username}</div>
-            <h1 className="display">{profile.name}</h1>
-            <div className="username">ourspace.com/@{profile.username}</div>
-            {craftLabels.length > 0 && (
-              <div className="craft-tags">
-                {craftLabels.map((label) => (
-                  <span key={label}>{label}</span>
-                ))}
-              </div>
-            )}
-            {editing ? (
-              <textarea
-                className="about-input"
-                value={profile.about}
-                rows={4}
-                onChange={(e) => updateProfile({ about: e.target.value })}
-                placeholder="About you…"
-              />
-            ) : profile.about ? (
-              <p className="about">{profile.about}</p>
-            ) : (
-              <p className="empty-hint">This space is still introducing itself.</p>
-            )}
-          </div>
-          <div className="profile-tools">
-            <button
-              type="button"
-              className="btn small primary"
-              onClick={() => setEditing(!editing)}
-            >
-              {editing ? "✓ Publish changes" : "✎ Edit space"}
-            </button>
-            {cloudEnabled && !editing && (
-              <ShareLinkButton
-                username={profile.username}
-                name={profile.name}
-                className="btn small ghost"
-              />
-            )}
-            {cloudEnabled && !editing && <DiscoverableToggle />}
-            {editing && (
+        {!showRoom && (
+          <header className="profile-header card">
+            <div className="profile-avatar">
+              <AvatarStage doc={profile.avatar} turntable={!editingAvatar} />
+            </div>
+            <div className="profile-id">
+              <div className="profile-kicker">welcome to @{profile.username}</div>
+              <h1 className="display">{profile.name}</h1>
+              <div className="username">ourspace.com/@{profile.username}</div>
+              {craftLabels.length > 0 && (
+                <div className="craft-tags">
+                  {craftLabels.map((label) => (
+                    <span key={label}>{label}</span>
+                  ))}
+                </div>
+              )}
+              {editing ? (
+                <textarea
+                  className="about-input"
+                  value={profile.about}
+                  rows={4}
+                  onChange={(e) => updateProfile({ about: e.target.value })}
+                  placeholder="About you…"
+                />
+              ) : profile.about ? (
+                <p className="about">{profile.about}</p>
+              ) : (
+                <p className="empty-hint">This space is still introducing itself.</p>
+              )}
+            </div>
+            <div className="profile-tools">
               <button
                 type="button"
-                className="btn small ghost"
-                onClick={() => setEditingAvatar(!editingAvatar)}
+                className="btn small primary"
+                onClick={() =>
+                  withTransition(() => setEditing(!editing), editing ? "back" : "fade")
+                }
               >
-                {editingAvatar ? "Close avatar lab" : "Edit avatar"}
+                {editing ? "✓ Publish changes" : "✎ Edit space"}
               </button>
-            )}
-          </div>
-          <span className="profile-sticker">
-            WELCOME
-            <br />2 MY
-            <br />
-            WORLD
-          </span>
-        </header>
+              {cloudEnabled && !editing && (
+                <ShareLinkButton
+                  username={profile.username}
+                  name={profile.name}
+                  className="btn small ghost"
+                />
+              )}
+              {cloudEnabled && !editing && <DiscoverableToggle />}
+              {canRoom && !editing && (
+                <button type="button" className="btn small ghost" onClick={() => setView("room")}>
+                  ▦ Room view
+                </button>
+              )}
+              {editing && (
+                <button
+                  type="button"
+                  className="btn small ghost"
+                  onClick={() => setEditingAvatar(!editingAvatar)}
+                >
+                  {editingAvatar ? "Done with avatar" : "Edit avatar"}
+                </button>
+              )}
+            </div>
+            <span className="profile-sticker">
+              WELCOME
+              <br />2 MY
+              <br />
+              WORLD
+            </span>
+          </header>
+        )}
 
         <section className="orbit-launch-card card">
           <div className="launch-orbit-visual" aria-hidden="true">
@@ -236,10 +301,10 @@ export function ProfilePage() {
             <b>⌁</b>
           </div>
           <div className="launch-orbit-copy">
-            <span className="module-code">DISCOVERY SHIP // READY</span>
+            <span className="module-code">the ship is ready</span>
             <h2>Leave your page. Find a person.</h2>
             <p>
-              Jump off your moodboard and pilot through creator worlds—friends, kindred signals,
+              Hop off your page and fly through other people’s worlds: friends, kindred spirits,
               complete opposites, or whoever the universe sends.
             </p>
           </div>
@@ -250,17 +315,31 @@ export function ProfilePage() {
           >
             Launch into orbit ↗
           </button>
-          <small className="launch-orbit-hint">continuous flight · no loading tunnel</small>
+          <small className="launch-orbit-hint">one long flight, no waiting rooms</small>
+        </section>
+
+        <section className="circles-invite card">
+          <div>
+            <span className="module-code">people near you</span>
+            <h2>{hasCircleAnswers ? "Your circle is waiting." : "Find a small circle nearby."}</h2>
+            <p>
+              Six quick questions, then a few people close to you who like the same things, a time
+              you're all free and a first thing to do together.
+            </p>
+          </div>
+          <button type="button" className="btn primary" onClick={() => goTo({ name: "circles" })}>
+            {hasCircleAnswers ? "See my circle" : "Find my circle"} →
+          </button>
         </section>
 
         {favorite && (
-          <section className="profile-soundtrack card">
+          <section className={`profile-soundtrack card${favorite.track.src ? " has-sound" : ""}`}>
             <div className="soundtrack-disc">
               <i />
               <span>♪</span>
             </div>
             <div className="soundtrack-copy">
-              <span>PROFILE_SONG.MP3</span>
+              <span>your song</span>
               <strong>{favorite.track.title}</strong>
               <small>selected by @{profile.username}</small>
             </div>
@@ -275,7 +354,7 @@ export function ProfilePage() {
               />
             ) : (
               <div className="signal-missing">
-                SIGNAL OFFLINE
+                no sound yet
                 <br />
                 <small>re-add the audio file to play</small>
               </div>
@@ -285,24 +364,33 @@ export function ProfilePage() {
               className="btn tiny"
               onClick={() => setScreen({ name: "rave", moduleId: favorite.module.id })}
             >
-              Enter rave ↗
+              Enter sound room ↗
             </button>
           </section>
         )}
 
         {editing && editingAvatar && (
-          <section className="card builder-card">
-            <div className="module-code">AVATAR_LAB.EXE</div>
+          <section
+            className="card builder-card"
+            ref={(node) => node?.scrollIntoView({ behavior: "smooth", block: "start" })}
+          >
+            <div className="module-code">avatar workshop</div>
             <AvatarBuilder value={profile.avatar} onChange={updateAvatar} />
           </section>
         )}
 
         <div className="module-stack-label">
-          <span>PROFILE MODULES</span>
-          <b>{String(profile.modules.length).padStart(2, "0")} INSTALLED</b>
+          <span>what lives here</span>
+          <b>
+            {profile.modules.length} {profile.modules.length === 1 ? "thing" : "things"}
+          </b>
         </div>
         {profile.modules.map((module, index) => (
-          <section key={module.id} className={`card module module-${module.kind}`}>
+          <section
+            key={module.id}
+            id={`module-${module.id}`}
+            className={`card module module-${module.kind}`}
+          >
             <div className="module-head">
               <div className="module-title-wrap">
                 <span className="module-index">{String(index + 1).padStart(2, "0")}</span>
@@ -357,8 +445,8 @@ export function ProfilePage() {
         {editing && (
           <section className="card add-module">
             <div>
-              <span className="builder-label">Install a new module</span>
-              <p>Add another room without changing who you are.</p>
+              <span className="builder-label">add something new</span>
+              <p>Another corner for your work. You can always take it down again.</p>
             </div>
             <div className="module-actions">
               {ADDABLE.map((item) => (
@@ -377,8 +465,8 @@ export function ProfilePage() {
         )}
 
         <footer className="profile-footer">
-          <span>ourspace © 2000—FOREVER</span>
-          <span>local-first preview // made for people who make things</span>
+          <span>ourspace, forever</span>
+          <span>made by hand for people who make things</span>
         </footer>
       </main>
     </div>
