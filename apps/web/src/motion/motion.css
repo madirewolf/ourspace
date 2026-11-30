@@ -116,6 +116,79 @@ html[data-transition="unfold"]::view-transition-new(paper-creases) {
   }
 }
 
+/* Launching into orbit: the page is folded into a paper plane and thrown.
+   This replaces the earlier card-into-nebula morph for the orbit kind. */
+html[data-transition="orbit"] .orbit-launch-card,
+html[data-transition="orbit"] .discovery::after {
+  view-transition-name: none;
+}
+html[data-transition="orbit"]::view-transition-old(root) {
+  z-index: 2;
+  mix-blend-mode: normal;
+  transform-origin: 60% 50%;
+  animation: paper-plane 980ms step-end both;
+}
+html[data-transition="orbit"]::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation: motion-hold 980ms both;
+}
+@keyframes paper-plane {
+  0% {
+    clip-path: polygon(0 0, 50% 0, 100% 0, 100% 100%, 50% 100%, 0 100%);
+    transform: none;
+  }
+  9% {
+    clip-path: polygon(0 0, 62% 0, 100% 38%, 100% 100%, 50% 100%, 0 100%);
+    transform: scale(0.96);
+    filter: brightness(0.97);
+  }
+  18% {
+    clip-path: polygon(0 0, 62% 0, 100% 50%, 62% 100%, 30% 100%, 0 100%);
+    transform: scale(0.9) rotate(-1deg);
+    filter: brightness(0.93);
+  }
+  27% {
+    clip-path: polygon(0 12%, 56% 16%, 100% 50%, 56% 84%, 26% 88%, 0 88%);
+    transform: scale(0.8) rotate(-3deg);
+    filter: brightness(0.97);
+  }
+  36% {
+    clip-path: polygon(0 26%, 52% 32%, 100% 50%, 52% 68%, 22% 80%, 10% 56%);
+    transform: scale(0.66) rotate(-6deg);
+    filter: brightness(0.9);
+  }
+  45% {
+    clip-path: polygon(0 32%, 50% 38%, 100% 50%, 50% 62%, 20% 76%, 14% 55%);
+    transform: translate(-6vw, 3vh) scale(0.5) rotate(-10deg);
+    filter: brightness(0.95);
+  }
+  54% {
+    clip-path: polygon(0 32%, 50% 38%, 100% 50%, 50% 62%, 20% 76%, 14% 55%);
+    transform: translate(-9vw, 5vh) scale(0.46) rotate(-13deg);
+  }
+  63% {
+    clip-path: polygon(0 32%, 50% 38%, 100% 50%, 50% 62%, 20% 76%, 14% 55%);
+    transform: translate(6vw, -3vh) scale(0.4) rotate(-16deg);
+  }
+  72% {
+    clip-path: polygon(0 32%, 50% 38%, 100% 50%, 50% 62%, 20% 76%, 14% 55%);
+    transform: translate(26vw, -13vh) scale(0.3) rotate(-19deg);
+  }
+  81% {
+    clip-path: polygon(0 32%, 50% 38%, 100% 50%, 50% 62%, 20% 76%, 14% 55%);
+    transform: translate(50vw, -27vh) scale(0.2) rotate(-22deg);
+  }
+  90% {
+    clip-path: polygon(0 32%, 50% 38%, 100% 50%, 50% 62%, 20% 76%, 14% 55%);
+    transform: translate(78vw, -46vh) scale(0.12) rotate(-25deg);
+  }
+  100% {
+    clip-path: polygon(0 32%, 50% 38%, 100% 50%, 50% 62%, 20% 76%, 14% 55%);
+    transform: translate(110vw, -70vh) scale(0.06) rotate(-28deg);
+    opacity: 0;
+  }
+}
+
 /* Back: the same torn edge as going forward, pulled from the other side. */
 @property --tear-back {
   syntax: "<percentage>";
@@ -989,6 +1062,29 @@ html .clay-stamp.clay-stamp {
   white-space: nowrap;
   clip-path: polygon(0 12%, 4% 0, 97% 6%, 100% 0, 98% 88%, 100% 100%, 4% 94%, 0 100%);
   rotate: -3deg;
+}
+
+/* Cut paper falls once when someone finishes making their space (feel.ts). */
+.paper-confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 9996;
+  overflow: hidden;
+  pointer-events: none;
+}
+.paper-confetti i {
+  position: absolute;
+  top: 0;
+  clip-path: polygon(8% 0, 100% 14%, 86% 100%, 0 82%);
+  box-shadow: inset -2px -2px 0 rgba(74, 31, 43, 0.12);
+}
+
+/* Walkable rooms can be dragged: the cursor says so. */
+.gallery canvas {
+  cursor: grab;
+}
+.gallery canvas:active {
+  cursor: grabbing;
 }
 
 /* A paper slip shifts under your pencil when you start writing on it. */

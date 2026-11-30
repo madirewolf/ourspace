@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { createRng } from "@ourspace/core";
+import { Avatar } from "@ourspace/avatar";
 import { ClothPiece } from "../components/ClothPiece";
 import { imageTexture } from "../profile/room/roomArt";
 import type { DiscoveryCreator } from "./catalog";
@@ -13,7 +14,7 @@ import {
   feltTexture,
   marbleTexture,
   netTexture,
-  paperSkyTexture,
+  paperSkyLayers,
   patchTexture,
   scrapTexture,
   tagTexture,
@@ -33,8 +34,13 @@ const CLAY = ["#ff5c8a", "#ffd36e", "#7fd6b8", "#b79cf5", "#ff8a5c", "#8fb8f0"];
 /** Stop-motion: the scene is posed this many times a second. */
 const STEPS = 12;
 
+const REDUCED =
+  typeof window !== "undefined" &&
+  (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
+
+/** Time snapped to the stop-motion beat. Held still for reduced motion. */
 function stepped(time: number, steps = STEPS): number {
-  return Math.floor(time * steps) / steps;
+  return REDUCED ? 0 : Math.floor(time * steps) / steps;
 }
 
 /** Any colour pulled into the clay range: same hue, soft and bright. */
@@ -52,24 +58,45 @@ export function clay(hex: string, lightness: [number, number] = [0.62, 0.74]): s
 
 // ---------------------------------------------------------------- sky
 
-/** The paper collage, wrapped around the camera so it always sits at infinity. */
+/** How fast each shell of sky turns (radians a second): far, near, hills. */
+const SKY_DRIFT = [0.004, -0.007, 0.011];
+
+/**
+ * The paper collage, wrapped around the camera so it always sits at infinity.
+ * Its three shells creep past each other in stop-motion steps, and every few
+ * seconds one of them slips sideways for a beat and settles back, like the
+ * living backdrop behind the flat pages.
+ */
 export function PaperSky() {
-  const sky = useRef<THREE.Mesh>(null);
-  const map = useMemo(() => paperSkyTexture(), []);
+  const sky = useRef<THREE.Group>(null);
+  const layers = useMemo(() => paperSkyLayers(), []);
   useFrame((state) => {
-    sky.current?.position.copy(state.camera.position);
+    if (!sky.current) return;
+    sky.current.position.copy(state.camera.position);
+    const time = stepped(state.clock.elapsedTime, 8);
+    const beat = Math.floor(time / 5.5);
+    const slipping = time - beat * 5.5 < 0.25 ? beat % 3 : -1;
+    sky.current.children.forEach((shell, index) => {
+      const slip = slipping === index ? (beat % 2 ? 0.02 : -0.02) : 0;
+      shell.rotation.y = 1.1 + time * (SKY_DRIFT[index] ?? 0) + slip;
+    });
   });
   return (
-    <mesh ref={sky} renderOrder={-1} frustumCulled={false} rotation={[0, 1.1, 0]}>
-      <sphereGeometry args={[60, 48, 24]} />
-      <meshBasicMaterial
-        map={map}
-        side={THREE.BackSide}
-        fog={false}
-        depthWrite={false}
-        toneMapped={false}
-      />
-    </mesh>
+    <group ref={sky}>
+      {layers.map((map, index) => (
+        <mesh key={index} renderOrder={-3 + index} frustumCulled={false}>
+          <sphereGeometry args={[60 - index, 48, 24]} />
+          <meshBasicMaterial
+            map={map}
+            side={THREE.BackSide}
+            transparent={index > 0}
+            fog={false}
+            depthWrite={false}
+            toneMapped={false}
+          />
+        </mesh>
+      ))}
+    </group>
   );
 }
 
@@ -103,7 +130,7 @@ export function PaperClouds() {
   }, []);
   const tick = useRef(-1);
   useFrame(({ clock }) => {
-    const now = Math.floor(clock.elapsedTime * 6);
+    const now = REDUCED ? 0 : Math.floor(clock.elapsedTime * 6);
     if (now === tick.current || !group.current) return;
     tick.current = now;
     const time = now / 6;
@@ -138,12 +165,10 @@ export function PaperClouds() {
               side={THREE.DoubleSide}
             />
           </mesh>
-          {[-0.28, 0.28].map((x) => (
-            <mesh key={x} position={[x * cloud.width, 7 + cloud.width * 0.12, -0.05]}>
-              <cylinderGeometry args={[0.012, 0.012, 14, 4]} />
-              <meshBasicMaterial color={CREAM} toneMapped={false} />
-            </mesh>
-          ))}
+          <mesh position={[0, 7 + cloud.width * 0.16, -0.05]}>
+            <cylinderGeometry args={[0.012, 0.012, 14, 4]} />
+            <meshBasicMaterial color={CREAM} toneMapped={false} />
+          </mesh>
         </group>
       ))}
     </group>
@@ -480,22 +505,7 @@ function WorldBody({
           <sphereGeometry args={[RADIUS, 28, 20]} />
           <meshStandardMaterial map={feltTexture()} color={base} roughness={1} />
         </mesh>
-        {spots.map((spot, index) => (
-          <mesh
-            key={index}
-            position={spot.position as [number, number, number]}
-            quaternion={spot.quaternion as [number, number, number, number]}
-          >
-            <circleGeometry args={[spot.size, 10]} />
-            <meshStandardMaterial
-              map={feltTexture()}
-              color={index % 3 === 0 ? CREAM : accent}
-              roughness={1}
-              polygonOffset
-              polygonOffsetFactor={-2}
-            />
-          </mesh>
-        ))}
+        <FeltSpots spots={spots} accent={accent} />
       </>
     );
   }
@@ -503,6 +513,44 @@ function WorldBody({
     <mesh geometry={thumbed}>
       <meshStandardMaterial map={dyed} roughness={0.55} />
     </mesh>
+  );
+}
+
+interface Spot {
+  position: number[];
+  quaternion: number[];
+  size: number;
+}
+
+/** Felt dots sewn onto a felt ball: one draw call for all of them. */
+function FeltSpots({ spots, accent }: { spots: Spot[]; accent: string }) {
+  const mesh = useRef<THREE.InstancedMesh>(null);
+  useEffect(() => {
+    const target = mesh.current;
+    if (!target) return;
+    const pose = new THREE.Object3D();
+    const color = new THREE.Color();
+    spots.forEach((spot, index) => {
+      pose.position.fromArray(spot.position);
+      pose.quaternion.fromArray(spot.quaternion);
+      pose.scale.setScalar(spot.size);
+      pose.updateMatrix();
+      target.setMatrixAt(index, pose.matrix);
+      target.setColorAt(index, color.set(index % 3 === 0 ? CREAM : accent));
+    });
+    target.instanceMatrix.needsUpdate = true;
+    if (target.instanceColor) target.instanceColor.needsUpdate = true;
+  }, [spots, accent]);
+  return (
+    <instancedMesh ref={mesh} args={[undefined, undefined, spots.length]}>
+      <circleGeometry args={[1, 10]} />
+      <meshStandardMaterial
+        map={feltTexture()}
+        roughness={1}
+        polygonOffset
+        polygonOffsetFactor={-2}
+      />
+    </instancedMesh>
   );
 }
 
@@ -612,6 +660,7 @@ export function SoftWorld({
   const group = useRef<THREE.Group>(null);
   const body = useRef<THREE.Group>(null);
   const tag = useRef<THREE.Group>(null);
+  const greeter = useRef<THREE.Group>(null);
   const [hovered, setHovered] = useState(false);
   const kind = worldKind(creator.id);
   const base = useMemo(() => clay(creator.planetColor), [creator.planetColor]);
@@ -646,6 +695,12 @@ export function SoftWorld({
       group.current.position.y = position[1] + Math.sin(time * 0.8 + position[0]) * 0.1;
       group.current.rotation.z = swing;
     }
+    if (greeter.current) {
+      // Pops up in a few stop-motion steps.
+      greeter.current.scale.setScalar(
+        REDUCED ? 0.46 : Math.min(0.46, greeter.current.scale.x + delta * 2.4),
+      );
+    }
     if (tag.current) {
       tag.current.rotation.z = -0.1 + Math.sin(time * 1.3 + phase * 2) * 0.09;
       tag.current.rotation.y = Math.sin(time * 0.9 + phase) * 0.22;
@@ -675,6 +730,18 @@ export function SoftWorld({
         <WorldBody kind={kind} id={creator.id} base={base} accent={accent} />
       </group>
       <StitchedRing accent={accent} selected={selected} />
+
+      {/* The picked person comes out to stand on their world. */}
+      {selected ? (
+        <group
+          ref={greeter}
+          position={[-0.36, RADIUS * 0.86, 0.3]}
+          rotation={[0.1, 0.25, 0.3]}
+          scale={0.01}
+        >
+          <Avatar doc={creator.profile.avatar} motion="perform" />
+        </group>
+      ) : null}
 
       {/* Their work, flown as a flag from a little wooden crossbar. */}
       <group position={[0.2, RADIUS - 0.08, 0.1]} rotation={[0, 0, -0.1]}>

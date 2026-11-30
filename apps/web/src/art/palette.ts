@@ -260,3 +260,16 @@ function nearestIndex(point: Rgb, centres: Rgb[]): number {
   }
   return best;
 }
+
+/** Ink or paper, whichever reads better on top of the given color. */
+export function readableOn(hex: string): string {
+  const h = hex.replace("#", "");
+  const full = h.length === 3 ? [...h].map((c) => c + c).join("") : h.slice(0, 6);
+  const value = parseInt(full, 16);
+  const channel = (shift: number) => {
+    const c = ((value >> shift) & 255) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  const luminance = 0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0);
+  return luminance > 0.36 ? "#4a1f2b" : "#fff8ef";
+}

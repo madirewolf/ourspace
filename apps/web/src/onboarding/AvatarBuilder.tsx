@@ -11,6 +11,7 @@ import {
   FACIAL_HAIR,
   HAIR_COLORS,
   HAIR_STYLES,
+  HELD,
   MOUTHS,
   OUTFITS,
   OUTFIT_COLORS,
@@ -42,6 +43,7 @@ const DEFAULTS = {
   facialHair: "none",
   pattern: "buttons",
   outfit: "jumper",
+  held: "none",
   hairStyle: "none",
   accessory: "none",
 } as const;
@@ -277,7 +279,8 @@ export function AvatarBuilder({ value, onChange }: AvatarBuilderProps) {
           {tab === "extras" && (
             <>
               {choices("Wear something", "accessory", ACCESSORIES, "head")}
-              {swatches("Its color", "accent", ACCENT_COLORS)}
+              {choices("Carry something", "held", HELD, "outfit")}
+              {swatches("Their color", "accent", ACCENT_COLORS)}
             </>
           )}
         </div>

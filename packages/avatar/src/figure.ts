@@ -28,7 +28,8 @@ export function buildFigure(doc: AvatarDoc): { figure: THREE.Group; dispose: () 
     const thigh = part("thigh", [side * 0.118, 0.7, 0], figure);
     const shin = part("shin", [0, -0.38, 0], thigh);
     part("foot", [0, -0.32, 0.065], shin);
-    part("arm", [side * build.shoulder, 1.24, 0], figure);
+    const arm = part("arm", [side * build.shoulder, 1.24, 0], figure);
+    if (side === -1) part("held", [0, 0, 0], arm);
   }
   part("torso", [0, 0, 0], figure);
   const head = part("head", [0, 1.43 + HEAD_CENTRE[1] * build.head, 0], figure);
