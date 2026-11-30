@@ -327,7 +327,7 @@ function Loom({ look, title, fonts }: { look: Look; title: string; fonts: number
   useEffect(() => () => disposeAll(geometry), [geometry]);
 
   const rowColors = useMemo(() => {
-    const stops = [look.felt[2], look.felt[0], look.felt[1]].map(
+    const stops = [look.felt[0], look.felt[3], look.felt[2]].map(
       (color) => new THREE.Color(color ?? CREAM),
     );
     return Array.from({ length: LOOM_ROWS }, (_, row) => {
@@ -544,6 +544,8 @@ const CONES: Array<{ y: number; x: number; z: number; r: number; tone: number }>
   { y: 1.72, x: 0.23, z: 0.485, r: 0.2, tone: 1 },
 ];
 
+const RINGS = 3;
+
 /** Clay speaker stacks; their felt cones push out on every thump. */
 function Speakers({ look }: { look: Look }) {
   const texture = useMemo(() => coneTexture(), []);
@@ -562,6 +564,7 @@ function Speakers({ look }: { look: Look }) {
     return {
       cabinets: merge(cabinets),
       cone: new THREE.CircleGeometry(1, 24),
+      ring: new THREE.RingGeometry(0.9, 1, 14),
       rim: new THREE.TorusGeometry(1, 0.08, 6, 24),
       cap: new THREE.SphereGeometry(0.3, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(
         Math.PI / 2,
@@ -570,7 +573,27 @@ function Speakers({ look }: { look: Look }) {
   }, []);
   useEffect(() => () => disposeAll(geometry), [geometry]);
   const cones = useRef<Array<THREE.Group | null>>([]);
+  // Paper rings leave the big cones on each thump and drift out into the room.
+  const rings = useRef<Array<THREE.Mesh | null>>([]);
+  const ringAge = useRef<number[]>(Array.from({ length: RINGS * 2 }, () => 99));
+  const lastBeat = useRef(0);
+  const nextRing = useRef(0);
   useStep(() => {
+    if (hearing.beat !== lastBeat.current && hearing.kick > 0.3) {
+      lastBeat.current = hearing.beat;
+      for (const side of [0, 1]) ringAge.current[side * RINGS + nextRing.current] = 0;
+      nextRing.current = (nextRing.current + 1) % RINGS;
+    }
+    rings.current.forEach((ring, index) => {
+      if (!ring) return;
+      const age = ringAge.current[index] ?? 99;
+      ringAge.current[index] = age + 1;
+      ring.visible = age < 9;
+      if (!ring.visible) return;
+      ring.scale.setScalar(0.42 + age * 0.07);
+      ring.position.z = 0.62 + age * 0.22;
+      ring.rotation.z = age * 0.35 + index;
+    });
     cones.current.forEach((cone, index) => {
       if (!cone) return;
       const spec = CONES[index % CONES.length];
@@ -588,6 +611,22 @@ function Speakers({ look }: { look: Look }) {
       </mesh>
       {[-1, 1].map((side) => (
         <group key={side} position={[side * 5.25, 0, -3.2]} rotation={[0, -side * 0.22, 0]}>
+          {Array.from({ length: RINGS }, (_, index) => (
+            <mesh
+              key={`ring-${index}`}
+              geometry={geometry.ring}
+              position={[0, 0.6, 0.62]}
+              visible={false}
+              ref={(node) => {
+                rings.current[(side < 0 ? 0 : RINGS) + index] = node;
+              }}
+            >
+              <meshLambertMaterial
+                color={look.felt[(index + 1) % look.felt.length] ?? CREAM}
+                side={THREE.DoubleSide}
+              />
+            </mesh>
+          ))}
           {CONES.map((spec, index) => (
             <group
               key={index}
@@ -652,7 +691,7 @@ function PatchFloor({ look }: { look: Look }) {
     const mesh = tiles.current;
     if (!mesh) return;
     const { step, beat, kick, level, time } = hearing;
-    ripples.current = ripples.current.filter((ripple) => step - ripple.step < 16);
+    ripples.current = ripples.current.filter((ripple) => step - ripple.step < 22);
     const mode = Math.floor(beat / 8) % 3;
     for (let index = 0; index < TILES; index++) {
       const column = index % FLOOR_COLUMNS;
@@ -666,11 +705,11 @@ function PatchFloor({ look }: { look: Look }) {
       } else {
         shape = 0.5 + 0.5 * Math.sin(column * 0.9 - time * 4);
       }
-      let hop = shape * (0.03 + kick * 0.16 + level * 0.1);
+      let hop = shape * (0.02 + kick * 0.11 + level * 0.05);
       let flash = shape * kick * 0.3;
       for (const ripple of ripples.current) {
         const distance = Math.hypot(column - ripple.column, row - ripple.row);
-        const age = (step - ripple.step) * 0.6;
+        const age = (step - ripple.step) * 0.45;
         const ring = Math.max(0, 1 - Math.abs(distance - age) / 1.1) * Math.max(0, 1 - age / 8);
         hop += ring * 0.3;
         flash += ring * 0.6;
@@ -733,7 +772,7 @@ function Lamps({ look }: { look: Look }) {
       shade: new THREE.ConeGeometry(0.34, 0.4, 9, 1, true),
       cord: box([0.02, LAMP_DROP, 0.02], [0, -LAMP_DROP / 2, 0]),
       bulb: new THREE.IcosahedronGeometry(0.09, 0),
-      light: new THREE.CylinderGeometry(0.26, 1.5, LIGHT_LENGTH, 18, 1, true),
+      light: new THREE.CylinderGeometry(0.26, 1.25, LIGHT_LENGTH, 18, 1, true),
     }),
     [],
   );
@@ -747,13 +786,14 @@ function Lamps({ look }: { look: Look }) {
     for (let index = 0; index < 4; index++) {
       const swing = swings.current[index];
       if (swing) {
-        swing.rotation.z = (0.07 + level * 0.3) * Math.sin(time * 1.5 + index * 1.7);
-        swing.rotation.x = 0.16 + (0.04 + level * 0.14) * Math.sin(time * 1.1 + index * 2.3);
+        swing.rotation.z = Math.min(0.26, 0.06 + level * 0.3) * Math.sin(time * 1.5 + index * 1.7);
+        swing.rotation.x =
+          0.16 + Math.min(0.12, 0.04 + level * 0.14) * Math.sin(time * 1.1 + index * 2.3);
       }
       const light = lights.current[index];
       if (light) light.intensity = 12 + kick * 16;
       const veil = veils.current[index];
-      if (veil) veil.opacity = 0.26 + kick * 0.3;
+      if (veil) veil.opacity = 0.15 + kick * 0.13;
     }
   });
 
@@ -808,7 +848,7 @@ function Lamps({ look }: { look: Look }) {
                   map={tulle}
                   color={mix(tone, "#fff6e6", 0.6)}
                   transparent
-                  opacity={0.26}
+                  opacity={0.15}
                   depthWrite={false}
                   side={THREE.DoubleSide}
                   toneMapped={false}
@@ -939,6 +979,57 @@ function PaperBall({ look }: { look: Look }) {
   );
 }
 
+/** Scalloped paper borders hung in layers across the ceiling, like a toy theatre. */
+function Valances({ look }: { look: Look }) {
+  const feltKey = look.felt.join("");
+  const layers = useMemo(() => {
+    const cut = (scallops: number, drop: number, shift: number) => {
+      const width = HALF_W * 2 + 2;
+      const step = width / scallops;
+      const shape = new THREE.Shape();
+      shape.moveTo(-width / 2, 0.5);
+      shape.lineTo(-width / 2, -drop * 0.35);
+      for (let index = 0; index < scallops; index++) {
+        const x0 = -width / 2 + step * (index + shift);
+        shape.quadraticCurveTo(x0 + step / 2, -drop * 1.65, x0 + step, -drop * 0.35);
+      }
+      shape.lineTo(width / 2 + step, 0.5);
+      shape.closePath();
+      return new THREE.ShapeGeometry(shape, 5);
+    };
+    return [
+      { geometry: cut(9, 0.62, 0), z: 4.3, color: mix(look.felt[0] ?? CREAM, CREAM, 0.25) },
+      { geometry: cut(11, 0.5, -0.5), z: 3.1, color: mix(look.felt[3] ?? CREAM, CREAM, 0.35) },
+      { geometry: cut(13, 0.4, 0), z: 1.6, color: CREAM },
+    ];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [feltKey]);
+  useEffect(() => () => layers.forEach((layer) => layer.geometry.dispose()), [layers]);
+  const groups = useRef<Array<THREE.Mesh | null>>([]);
+  useStep(() => {
+    groups.current.forEach((mesh, index) => {
+      // Each sheet shivers a little on the beat, the nearest one most.
+      if (mesh) mesh.position.y = CEIL - 0.02 - hearing.kick * 0.03 * (3 - index);
+    });
+  });
+  return (
+    <>
+      {layers.map((layer, index) => (
+        <mesh
+          key={index}
+          geometry={layer.geometry}
+          position={[0, CEIL - 0.02, layer.z]}
+          ref={(node) => {
+            groups.current[index] = node;
+          }}
+        >
+          <meshLambertMaterial color={layer.color} side={THREE.DoubleSide} />
+        </mesh>
+      ))}
+    </>
+  );
+}
+
 /** Paper lanterns on two strings across the room. */
 function Lanterns() {
   const built = useMemo(() => {
@@ -1048,6 +1139,7 @@ export function SoftSoundScene({
       <Lamps look={look} />
       <PaperBall look={look} />
       <Lanterns />
+      <Valances look={look} />
       <group position={[0, CEIL - 0.25, BACK_Z + 0.5]}>
         <Bunting length={HALF_W * 2 - 0.4} count={23} sag={0.3} phase={1.3} />
       </group>

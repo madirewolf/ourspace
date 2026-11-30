@@ -155,7 +155,7 @@ export function bannerTexture(title: string, colors: string[], ink: string): THR
   context.globalAlpha = 1;
 
   const text = title.trim() || "sounds";
-  const size = fit(context, text, DISPLAY, width - 150);
+  fit(context, text, DISPLAY, width - 150);
   context.textBaseline = "middle";
   let x = (width - context.measureText(text).width) / 2;
   let index = 0;
@@ -171,14 +171,6 @@ export function bannerTexture(title: string, colors: string[], ink: string): THR
       context.fillText(letter, 4, 8);
       context.fillStyle = colors[index % colors.length] ?? ink;
       context.fillText(letter, 0, 0);
-      // One line of running stitch holds each letter down.
-      context.strokeStyle = "rgba(255, 250, 240, 0.7)";
-      context.lineWidth = Math.max(2, size / 60);
-      context.setLineDash([size / 14, size / 9]);
-      context.beginPath();
-      context.moveTo(-advance * 0.28, size * 0.02);
-      context.lineTo(advance * 0.28, size * 0.02);
-      context.stroke();
       context.restore();
       index++;
     }

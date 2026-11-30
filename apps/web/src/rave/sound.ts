@@ -177,7 +177,9 @@ function listen(time: number) {
     const to = Math.max(from + 1, Math.round(usable ** ((band + 1) / BANDS)));
     let total = 0;
     for (let bin = from; bin < to && bin < spectrum.length; bin++) total += spectrum[bin] ?? 0;
-    const value = Math.min(1, (total / (to - from) / 255) * (1 + band * 0.045));
+    // Squared, so quiet and loud passages look different instead of both filling the loom.
+    const raw = total / (to - from) / 255;
+    const value = Math.min(1, raw * raw * (0.95 + band * 0.07));
     hearing.bands[band] = value;
     sum += value;
     from = to;
