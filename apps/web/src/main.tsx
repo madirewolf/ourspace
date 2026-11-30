@@ -11,11 +11,12 @@ import "@fontsource/bagel-fat-one/latin-400.css";
 import "@fontsource/gochi-hand/latin-400.css";
 import "@fontsource-variable/nunito/wght.css";
 import "./index.css";
-import "./soft.css";
+import "./styles/soft.style.css";
 import "./profile/worlds/worlds.css";
 import { SoftBackdrop } from "./components/SoftBackdrop";
 import { installPaperPop } from "./components/paperPop";
 import { installMotion } from "./motion";
+import { installStyle, useStyleInfo } from "./styles/useStyle";
 
 // Demo mode: `?demo=1` seeds a sample profile when none exists (handy for
 // development and screenshots); `&room=1` jumps into the first gallery.
@@ -53,6 +54,7 @@ if (params.has("demo")) {
   }
 }
 
+installStyle();
 installPaperPop();
 installMotion();
 startSession();
@@ -65,7 +67,12 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <SoftBackdrop />
+    <StyleBackdrop />
     <App />
   </StrictMode>,
 );
+
+/** The living backdrop belongs to the style; styles without one draw nothing. */
+function StyleBackdrop() {
+  return useStyleInfo().backdrop ? <SoftBackdrop /> : null;
+}

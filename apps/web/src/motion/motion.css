@@ -1,6 +1,6 @@
 /*
  * Motion and touch: how the app moves between screens, waits, and answers a
- * press. Loaded after soft.css. Everything moves in stop-motion poses
+ * press. Loaded after styles/soft.style.css. Everything moves in stop-motion poses
  * (step-end) so it matches the backdrop, and everything stands still under
  * prefers-reduced-motion (navigation.ts skips transitions there entirely).
  */
