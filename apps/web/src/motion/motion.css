@@ -41,6 +41,81 @@ html[data-transition="unfold"]::view-transition-new(root) {
   animation: paper-unfold 700ms step-end both;
 }
 
+/* Fold lines ride on the paper: same poses as the page, fading in as it balls
+   up (navigation.ts adds the overlay only for the length of the transition). */
+.paper-creases {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  view-transition-name: paper-creases;
+}
+/* The overlay also hides itself on its own clock, so it can never be seen
+   lying on a finished page, however late its removal runs. */
+.paper-creases svg {
+  animation: crease-life 540ms step-end forwards;
+}
+html[data-transition="crumple"] .paper-creases svg {
+  animation-duration: 680ms;
+}
+@keyframes crease-life {
+  to {
+    opacity: 0;
+  }
+}
+::view-transition-group(paper-creases) {
+  animation: none;
+  z-index: 3;
+}
+html[data-transition="crumple"]::view-transition-new(paper-creases) {
+  transform-origin: 50% 46%;
+  mix-blend-mode: normal;
+  animation:
+    paper-crumple 760ms step-end both,
+    crease-in 760ms step-end both;
+}
+html[data-transition="unfold"]::view-transition-new(paper-creases) {
+  transform-origin: 50% 46%;
+  mix-blend-mode: normal;
+  animation:
+    paper-unfold 700ms step-end both,
+    crease-out 700ms step-end both;
+}
+@keyframes crease-in {
+  0% {
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.35;
+  }
+  30% {
+    opacity: 0.7;
+  }
+  50% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 0;
+  }
+}
+@keyframes crease-out {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.8;
+  }
+  60% {
+    opacity: 0.5;
+  }
+  70% {
+    opacity: 0.25;
+  }
+  80% {
+    opacity: 0;
+  }
+}
+
 /* Back: the same torn edge as going forward, pulled from the other side. */
 @property --tear-back {
   syntax: "<percentage>";

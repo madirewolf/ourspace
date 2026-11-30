@@ -42,6 +42,14 @@ function thumbprint(el: HTMLElement, x: number, y: number) {
   dent.style.rotate = `${Math.round(Math.random() * 50 - 25)}deg`;
   holder.appendChild(dent);
   document.body.appendChild(holder);
+  // The print belongs to the clay: if the button leaves or moves, it goes too.
+  const watch = window.setInterval(() => {
+    const now = el.isConnected ? el.getBoundingClientRect() : null;
+    if (!now || Math.abs(now.left - box.left) > 8 || Math.abs(now.top - box.top) > 8) {
+      holder.remove();
+    }
+    if (!holder.isConnected) window.clearInterval(watch);
+  }, 90);
   window.setTimeout(() => holder.remove(), 1000);
 }
 
@@ -228,6 +236,14 @@ export function installFeel(): () => void {
   markScene();
   const unsubscribe = useApp.subscribe(markScene);
 
+  // A page change wipes the slate: no print outlives the page it was made on.
+  const wipe = new MutationObserver(() => {
+    if (root.dataset.transition) {
+      for (const print of document.querySelectorAll(".thumbprint")) print.remove();
+    }
+  });
+  wipe.observe(root, { attributes: true, attributeFilter: ["data-transition"] });
+
   const toggle = soundToggle();
   document.body.appendChild(toggle);
   const thread = scrollThread();
@@ -243,6 +259,7 @@ export function installFeel(): () => void {
     window.removeEventListener("keyup", onKeyUp);
     window.removeEventListener("click", onClick, { capture: true });
     thread.remove();
+    wipe.disconnect();
     window.removeEventListener("pointerdown", onDown);
     window.removeEventListener("pointerup", onUp);
     window.removeEventListener("pointercancel", onUp);

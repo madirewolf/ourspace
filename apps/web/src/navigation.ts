@@ -3,6 +3,7 @@ import { useApp, type Screen } from "./store";
 import { pathToScreen, screenToPath } from "./routes";
 import { inferTransition, type TransitionKind } from "./motion/kinds";
 import { playTransition } from "./motion/sound";
+import { creaseOverlay } from "./motion/creases";
 
 /**
  * Screen changes go through the View Transitions API so nothing ever hard-cuts.
@@ -26,8 +27,22 @@ export function withTransition(update: () => void, kind: TransitionKind = "fade"
   // frame is captured and stay until the animation ends.
   root.dataset.transition = kind;
   playTransition(kind);
-  const transition = document.startViewTransition(apply);
+  // Crumpling and unfolding get fold lines, laid over the page for the length
+  // of the transition only. They are added inside the update so they are never
+  // painted on the live page, and lifted just before the last pose.
+  const creases = kind === "crumple" || kind === "unfold" ? creaseOverlay() : null;
+  const transition = document.startViewTransition(() => {
+    apply();
+    if (creases) document.body.appendChild(creases);
+  });
+  if (creases) {
+    void transition.ready.then(
+      () => window.setTimeout(() => creases.remove(), kind === "crumple" ? 690 : 600),
+      () => creases.remove(),
+    );
+  }
   void transition.finished.finally(() => {
+    creases?.remove();
     if (token === pending) delete root.dataset.transition;
   });
 }
